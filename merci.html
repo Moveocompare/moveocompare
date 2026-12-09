@@ -1,413 +1,138 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Demande envoyée — Moveocompare</title>
-    <meta name="robots" content="noindex, nofollow">
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%232563eb'/%3E%3Crect x='2' y='10' width='16' height='12' rx='1' fill='none' stroke='white' stroke-width='2'/%3E%3Cpolygon points='18 13 22 13 25 16 25 22 18 22 18 13' fill='none' stroke='white' stroke-width='2'/%3E%3Ccircle cx='7' cy='24' r='2.5' fill='white'/%3E%3Ccircle cx='22' cy='24' r='2.5' fill='white'/%3E%3C/svg%3E">
-    <link rel="stylesheet" href="css/styles.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    function loadGA() {
-      if (window.gaLoaded) return;
-      window.gaLoaded = true;
-      var s = document.createElement('script');
-      s.async = true;
-      s.src = 'https://www.googletagmanager.com/gtag/js?id=G-2BC8LJBT5D';
-      document.head.appendChild(s);
-      gtag('js', new Date());
-      gtag('config', 'G-2BC8LJBT5D', { anonymize_ip: true });
-      /* Google Ads conversion */
-      var s2 = document.createElement('script');
-      s2.async = true;
-      s2.src = 'https://www.googletagmanager.com/gtag/js?id=AW-18203640088';
-      document.head.appendChild(s2);
-      gtag('config', 'AW-18203640088');
-    }
-    if (localStorage.getItem('cookieConsent') === 'accepted') { loadGA(); }
-    </script>
-    <style>
-        /* ── Page de confirmation : supprime tout espace parasite ── */
-        /* Le body a un padding-bottom global pour le CTA flottant mobile :
-           on l'annule ici car le CTA n'existe pas sur cette page */
-        body { padding-bottom: 0 !important; }
-        /* Cache le CTA flottant et le mobile-cta si main.js les injecte */
-        .mobile-cta { display: none !important; }
-
-        /* ── Header : toujours blanc sur cette page (force sur toute la cascade) ── */
-        #header,
-        #header.header,
-        #header.header.scrolled {
-            background: rgba(255, 255, 255, 0.95) !important;
-            box-shadow: 0 1px 16px rgba(0, 0, 0, 0.06) !important;
-            backdrop-filter: blur(12px) !important;
-            -webkit-backdrop-filter: blur(12px) !important;
-            height: 72px !important;
-            transform: none !important;   /* jamais caché par initHeader */
-        }
-        #header .header__logo-text       { color: #0f172a !important; }
-        #header .header__logo-text span   { color: #2563eb !important; }
-        #header .header__tagline          { color: #94a3b8 !important; }
-        #header .header__nav a            { color: #475569 !important; }
-        #header .header__nav a:hover      { color: #1e293b !important; }
-        #header .header__cta              { display: inline-flex !important; }
-        #header .menu-toggle span         { background: #1e293b !important; }
-
-        /* ── Mise en page centrage plein écran (iOS-safe) ── */
-        html, body { height: 100%; }
-
-        .merci-page {
-            min-height: 100dvh;   /* dynamic viewport = tient compte de la barre Safari */
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 88px 24px 32px;   /* 88px = hauteur header */
-            background: var(--bg-subtle, #f8fafc);
-        }
-        .merci-card {
-            background: #fff;
-            border-radius: 24px;
-            box-shadow: 0 8px 40px rgba(0,0,0,0.08);
-            padding: 56px 48px;
-            max-width: 560px;
-            width: 100%;
-            text-align: center;
-        }
-
-        /* Checkmark animé */
-        .merci-check {
-            width: 80px;
-            height: 80px;
-            margin: 0 auto 28px;
-        }
-        .merci-check svg { width: 80px; height: 80px; }
-        .check-circle {
-            stroke-dasharray: 166;
-            stroke-dashoffset: 166;
-            animation: drawCircle 0.6s ease forwards;
-        }
-        .check-tick {
-            stroke-dasharray: 48;
-            stroke-dashoffset: 48;
-            animation: drawTick 0.4s ease 0.6s forwards;
-        }
-        @keyframes drawCircle { to { stroke-dashoffset: 0; } }
-        @keyframes drawTick   { to { stroke-dashoffset: 0; } }
-
-        /* Titres */
-        .merci-title {
-            font-size: 1.75rem;
-            font-weight: 800;
-            color: #0f172a;
-            margin-bottom: 12px;
-            line-height: 1.2;
-        }
-        .merci-subtitle {
-            font-size: 1rem;
-            color: #475569;
-            line-height: 1.7;
-            margin-bottom: 36px;
-        }
-        .merci-subtitle strong { color: #0f172a; }
-
-        /* Étapes */
-        .merci-steps {
-            display: flex;
-            justify-content: center;
-            gap: 28px;
-            flex-wrap: wrap;
-            margin-bottom: 40px;
-            padding: 28px 0;
-            border-top: 1px solid #f1f5f9;
-            border-bottom: 1px solid #f1f5f9;
-        }
-        .merci-step {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 8px;
-            max-width: 130px;
-        }
-        .merci-step__icon {
-            width: 52px;
-            height: 52px;
-            background: #dbeafe;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .merci-step__icon svg { width: 24px; height: 24px; }
-        .merci-step__label {
-            font-size: 13px;
-            color: #64748b;
-            line-height: 1.4;
-            text-align: center;
-            font-weight: 500;
-        }
-
-        /* Boutons */
-        .merci-actions {
-            display: flex;
-            gap: 12px;
-            justify-content: center;
-            flex-wrap: wrap;
-        }
-        .merci-btn-primary {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            padding: 14px 32px;
-            background: linear-gradient(135deg, #f97316, #ea580c);
-            color: #fff;
-            font-size: 15px;
-            font-weight: 700;
-            border-radius: 14px;
-            text-decoration: none;
-            box-shadow: 0 4px 16px rgba(249,115,22,.3);
-            transition: transform 0.2s, box-shadow 0.2s;
-            min-height: 52px;
-        }
-        .merci-btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 24px rgba(249,115,22,.45);
-        }
-        .merci-btn-secondary {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            padding: 14px 28px;
-            background: transparent;
-            color: #2563eb;
-            font-size: 15px;
-            font-weight: 600;
-            border-radius: 14px;
-            border: 1.5px solid #2563eb;
-            text-decoration: none;
-            transition: background 0.2s, color 0.2s;
-            min-height: 52px;
-        }
-        .merci-btn-secondary:hover {
-            background: #2563eb;
-            color: #fff;
-        }
-
-        /* Mobile */
-        @media (max-width: 768px) {
-            .merci-page {
-                padding: 80px 16px 16px;   /* header 72px + 8px respir */
-                align-items: flex-start;   /* évite l'espace vide sous la carte */
-                padding-top: 88px;
-            }
-            .merci-card {
-                padding: 36px 20px 28px;
-                border-radius: 20px;
-                margin: 0;
-            }
-            .merci-title { font-size: 1.4rem; }
-            .merci-subtitle { font-size: 0.9375rem; margin-bottom: 24px; }
-            .merci-steps { gap: 16px; margin-bottom: 28px; }
-            .merci-actions {
-                flex-direction: column;
-                align-items: stretch;
-                gap: 10px;
-            }
-            .merci-btn-primary,
-            .merci-btn-secondary { width: 100%; text-align: center; justify-content: center; }
-        }
-    </style>
-
-    <!-- Google tag (gtag.js) — Google Ads AW-18203640088 -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18203640088"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'AW-18203640088');
-    </script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demande envoyée | Moveocompare</title>
+<meta name="description" content="Votre demande de devis a bien été envoyée.">
+<meta name="robots" content="noindex, nofollow">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Demande envoyée | Moveocompare">
+<meta property="og:description" content="Votre demande de devis a bien été envoyée.">
+<meta property="og:image" content="https://moveocompare.fr/assets/logo/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="Moveocompare">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#0B2545">
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/inter-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css">
+<!-- Google tag (Google Ads AW-18203640088) : chargé sur toutes les pages.
+     Mode consentement : aucun cookie publicitaire avant accord du visiteur. -->
+<script>
+window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
+(function(){var ok=false;try{ok=localStorage.getItem('cookieConsent')==='accepted';}catch(e){}
+var v=ok?'granted':'denied';gtag('consent','default',{ad_storage:v,ad_user_data:v,ad_personalization:v,analytics_storage:v});})();
+gtag('js',new Date());gtag('config','AW-18203640088');
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=AW-18203640088"></script>
 </head>
 <body>
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+<header class="site-header">
+  <div class="container site-header__inner">
+    <a class="brand" href="./" aria-label="Moveocompare, accueil"><svg class="brand__icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="#0B2545"/><path d="M9.5 22.5C9.5 12.5 22.5 19.5 22.5 9.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="9.5" cy="22.5" r="3" fill="#0B2545" stroke="#fff" stroke-width="2.4"/><circle cx="22.5" cy="9.5" r="3.6" fill="#2F80FF"/></svg><span class="brand__name" aria-hidden="true">Moveo<span>compare</span></span></a>
+    <nav class="site-nav" aria-label="Navigation principale">
+      <a href="index.html#comment-ca-marche">Comment ça marche</a>
+      <a href="index.html#faq">Questions fréquentes</a>
+      <a href="blog.html">Blog</a>
+    </nav>
+    <a class="btn btn--primary" href="index.html#estimation" data-goto-form>Mon estimation</a>
+    <button class="menu-btn" type="button" data-menu-toggle aria-expanded="false" aria-controls="mobile-menu" aria-label="Ouvrir le menu"><span class="menu-btn__bars"></span></button>
+  </div>
+</header>
+<div class="mobile-menu" id="mobile-menu" hidden>
+  <div class="mobile-menu__panel">
+    <nav aria-label="Navigation mobile">
+      <a href="index.html#comment-ca-marche">Comment ça marche <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></a>
+      <a href="index.html#faq">Questions fréquentes <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></a>
+      <a href="blog.html">Blog <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></a>
+    </nav>
+    <a class="btn btn--primary btn--lg btn--block" href="index.html#estimation" data-goto-form>Mon estimation</a>
+  </div>
+</div>
+<main id="contenu">
 
-    <!-- Header : toujours en mode "scrolled" (fond blanc, texte sombre) sur cette page -->
-    <header id="header" class="header scrolled">
-        <a href="index.html" class="header__logo" aria-label="Moveocompare — Comparateur de déménagement">
-            <div class="header__logo-icon">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <rect x="1" y="3" width="15" height="13" rx="1"/>
-                    <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/>
-                    <circle cx="5.5" cy="18.5" r="2.5"/>
-                    <circle cx="18.5" cy="18.5" r="2.5"/>
-                </svg>
-            </div>
-            <div class="header__logo-brand">
-                <span class="header__logo-text">Moveo<span>compare</span></span>
-            </div>
-        </a>
-        <nav class="header__nav" id="nav">
-            <a href="index.html#comment-ca-marche"><span>Comparer les devis</span></a>
-            <a href="index.html#avantages"><span>Pourquoi Moveocompare</span></a>
-            <a href="index.html#temoignages"><span>Avis clients vérifiés</span></a>
-            <a href="index.html#faq"><span>Questions fréquentes</span></a>
-            <a href="blog.html"><span>Blog</span></a>
-        </nav>
-        <!-- Pas de bouton CTA dans le header sur la page de confirmation -->
-        <button class="menu-toggle" id="menuToggle" aria-label="Ouvrir le menu" aria-expanded="false">
-            <span></span><span></span>
-        </button>
-    </header>
-
-    <!-- Menu mobile -->
-    <div class="mobile-menu" id="mobileMenu" aria-hidden="true">
-        <nav class="mobile-menu__nav">
-            <a href="index.html#comment-ca-marche">Comparer les devis <span>→</span></a>
-            <a href="index.html#avantages">Pourquoi Moveocompare <span>→</span></a>
-            <a href="index.html#temoignages">Avis clients vérifiés <span>→</span></a>
-            <a href="index.html#faq">Questions fréquentes <span>→</span></a>
-            <a href="blog.html">Blog <span>→</span></a>
-        </nav>
-        <div class="mobile-menu__footer">
-            <a href="index.html#comparateur" class="mobile-menu__cta">Devis gratuit →</a>
-            <div class="mobile-menu__legal">
-                <a href="mentions-legales.html">Mentions légales</a>
-                <span>·</span>
-                <a href="politique-confidentialite.html">Confidentialité</a>
-            </div>
-        </div>
+<section class="status-page">
+  <div class="container">
+    <div class="status-card">
+      <span class="status-card__icon"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+      <h1 style="font-size:clamp(1.625rem,5vw,2rem)" data-merci-title>Votre demande est bien envoyée</h1>
+      <p>Les déménageurs concernés par votre trajet vont vous contacter, en général sous 24 heures.</p>
+      <ol class="next-steps">
+        <li><span class="steps__n" aria-hidden="true">1</span><span><strong>Gardez votre téléphone à portée de main</strong> : les déménageurs peuvent vous appeler pour préciser votre besoin.</span></li>
+        <li><span class="steps__n" aria-hidden="true">2</span><span><strong>Surveillez votre boîte e-mail</strong>, y compris les courriers indésirables.</span></li>
+        <li><span class="steps__n" aria-hidden="true">3</span><span><strong>Comparez sur la même base</strong> : volume, services, date, prix toutes taxes comprises. Vous restez libre de ne rien signer.</span></li>
+      </ol>
+      <div class="status-card__actions">
+        <a class="btn btn--ghost" href="./">Retour à l'accueil</a>
+        <a class="btn btn--ghost" href="blog/combien-coute-demenagement.html">Lire nos conseils prix</a>
+      </div>
     </div>
-
-    <main>
-        <div class="merci-page">
-            <div class="merci-card">
-
-                <!-- Checkmark animé -->
-                <div class="merci-check" aria-hidden="true">
-                    <svg viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <circle class="check-circle"
-                            cx="26" cy="26" r="25"
-                            stroke="#22c55e" stroke-width="2.5"/>
-                        <path class="check-tick"
-                            d="M14 26l8 9 16-18"
-                            stroke="#22c55e" stroke-width="3"
-                            stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
-                </div>
-
-                <h1 class="merci-title">Demande envoyée avec succès !</h1>
-
-                <p class="merci-subtitle" id="merciMessage">
-                    Nos déménageurs partenaires vous recontacteront <strong>sous 24h</strong>.
-                </p>
-
-                <!-- 3 étapes -->
-                <div class="merci-steps">
-                    <div class="merci-step">
-                        <div class="merci-step__icon">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round">
-                                <polyline points="20 6 9 17 4 12"/>
-                            </svg>
-                        </div>
-                        <span class="merci-step__label">Demande enregistrée</span>
-                    </div>
-                    <div class="merci-step">
-                        <div class="merci-step__icon">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round">
-                                <circle cx="11" cy="11" r="8"/>
-                                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-                            </svg>
-                        </div>
-                        <span class="merci-step__label">Recherche en cours</span>
-                    </div>
-                    <div class="merci-step">
-                        <div class="merci-step__icon">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="1.8" stroke-linecap="round">
-                                <path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C9.6 21 3 14.4 3 6c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8z"/>
-                            </svg>
-                        </div>
-                        <span class="merci-step__label">Contacté sous 24h</span>
-                    </div>
-                </div>
-
-                <!-- Actions -->
-                <div class="merci-actions">
-                    <a href="index.html" class="merci-btn-primary">
-                        Retour à l'accueil →
-                    </a>
-                    <a href="index.html#comparateur" class="merci-btn-secondary">
-                        Faire une nouvelle demande
-                    </a>
-                </div>
-
-            </div>
-        </div>
-    </main>
-
-    <!-- Footer simplifié -->
-    <footer class="footer">
-        <div class="container">
-            <div class="footer__bottom">
-                <p>© 2026 Moveocompare. Tous droits réservés.</p>
-                <nav class="footer__legal">
-                    <a href="mentions-legales.html">Mentions légales</a>
-                    <a href="cgu.html">CGU</a>
-                    <a href="politique-confidentialite.html">Confidentialité</a>
-                    <a href="cookies.html">Cookies</a>
-                </nav>
-            </div>
-        </div>
-    </footer>
-
-    <script src="js/main.js"></script>
-    <script>
-    /* Personnalise le message avec prénom + téléphone passés en URL */
-    (function() {
-        var params  = new URLSearchParams(window.location.search);
-        var prenom  = params.get('prenom');
-        var tel     = params.get('tel');
-        var msg     = document.getElementById('merciMessage');
-        if (!msg) return;
-
-        var parts = [];
-        if (prenom) parts.push('Merci <strong>' + prenom + '</strong> !');
-        parts.push('Nos déménageurs partenaires vous recontacteront <strong>sous 24h</strong>');
-        if (tel) parts.push('au <strong>' + tel + '</strong>');
-        parts[parts.length - 1] += '.';
-
-        msg.innerHTML = parts.join(' ');
-    })();
-
-    /* Le header de merci.html est toujours blanc (CSS page-specific force les styles). */
-    </script>
-
-    <!-- Bandeau cookies -->
-    <div class="cookie-banner" id="cookieBanner">
-        <div class="cookie-banner__content">
-            <div class="cookie-banner__text">
-                <strong>Nous utilisons des cookies</strong>
-                <p>Moveocompare utilise Google Analytics pour mesurer l'audience. Aucun cookie publicitaire.</p>
-            </div>
-            <div class="cookie-banner__actions">
-                <button class="cookie-btn cookie-btn--accept" id="cookieAccept">Accepter</button>
-                <button class="cookie-btn cookie-btn--refuse" id="cookieRefuse">Refuser</button>
-                <a href="cookies.html" class="cookie-banner__link">En savoir plus</a>
-            </div>
-        </div>
+  </div>
+</section>
+<script>
+(function(){var n=null;try{n=sessionStorage.getItem('mc_prenom');}catch(e){}
+if(n){var t=document.querySelector('[data-merci-title]');if(t)t.textContent='Merci '+n.slice(0,60)+', votre demande est bien envoyée';}})();
+</script>
+</main>
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer__grid">
+      <div class="footer__brand">
+        <img src="assets/logo/logo-light.svg" alt="Moveocompare" width="210" height="32">
+        <p>Comparateur de devis de déménagement. Service gratuit et sans engagement pour les particuliers.</p>
+      </div>
+      <div>
+        <p class="footer__title">Le service</p>
+        <ul class="footer__list">
+          <li><a href="index.html#comment-ca-marche">Comment ça marche</a></li>
+          <li><a href="index.html#faq">Questions fréquentes</a></li>
+          <li><a href="blog.html">Blog</a></li>
+          <li><a href="mailto:contact@moveocompare.fr">contact@moveocompare.fr</a></li>
+          <li><a href="tel:+33189629242">01 89 62 92 42</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__title">Déménagement par ville</p>
+        <ul class="footer__list">
+          <li><a href="villes/demenagement-paris.html">Déménagement Paris</a></li>
+          <li><a href="villes/demenagement-lyon.html">Déménagement Lyon</a></li>
+          <li><a href="villes/demenagement-marseille.html">Déménagement Marseille</a></li>
+          <li><a href="villes/demenagement-bordeaux.html">Déménagement Bordeaux</a></li>
+          <li><a href="villes/demenagement-toulouse.html">Déménagement Toulouse</a></li>
+          <li><a href="villes/demenagement-nice.html">Déménagement Nice</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__title">Informations</p>
+        <ul class="footer__list">
+          <li><a href="mentions-legales.html">Mentions légales</a></li>
+          <li><a href="cgu.html">Conditions d'utilisation</a></li>
+          <li><a href="politique-confidentialite.html">Confidentialité</a></li>
+          <li><a href="cookies.html">Cookies</a></li>
+        </ul>
+      </div>
     </div>
-    <script>
-    (function() {
-        var b = document.getElementById('cookieBanner');
-        var a = document.getElementById('cookieAccept');
-        var r = document.getElementById('cookieRefuse');
-        if (!b) return;
-        if (!localStorage.getItem('cookieConsent')) setTimeout(function(){ b.classList.add('visible'); }, 1500);
-        if (a) a.addEventListener('click', function(){ localStorage.setItem('cookieConsent','accepted'); b.classList.remove('visible'); if(typeof loadGA==='function')loadGA(); });
-        if (r) r.addEventListener('click', function(){ localStorage.setItem('cookieConsent','refused'); b.classList.remove('visible'); });
-    })();
-    </script>
+    <div class="footer__bottom">
+      <p style="margin:0">© <span data-year>2026</span> Moveocompare</p>
+      <button type="button" data-cookie-settings>Gérer les cookies</button>
+    </div>
+  </div>
+</footer>
+<div class="cookie" id="cookie-banner" role="region" aria-label="Choix des cookies" hidden>
+  <p><strong>Mesure d'audience</strong>Avec votre accord, nous utilisons Google Analytics et le suivi de conversion Google Ads pour savoir comment le site est utilisé. Vous pouvez changer d'avis à tout moment. <a href="cookies.html">En savoir plus</a></p>
+  <div class="cookie__actions">
+    <button type="button" class="btn btn--choice" data-consent="refuse">Refuser</button>
+    <button type="button" class="btn btn--choice" data-consent="accept">Accepter</button>
+  </div>
+</div>
+<script src="js/site.js" defer></script>
 </body>
 </html>

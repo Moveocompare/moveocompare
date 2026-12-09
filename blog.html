@@ -1,289 +1,159 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Blog Déménagement — Conseils, tarifs et guides pratiques | Moveocompare</title>
-    <meta name="description" content="Conseils d'experts pour réussir votre déménagement : tarifs 2026, checklist administrative, guide Paris et bien plus. Guides gratuits par Moveocompare.">
-    <meta name="robots" content="index, follow">
-    <link rel="canonical" href="https://moveocompare.fr/blog.html">
-    <meta property="og:type"        content="website">
-    <meta property="og:url"         content="https://moveocompare.fr/blog.html">
-    <meta property="og:title"       content="Blog Déménagement — Conseils et guides pratiques | Moveocompare">
-    <meta property="og:description" content="Conseils d'experts pour réussir votre déménagement : tarifs 2026, checklist administrative, guide Paris et bien plus. Guides gratuits par Moveocompare.">
-    <meta property="og:image"       content="https://moveocompare.fr/assets/logo/og-image.png">
-    <meta property="og:site_name"   content="Moveocompare">
-    <meta name="twitter:card"        content="summary_large_image">
-    <meta name="twitter:title"       content="Blog Déménagement — Conseils et guides pratiques | Moveocompare">
-    <meta name="twitter:description" content="Conseils d'experts pour réussir votre déménagement : tarifs 2026, checklist administrative, guide Paris et bien plus. Guides gratuits par Moveocompare.">
-    <meta name="twitter:image"       content="https://moveocompare.fr/assets/logo/og-image.png">
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%232563eb'/%3E%3Crect x='2' y='10' width='16' height='12' rx='1' fill='none' stroke='white' stroke-width='2'/%3E%3Cpolygon points='18 13 22 13 25 16 25 22 18 22 18 13' fill='none' stroke='white' stroke-width='2'/%3E%3Ccircle cx='7' cy='24' r='2.5' fill='white'/%3E%3Ccircle cx='22' cy='24' r='2.5' fill='white'/%3E%3C/svg%3E">
-
-    <link rel="stylesheet" href="css/styles.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <style>
-        /* Styles spécifiques au blog */
-        .blog-hero { background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%); padding: calc(90px + 4rem) 0 4rem; color: #fff; }
-        .blog-hero h1 { font-size: clamp(2rem, 5vw, 3rem); font-weight: 900; margin-bottom: 0.75rem; }
-        .blog-hero p  { font-size: 1.125rem; color: rgba(255,255,255,.7); max-width: 500px; }
-
-        .blog-section { padding: 4rem 0 6rem; background: var(--bg-subtle); }
-
-        .blog-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; }
-        @media (max-width: 900px) { .blog-grid { grid-template-columns: 1fr 1fr; } }
-        @media (max-width: 580px) { .blog-grid { grid-template-columns: 1fr; } }
-
-        .article-card { background: #fff; border: 1.5px solid var(--color-border); border-radius: 14px; overflow: hidden; text-decoration: none; color: inherit; display: flex; flex-direction: column; transition: box-shadow 0.25s, transform 0.25s; }
-        .article-card:hover { box-shadow: 0 20px 40px rgba(0,0,0,.1); transform: translateY(-4px); }
-
-        .article-card__thumb { height: 180px; display: flex; align-items: center; justify-content: center; font-size: 3.5rem; position: relative; overflow: hidden; flex-shrink: 0; }
-        .article-card__thumb span { position: relative; z-index: 1; filter: drop-shadow(0 2px 8px rgba(0,0,0,.2)); }
-
-        .article-card__body { padding: 1.5rem; display: flex; flex-direction: column; flex: 1; }
-
-        .article-card__meta { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; }
-        .article-card__cat  { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; background: var(--color-primary-light); color: var(--color-primary); padding: .2rem .6rem; border-radius: 9999px; }
-        .article-card__date { font-size: 0.8rem; color: var(--color-muted); }
-        .article-card__read { font-size: 0.8rem; color: var(--color-muted); margin-left: auto; }
-
-        .article-card__title { font-size: 1.05rem; font-weight: 700; color: var(--color-heading); line-height: 1.35; margin-bottom: 0.6rem; }
-        .article-card__excerpt { font-size: 0.875rem; color: var(--color-body); line-height: 1.65; flex: 1; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-        .article-card__link { display: inline-flex; align-items: center; gap: 0.4rem; margin-top: 1rem; font-size: 0.875rem; font-weight: 600; color: var(--color-primary); transition: gap 0.2s; }
-        .article-card:hover .article-card__link { gap: 0.65rem; }
-
-        .article-card--soon { opacity: 0.65; }
-        .article-card--soon:hover { transform: none; box-shadow: none; }
-
-        .blog-cta { background: linear-gradient(135deg, var(--color-primary-dark), var(--color-primary)); padding: 3rem 0; text-align: center; color: #fff; }
-        .blog-cta h2 { font-size: 1.75rem; font-weight: 800; margin-bottom: 0.5rem; }
-        .blog-cta p  { color: rgba(255,255,255,.75); margin-bottom: 1.5rem; }
-    </style>
-    <script>
-    /* Google Analytics 4 — chargement conditionnel (RGPD) */
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-
-    function loadGA() {
-      if (window.gaLoaded) return;
-      window.gaLoaded = true;
-      var s = document.createElement('script');
-      s.async = true;
-      s.src = 'https://www.googletagmanager.com/gtag/js?id=G-2BC8LJBT5D';
-      document.head.appendChild(s);
-      gtag('js', new Date());
-      gtag('config', 'G-2BC8LJBT5D', { anonymize_ip: true });
-      /* Google Ads conversion */
-      var s2 = document.createElement('script');
-      s2.async = true;
-      s2.src = 'https://www.googletagmanager.com/gtag/js?id=AW-18203640088';
-      document.head.appendChild(s2);
-      gtag('config', 'AW-18203640088');
-    }
-    /* Si déjà accepté lors d'une visite précédente → charge GA immédiatement */
-    if (localStorage.getItem('cookieConsent') === 'accepted') { loadGA(); }
-    </script>
-
-    <!-- Google tag (gtag.js) — Google Ads AW-18203640088 -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18203640088"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'AW-18203640088');
-    </script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blog déménagement : prix, conseils et guides | Moveocompare</title>
+<meta name="description" content="Nos guides pour préparer votre déménagement : prix indicatifs, démarches, conseils par ville pour payer le juste prix.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://moveocompare.fr/blog.html">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://moveocompare.fr/blog.html">
+<meta property="og:title" content="Blog déménagement : prix, conseils et guides | Moveocompare">
+<meta property="og:description" content="Nos guides pour préparer votre déménagement : prix indicatifs, démarches, conseils par ville pour payer le juste prix.">
+<meta property="og:image" content="https://moveocompare.fr/assets/logo/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="Moveocompare">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#0B2545">
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/inter-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css">
+<!-- Google tag (Google Ads AW-18203640088) : chargé sur toutes les pages.
+     Mode consentement : aucun cookie publicitaire avant accord du visiteur. -->
+<script>
+window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
+(function(){var ok=false;try{ok=localStorage.getItem('cookieConsent')==='accepted';}catch(e){}
+var v=ok?'granted':'denied';gtag('consent','default',{ad_storage:v,ad_user_data:v,ad_personalization:v,analytics_storage:v});})();
+gtag('js',new Date());gtag('config','AW-18203640088');
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=AW-18203640088"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Accueil","item":"https://moveocompare.fr/"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://moveocompare.fr/blog.html"}]}</script>
 </head>
 <body>
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+<header class="site-header">
+  <div class="container site-header__inner">
+    <a class="brand" href="./" aria-label="Moveocompare, accueil"><svg class="brand__icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="#0B2545"/><path d="M9.5 22.5C9.5 12.5 22.5 19.5 22.5 9.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="9.5" cy="22.5" r="3" fill="#0B2545" stroke="#fff" stroke-width="2.4"/><circle cx="22.5" cy="9.5" r="3.6" fill="#2F80FF"/></svg><span class="brand__name" aria-hidden="true">Moveo<span>compare</span></span></a>
+    <nav class="site-nav" aria-label="Navigation principale">
+      <a href="index.html#comment-ca-marche">Comment ça marche</a>
+      <a href="index.html#faq">Questions fréquentes</a>
+      <a href="blog.html" aria-current="page">Blog</a>
+    </nav>
+    <a class="btn btn--primary" href="#estimation" data-goto-form>Mon estimation</a>
+    <button class="menu-btn" type="button" data-menu-toggle aria-expanded="false" aria-controls="mobile-menu" aria-label="Ouvrir le menu"><span class="menu-btn__bars"></span></button>
+  </div>
+</header>
+<div class="mobile-menu" id="mobile-menu" hidden>
+  <div class="mobile-menu__panel">
+    <nav aria-label="Navigation mobile">
+      <a href="index.html#comment-ca-marche">Comment ça marche <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></a>
+      <a href="index.html#faq">Questions fréquentes <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></a>
+      <a href="blog.html">Blog <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></a>
+    </nav>
+    <a class="btn btn--primary btn--lg btn--block" href="#estimation" data-goto-form>Mon estimation</a>
+  </div>
+</div>
+<main id="contenu">
 
-    <!-- ── Header (identique au site principal) ── -->
-    <header id="header" class="header">
-        <div class="container">
-            <div class="header__inner">
-                <a href="index.html" class="logo">
-                    <div class="logo__icon">
-                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <rect x="1" y="3" width="15" height="13" rx="1"/>
-                            <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/>
-                            <circle cx="5.5" cy="18.5" r="2.5"/>
-                            <circle cx="18.5" cy="18.5" r="2.5"/>
-                        </svg>
-                    </div>
-                    <span class="logo__text">Moveo<span>compare</span></span>
-                </a>
-                <nav class="nav" id="nav">
-                    <a href="index.html#comment-ca-marche" class="nav__link">Comment ça marche</a>
-                    <a href="index.html#avantages" class="nav__link">Avantages</a>
-                    <a href="index.html#temoignages" class="nav__link">Avis clients</a>
-                    <a href="index.html#faq" class="nav__link">FAQ</a>
-                    <a href="blog.html" class="nav__link" aria-current="page" style="color:var(--color-primary)">Blog</a>
-                </nav>
-                <a href="index.html#comparateur" class="btn btn--primary btn--sm header__cta">
-                    Devis gratuit
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-                </a>
-                <button class="menu-toggle" id="menuToggle" aria-label="Ouvrir le menu" aria-expanded="false">
-                    <span></span><span></span><span></span>
-                </button>
-            </div>
-        </div>
-    </header>
-
-    <!-- ── Hero blog ── -->
-    <section class="blog-hero">
-        <div class="container">
-            <div class="section-badge" style="margin-bottom:1rem">Guides & Conseils</div>
-            <h1>Blog Déménagement</h1>
-            <p>Tous nos conseils pour déménager sereinement : tarifs, astuces, démarches administratives et guides par ville.</p>
-        </div>
-    </section>
-
-    <!-- ── Grille d'articles ── -->
-    <section class="blog-section">
-        <div class="container">
-            <div class="blog-grid" id="blogGrid">
-                <!-- Les cartes sont rendues par JS depuis le tableau ARTICLES ci-dessous -->
-            </div>
-        </div>
-    </section>
-
-    <!-- ── CTA ── -->
-    <section class="blog-cta">
-        <div class="container">
-            <h2>Prêt à trouver votre déménageur ?</h2>
-            <p>Comparez gratuitement jusqu'à 5 devis en 2 minutes</p>
-            <a href="index.html#comparateur" class="btn btn--white btn--lg">
-                Obtenir mes devis gratuits
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-            </a>
-        </div>
-    </section>
-
-    <!-- ── Footer simplifié ── -->
-    <footer class="footer">
-        <div class="container">
-            <div class="footer__bottom">
-                <p>© 2026 Moveocompare. Tous droits réservés.</p>
-                <nav class="footer__legal">
-                    <a href="mentions-legales.html">Mentions légales</a>
-                    <a href="cgu.html">CGU</a>
-                    <a href="politique-confidentialite.html">Confidentialité</a>
-                    <a href="cookies.html">Cookies</a>
-                </nav>
-            </div>
-        </div>
-    </footer>
-
-    <script>
-    /* ── Tableau des articles — ajouter de nouveaux articles ici ── */
-    /* Icônes SVG (un objet par article, pas d'emojis) */
-    const SVG_ICONS = {
-      paris:     `<svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>`,
-      tarifs:    `<svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 7C16.5 5.2 14.3 4 12 4C7.6 4 4 7.6 4 12C4 16.4 7.6 20 12 20C14.3 20 16.5 18.8 18 17"/><line x1="2.5" y1="9.5" x2="14" y2="9.5"/><line x1="2.5" y1="14.5" x2="14" y2="14.5"/></svg>`,
-      checklist: `<svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12l2 2 4-4"/></svg>`
-    };
-
-    const ARTICLES = [
-      {
-        title:   "Déménager à Paris : le guide complet 2026",
-        excerpt: "Découvrez tout ce que vous devez savoir pour organiser votre déménagement à Paris : coûts, arrondissements, démarches administratives et nos meilleurs conseils pour économiser.",
-        date:    "12 mai 2026",
-        cat:     "Guide",
-        slug:    "blog/demenagement-paris-guide-complet.html",
-        icon:    SVG_ICONS.paris,
-        bg:      "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
-        time:    "8 min",
-        soon:    false
-      },
-      {
-        title:   "Combien coûte un déménagement en 2026 ? Tarifs et astuces",
-        excerpt: "Studios, T3, maisons... Quels sont les prix moyens selon votre logement ? Tous les facteurs qui influencent le coût et nos conseils pour payer moins.",
-        date:    "5 mai 2026",
-        cat:     "Tarifs",
-        slug:    "blog/combien-coute-demenagement.html",
-        icon:    SVG_ICONS.tarifs,
-        bg:      "linear-gradient(135deg, #11998e 0%, #38ef7d 100%)",
-        time:    "6 min",
-        soon:    false
-      },
-      {
-        title:   "Checklist complète du déménagement : tout prévoir",
-        excerpt: "De J-3 mois à J+1 semaine, suivez notre checklist exhaustive pour ne rien oublier : contrats, changements d'adresse, emballage, et remise des clés.",
-        date:    "28 avril 2026",
-        cat:     "Conseils",
-        slug:    "#",
-        icon:    SVG_ICONS.checklist,
-        bg:      "linear-gradient(135deg, #f093fb 0%, #f5576c 100%)",
-        time:    "5 min",
-        soon:    true
-      }
-    ];
-
-    /* ── Rendu des cartes ── */
-    const grid = document.getElementById('blogGrid');
-    ARTICLES.forEach(a => {
-      const card = document.createElement('a');
-      card.href      = a.slug;
-      card.className = 'article-card' + (a.soon ? ' article-card--soon' : '');
-      if (a.soon) card.setAttribute('aria-disabled', 'true');
-      card.innerHTML = `
-        <div class="article-card__thumb" style="background:${a.bg}">
-          ${a.icon}
-          ${a.soon ? '<span style="position:absolute;top:10px;right:10px;background:rgba(0,0,0,.4);color:#fff;font-size:.7rem;font-weight:700;padding:.2rem .6rem;border-radius:9999px;letter-spacing:.06em">BIENTÔT</span>' : ''}
-        </div>
-        <div class="article-card__body">
-          <div class="article-card__meta">
-            <span class="article-card__cat">${a.cat}</span>
-            <span class="article-card__date">${a.date}</span>
-            <span class="article-card__read">${a.time} de lecture</span>
-          </div>
-          <h2 class="article-card__title">${a.title}</h2>
-          <p class="article-card__excerpt">${a.excerpt}</p>
-          ${!a.soon ? `<span class="article-card__link">Lire la suite <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span>` : ''}
-        </div>
-      `;
-      grid.appendChild(card);
-    });
-
-    /* ── Header scroll ── */
-    const header = document.getElementById('header');
-    window.addEventListener('scroll', () => header.classList.toggle('scrolled', window.scrollY > 60), { passive:true });
-
-    /* Menu mobile géré par initMobileMenu() dans js/main.js */
-    </script>
-
-    <!-- Bandeau consentement cookies RGPD -->
-    <div class="cookie-banner" id="cookieBanner">
-      <div class="cookie-banner__content">
-        <div class="cookie-banner__text">
-          <strong>Nous utilisons des cookies</strong>
-          <p>Moveocompare utilise Google Analytics pour mesurer l'audience et améliorer votre expérience. Aucun cookie publicitaire.</p>
-        </div>
-        <div class="cookie-banner__actions">
-          <button class="cookie-btn cookie-btn--accept" id="cookieAccept">Accepter</button>
-          <button class="cookie-btn cookie-btn--refuse" id="cookieRefuse">Refuser</button>
-          <a href="cookies.html" class="cookie-banner__link">En savoir plus</a>
-        </div>
+<section class="page-head" data-hero>
+  <div class="container container--narrow">
+    <nav class="breadcrumb" aria-label="Fil d'Ariane"><a href="index.html">Accueil</a> › Blog</nav>
+    <h1>Blog déménagement</h1>
+    <p class="article-lead">Prix, démarches et conseils pratiques pour préparer votre déménagement.</p>
+  </div>
+</section>
+<section class="section" style="padding-top:24px">
+  <div class="container container--narrow">
+    <div class="cards">
+      <a class="card-link" href="blog/demenagement-paris-guide-complet.html">
+        <div class="article-meta" style="margin:0"><span>Guide</span><time datetime="2026-05-12">12 mai 2026</time><span>7 min</span></div>
+        <h2>Déménager à Paris&nbsp;: le guide complet</h2>
+        <p>Prix indicatifs, autorisation de stationnement, monte-meuble, calendrier et démarches : tout ce qu'il faut prévoir pour un déménagement parisien.</p>
+        <span class="card-link__more">Lire l'article <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></span>
+      </a>
+      <a class="card-link" href="blog/combien-coute-demenagement.html">
+        <div class="article-meta" style="margin:0"><span>Tarifs</span><time datetime="2026-05-05">5 mai 2026</time><span>6 min</span></div>
+        <h2>Combien coûte un déménagement&nbsp;? Prix et conseils</h2>
+        <p>Studio, T3, maison : ordres de grandeur des prix, ce qui fait varier la facture et comment payer moins cher.</p>
+        <span class="card-link__more">Lire l'article <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></span>
+      </a>
+    </div>
+  </div>
+</section>
+<section class="section section--soft" aria-labelledby="estimation-title">
+  <div class="container">
+    <div class="section__head">
+      <h2 id="estimation-title">Estimez le prix de votre déménagement</h2>
+      <p>Gratuit, sans engagement, en moins de 2 minutes.</p>
+    </div>
+    <div class="hero__form" id="estimation">
+      <div class="lead-mount" data-lead-form>
+        <noscript><p class="notice notice--info">Le formulaire nécessite JavaScript. Vous pouvez aussi nous écrire à <a href="mailto:contact@moveocompare.fr">contact@moveocompare.fr</a>.</p></noscript>
       </div>
     </div>
-    <script>
-    (function() {
-      var consent = localStorage.getItem('cookieConsent');
-      var banner  = document.getElementById('cookieBanner');
-      if (!banner) return;
-      if (!consent) { setTimeout(function() { banner.classList.add('visible'); }, 1500); }
-      var a = document.getElementById('cookieAccept');
-      var r = document.getElementById('cookieRefuse');
-      if (a) a.addEventListener('click', function() {
-        localStorage.setItem('cookieConsent', 'accepted');
-        banner.classList.remove('visible');
-        if (typeof loadGA === 'function') loadGA();
-      });
-      if (r) r.addEventListener('click', function() {
-        localStorage.setItem('cookieConsent', 'refused');
-        banner.classList.remove('visible');
-      });
-    })();
-    </script>
+  </div>
+</section>
+</main>
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer__grid">
+      <div class="footer__brand">
+        <img src="assets/logo/logo-light.svg" alt="Moveocompare" width="210" height="32">
+        <p>Comparateur de devis de déménagement. Service gratuit et sans engagement pour les particuliers.</p>
+      </div>
+      <div>
+        <p class="footer__title">Le service</p>
+        <ul class="footer__list">
+          <li><a href="index.html#comment-ca-marche">Comment ça marche</a></li>
+          <li><a href="index.html#faq">Questions fréquentes</a></li>
+          <li><a href="blog.html">Blog</a></li>
+          <li><a href="mailto:contact@moveocompare.fr">contact@moveocompare.fr</a></li>
+          <li><a href="tel:+33189629242">01 89 62 92 42</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__title">Déménagement par ville</p>
+        <ul class="footer__list">
+          <li><a href="villes/demenagement-paris.html">Déménagement Paris</a></li>
+          <li><a href="villes/demenagement-lyon.html">Déménagement Lyon</a></li>
+          <li><a href="villes/demenagement-marseille.html">Déménagement Marseille</a></li>
+          <li><a href="villes/demenagement-bordeaux.html">Déménagement Bordeaux</a></li>
+          <li><a href="villes/demenagement-toulouse.html">Déménagement Toulouse</a></li>
+          <li><a href="villes/demenagement-nice.html">Déménagement Nice</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__title">Informations</p>
+        <ul class="footer__list">
+          <li><a href="mentions-legales.html">Mentions légales</a></li>
+          <li><a href="cgu.html">Conditions d'utilisation</a></li>
+          <li><a href="politique-confidentialite.html">Confidentialité</a></li>
+          <li><a href="cookies.html">Cookies</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer__bottom">
+      <p style="margin:0">© <span data-year>2026</span> Moveocompare</p>
+      <button type="button" data-cookie-settings>Gérer les cookies</button>
+    </div>
+  </div>
+</footer>
+<div class="sticky-cta" data-sticky-cta aria-hidden="true"><a class="btn btn--primary btn--lg" href="#estimation" data-goto-form tabindex="-1"><span data-sticky-label>Voir mon estimation</span></a></div>
+<div class="cookie" id="cookie-banner" role="region" aria-label="Choix des cookies" hidden>
+  <p><strong>Mesure d'audience</strong>Avec votre accord, nous utilisons Google Analytics et le suivi de conversion Google Ads pour savoir comment le site est utilisé. Vous pouvez changer d'avis à tout moment. <a href="cookies.html">En savoir plus</a></p>
+  <div class="cookie__actions">
+    <button type="button" class="btn btn--choice" data-consent="refuse">Refuser</button>
+    <button type="button" class="btn btn--choice" data-consent="accept">Accepter</button>
+  </div>
+</div>
+<script src="js/site.js" defer></script>
+<script src="js/lead-form.js" defer></script>
 </body>
 </html>
