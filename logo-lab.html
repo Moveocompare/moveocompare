@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laboratoire de logo | Moveocompare</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+@font-face { font-family: "Plus Jakarta Sans"; font-weight: 800; font-display: swap; src: url("assets/fonts/jakarta-800.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 400; font-display: swap; src: url("assets/fonts/inter-400.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 700; font-display: swap; src: url("assets/fonts/inter-700.woff2") format("woff2"); }
+:root { --navy: #0b1b3a; --blue: #2563eb; --orange: #f97316; --text: #475569; --line: #e2e8f0; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.6 Inter, system-ui, sans-serif; color: var(--text); background: #f6f8fc; }
+.wrap { max-width: 1160px; margin: 0 auto; padding: 48px 20px 96px; }
+h1, h2 { font-family: "Plus Jakarta Sans", Inter, sans-serif; font-weight: 800; color: var(--navy); letter-spacing: -.015em; margin: 0 0 8px; }
+h1 { font-size: 2.5rem; line-height: 1.1; }
+h2 { font-size: 1.5rem; }
+.intro { max-width: 720px; margin-bottom: 40px; }
+.track { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 28px; margin-bottom: 24px; box-shadow: 0 1px 3px rgba(11,27,58,.06), 0 12px 32px -6px rgba(11,27,58,.10); }
+.track__head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; align-items: baseline; margin-bottom: 20px; }
+.track__head p { margin: 0; max-width: 560px; }
+.panels { display: grid; gap: 16px; }
+@media (min-width: 900px) { .panels { grid-template-columns: 1fr 1fr; } }
+.panel { border-radius: 14px; padding: 24px; border: 1px solid var(--line); }
+.panel--dark { background: var(--navy); border-color: var(--navy); }
+.lockup { display: flex; align-items: center; gap: 14px; margin-bottom: 24px; }
+.lockup svg { width: 56px; height: 56px; flex: none; }
+.word { font-family: "Plus Jakarta Sans", Inter, sans-serif; font-weight: 800; font-size: 2rem; letter-spacing: -.02em; color: var(--navy); }
+.word span { color: var(--blue); }
+.panel--dark .word { color: #fff; }
+.panel--dark .word span { color: #8db8ff; }
+.sizes { display: flex; align-items: flex-end; gap: 24px; flex-wrap: wrap; }
+.sizes figure { margin: 0; text-align: center; font-size: .75rem; color: var(--text); }
+.panel--dark .sizes figure { color: #c9d5ea; }
+.sizes svg { display: block; margin: 0 auto 6px; }
+.grid48 { background-image: linear-gradient(rgba(37,99,235,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(37,99,235,.12) 1px, transparent 1px); background-size: calc(100% / 12) calc(100% / 12); outline: 1px solid rgba(37,99,235,.25); }
+table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: .9375rem; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--navy); background: #f6f8fc; }
+.score { font-weight: 700; color: var(--navy); white-space: nowrap; }
+.reco { background: #fff7ed; border: 1px solid #fde4c8; border-radius: 16px; padding: 24px 28px; }
+.reco strong { color: var(--navy); }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="intro">
+    <h1>Laboratoire de logo</h1>
+    <p>Quatre pistes dessinées sur une grille de 48 unités, avec le mot-symbole « Moveo » en bleu nuit et « compare » en bleu vif. Chaque piste est montrée sur fond clair et sur fond sombre, à 16, 32, 64 et 128 px. Le logo actuel du site n'est pas modifié tant qu'une piste n'est pas choisie.</p>
+    <p>Page de travail : non référencée, absente du plan du site.</p>
+  </div>
+
+  <!-- Symboles : grille 48 × 48 -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <!-- A : camion épuré dans un carré bleu, trait de mouvement orange -->
+      <symbol id="logo-a" viewBox="0 0 48 48">
+        <rect width="48" height="48" rx="12" fill="#2563eb"/>
+        <rect x="8" y="16" width="19" height="14" rx="2.5" fill="#fff"/>
+        <path d="M27 20h6.5l5.5 5.5V30H27z" fill="#fff"/>
+        <path d="M29.5 22.5h3.2l3 3h-6.2z" fill="#2563eb"/>
+        <circle cx="15" cy="31" r="3.6" fill="#0b1b3a" stroke="#fff" stroke-width="2"/>
+        <circle cx="32" cy="31" r="3.6" fill="#0b1b3a" stroke="#fff" stroke-width="2"/>
+        <path d="M8 38.5h16" stroke="#f97316" stroke-width="3" stroke-linecap="round"/>
+        <path d="M28 38.5h4" stroke="#f97316" stroke-width="3" stroke-linecap="round"/>
+      </symbol>
+      <!-- B : deux repères reliés par un tracé -->
+      <symbol id="logo-b" viewBox="0 0 48 48">
+        <rect width="48" height="48" rx="12" fill="#0b1b3a"/>
+        <path d="M14 35C14 22 34 27 34 14" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>
+        <circle cx="14" cy="35" r="4.5" fill="#0b1b3a" stroke="#fff" stroke-width="3"/>
+        <path d="M34 6.5a6.5 6.5 0 0 1 6.5 6.5c0 4.6-6.5 10-6.5 10s-6.5-5.4-6.5-10A6.5 6.5 0 0 1 34 6.5z" fill="#f97316"/>
+        <circle cx="34" cy="13" r="2.4" fill="#0b1b3a"/>
+      </symbol>
+      <!-- C : monogramme « M » dessiné par une route -->
+      <symbol id="logo-c" viewBox="0 0 48 48">
+        <path d="M9 39V12l15 16 15-16v27" fill="none" stroke="#2563eb" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M9 39V12l15 16 15-16v27" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2.5 3.5"/>
+        <circle cx="39" cy="39" r="4.5" fill="#f97316" stroke="#fff" stroke-width="2"/>
+      </symbol>
+      <!-- D : carton ouvert avec flèche -->
+      <symbol id="logo-d" viewBox="0 0 48 48">
+        <path d="M8 22h32v16a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3z" fill="#2563eb"/>
+        <path d="M8 22l-4-6h14l6 6z" fill="#5b8ef0"/>
+        <path d="M40 22l4-6H30l-6 6z" fill="#1d4ed8"/>
+        <rect x="21" y="22" width="6" height="19" fill="#d6e4ff"/>
+        <path d="M24 30V10m-7 7 7-7 7 7" fill="none" stroke="#f97316" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <section class="track" aria-labelledby="t-a">
+    <div class="track__head"><h2 id="t-a">Piste A : le camion</h2><p>Un camion épuré dans un carré bleu, souligné d'un trait orange qui évoque le mouvement.</p></div>
+    <div class="panels" data-symbol="logo-a"></div>
+    <table><thead><tr><th>Critère</th><th>Note</th><th>Commentaire</th></tr></thead><tbody>
+      <tr><td>Lisibilité</td><td class="score">5/5</td><td>Silhouette massive, reconnaissable même à 16 px.</td></tr>
+      <tr><td>Originalité</td><td class="score">2/5</td><td>Le camion est le symbole le plus répandu du secteur : peu distinctif face aux déménageurs eux-mêmes.</td></tr>
+      <tr><td>Lien avec le métier</td><td class="score">5/5</td><td>Immédiat, mais évoque un déménageur plutôt qu'un comparateur.</td></tr>
+    </tbody></table>
+  </section>
+
+  <section class="track" aria-labelledby="t-b">
+    <div class="track__head"><h2 id="t-b">Piste B : le trajet</h2><p>Deux repères, le départ et l'arrivée, reliés par un tracé. Évolution du logo actuel, avec l'orange réservé à l'arrivée.</p></div>
+    <div class="panels" data-symbol="logo-b"></div>
+    <table><thead><tr><th>Critère</th><th>Note</th><th>Commentaire</th></tr></thead><tbody>
+      <tr><td>Lisibilité</td><td class="score">4/5</td><td>Lisible à 32 px et plus ; à 16 px, le tracé reste visible mais le repère d'arrivée devient un point.</td></tr>
+      <tr><td>Originalité</td><td class="score">3/5</td><td>Proche des applications de navigation, mais cohérent avec la carte animée du site.</td></tr>
+      <tr><td>Lien avec le métier</td><td class="score">4/5</td><td>Raconte le trajet d'un logement à l'autre, sans enfermer la marque dans le transport.</td></tr>
+    </tbody></table>
+  </section>
+
+  <section class="track" aria-labelledby="t-c">
+    <div class="track__head"><h2 id="t-c">Piste C : le « M » route</h2><p>Le monogramme M dessiné comme une route avec son marquage, et un point d'arrivée orange.</p></div>
+    <div class="panels" data-symbol="logo-c"></div>
+    <table><thead><tr><th>Critère</th><th>Note</th><th>Commentaire</th></tr></thead><tbody>
+      <tr><td>Lisibilité</td><td class="score">3/5</td><td>Le M reste net, mais le marquage disparaît sous 32 px : il faudrait une version simplifiée pour le favicon.</td></tr>
+      <tr><td>Originalité</td><td class="score">5/5</td><td>Le plus propriétaire des quatre : initiale et idée de route fusionnées.</td></tr>
+      <tr><td>Lien avec le métier</td><td class="score">4/5</td><td>Lien un peu moins direct, qui se comprend au second regard.</td></tr>
+    </tbody></table>
+  </section>
+
+  <section class="track" aria-labelledby="t-d">
+    <div class="track__head"><h2 id="t-d">Piste D : le carton</h2><p>Un carton ouvert d'où sort une flèche orange : les affaires qui partent vers le nouveau logement.</p></div>
+    <div class="panels" data-symbol="logo-d"></div>
+    <table><thead><tr><th>Critère</th><th>Note</th><th>Commentaire</th></tr></thead><tbody>
+      <tr><td>Lisibilité</td><td class="score">4/5</td><td>Forme simple ; à 16 px, les rabats se confondent mais la flèche reste lisible.</td></tr>
+      <tr><td>Originalité</td><td class="score">3/5</td><td>Le carton rappelle aussi la livraison de colis et le commerce en ligne.</td></tr>
+      <tr><td>Lien avec le métier</td><td class="score">4/5</td><td>Le carton parle à tout le monde ; la flèche ajoute l'idée de départ.</td></tr>
+    </tbody></table>
+  </section>
+
+  <div class="reco">
+    <h2>Recommandation</h2>
+    <p><strong>Piste B</strong> pour l'équilibre : elle reste lisible en petit, prolonge l'identité actuelle sans rupture et fait écho à la carte animée de la page d'accueil. <strong>Piste C</strong> si vous voulez une marque plus distinctive, à condition de prévoir une version simplifiée pour les très petites tailles. Indiquez la piste retenue : elle sera ensuite appliquée partout (en-tête, pied de page, favicon, icônes d'application, image de partage).</p>
+  </div>
+</main>
+<script>
+// Duplique chaque symbole sur fond clair et sombre, en grand avec le mot-symbole, puis à 16, 32, 64 et 128 px
+document.querySelectorAll('[data-symbol]').forEach(function (box) {
+  var id = box.getAttribute('data-symbol');
+  var use = function (s, grid) { return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 48 48" aria-hidden="true"' + (grid ? ' class="grid48"' : '') + '><use href="#' + id + '"/></svg>'; };
+  box.innerHTML = ['', 'panel--dark'].map(function (cls) {
+    return '<div class="panel ' + cls + '"><div class="lockup">' + use(56) + '<span class="word">Moveo<span>compare</span></span></div>' +
+      '<div class="sizes">' + [16, 32, 64, 128].map(function (s) { return '<figure>' + use(s, s === 128 && !cls) + '<figcaption>' + s + ' px' + (s === 128 && !cls ? ' · grille 48' : '') + '</figcaption></figure>'; }).join('') + '</div></div>';
+  }).join('');
+});
+</script>
+</body>
+</html>

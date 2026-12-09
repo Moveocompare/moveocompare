@@ -1,0 +1,15 @@
+{
+  "_aide": "Identité légale affichée en pied de page sur tout le site, et bloc « Qui est derrière Moveocompare ». Tant qu'un champ est vide, il n'est pas affiché. Le bloc fondateur n'apparaît qu'avec un prénom et au moins une phrase. Photo : chemin relatif à la racine du site (ex. assets/equipe/photo.jpg), format carré, 320 × 320 px conseillé.",
+  "raisonSociale": "",
+  "formeJuridique": "",
+  "siret": "",
+  "adresse": "",
+  "mediateur": { "nom": "", "url": "" },
+  "fondateur": {
+    "photo": "",
+    "prenom": "",
+    "ville": "",
+    "role": "Fondateur de Moveocompare",
+    "texte": ["", "", ""]
+  }
+}
