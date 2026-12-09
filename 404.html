@@ -26,7 +26,6 @@
 <!-- Google tag (Google Ads AW-18203640088) : chargé sur toutes les pages.
      Mode consentement : aucun cookie publicitaire avant accord du visiteur. -->
 <script>
-document.documentElement.classList.add('js');
 window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
 (function(){var ok=false;try{ok=localStorage.getItem('cookieConsent')==='accepted';}catch(e){}
 var v=ok?'granted':'denied';gtag('consent','default',{ad_storage:v,ad_user_data:v,ad_personalization:v,analytics_storage:v});})();
@@ -44,8 +43,8 @@ gtag('js',new Date());gtag('config','AW-18203640088');
       <a href="/#prix">Prix</a>
       <a href="/#faq">Questions</a>
     </nav>
-    <a class="header-phone" href="tel:+33189629242" aria-label="Une question ? Appelez-nous au 01 89 62 92 42"><span class="header-phone__ico"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 4h3.5l1.8 4.5-2.3 1.4a11 11 0 0 0 6.1 6.1l1.4-2.3L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5C10.6 20 4 13.4 3.5 5.6A1.5 1.5 0 0 1 5 4z"/></svg></span><span class="header-phone__txt" aria-hidden="true"><small>Une question ? Appelez-nous</small><strong>01 89 62 92 42</strong></span></a>
-    <a class="btn btn--primary" href="/#estimation" data-goto-form>Mon estimation</a>
+    <a class="header-phone" href="tel:+33189629242" aria-label="Appelez-nous au 01 89 62 92 42"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 4h3.5l1.8 4.5-2.3 1.4a11 11 0 0 0 6.1 6.1l1.4-2.3L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5C10.6 20 4 13.4 3.5 5.6A1.5 1.5 0 0 1 5 4z"/></svg><span class="header-phone__txt" aria-hidden="true">01 89 62 92 42</span></a>
+    <a class="btn btn--dark" href="/#estimation" data-goto-form>Estimer mon déménagement</a>
     <button class="menu-btn" type="button" data-menu-toggle aria-expanded="false" aria-controls="mobile-menu" aria-label="Ouvrir le menu"><span class="menu-btn__bars"></span></button>
   </div>
 </header>
@@ -57,21 +56,16 @@ gtag('js',new Date());gtag('config','AW-18203640088');
       <a href="/#faq">Questions fréquentes <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></a>
       <a href="/blog.html">Blog <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></a>
     </nav>
-    <a class="btn btn--primary btn--lg btn--block" href="/#estimation" data-goto-form>Mon estimation</a>
-    <a class="mobile-menu__phone" href="tel:+33189629242"><span class="header-phone__ico"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 4h3.5l1.8 4.5-2.3 1.4a11 11 0 0 0 6.1 6.1l1.4-2.3L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5C10.6 20 4 13.4 3.5 5.6A1.5 1.5 0 0 1 5 4z"/></svg></span><span><small>Une question ? Appelez-nous</small><strong>01 89 62 92 42</strong></span></a>
+    <a class="btn btn--dark btn--lg btn--block" href="/#estimation" data-goto-form>Estimer mon déménagement</a>
+    <a class="mobile-menu__phone" href="tel:+33189629242">Une question&nbsp;? Appelez-nous<strong>01 89 62 92 42</strong></a>
   </div>
 </div>
 <main id="contenu">
-<section class="status-page">
+<section class="status">
   <div class="container">
-    <div class="status-card">
-      <h1 style="font-size:clamp(1.625rem,5vw,2rem)">Page introuvable</h1>
-      <p>Cette page n'existe pas ou a été déplacée.</p>
-      <div class="status-card__actions">
-        <a class="btn btn--primary" href="/#estimation">Voir mon estimation</a>
-        <a class="btn btn--ghost" href="/">Retour à l'accueil</a>
-      </div>
-    </div>
+    <h1>Cette page n'existe pas<span class="pk">.</span></h1>
+    <p class="lede">Elle a peut-être été déplacée. Le plus simple&nbsp;: repartir de l'accueil et indiquer votre trajet.</p>
+    <p><a class="btn btn--dark" href="/">Revenir à l'accueil</a></p>
   </div>
 </section>
 </main>
@@ -79,9 +73,9 @@ gtag('js',new Date());gtag('config','AW-18203640088');
   <div class="container">
     <div class="footer__grid">
       <div class="footer__brand">
-        <img src="/assets/logo/logo-light.svg" alt="Moveocompare" width="210" height="32">
-        <p>Comparateur de devis de déménagement. Gratuit et sans engagement pour les particuliers.</p>
-        <a class="footer__phone" href="tel:+33189629242"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 4h3.5l1.8 4.5-2.3 1.4a11 11 0 0 0 6.1 6.1l1.4-2.3L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5C10.6 20 4 13.4 3.5 5.6A1.5 1.5 0 0 1 5 4z"/></svg>01 89 62 92 42</a>
+        <span class="brand__name">Moveo<span>compare</span></span>
+        <p>Une estimation chiffrée, puis les devis des déménageurs qui couvrent votre trajet. Gratuit pour les particuliers.</p>
+        <a class="footer__phone" href="tel:+33189629242">01 89 62 92 42</a>
       </div>
       <div>
         <p class="footer__title">Le service</p>

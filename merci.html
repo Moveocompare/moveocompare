@@ -26,7 +26,6 @@
 <!-- Google tag (Google Ads AW-18203640088) : chargé sur toutes les pages.
      Mode consentement : aucun cookie publicitaire avant accord du visiteur. -->
 <script>
-document.documentElement.classList.add('js');
 window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
 (function(){var ok=false;try{ok=localStorage.getItem('cookieConsent')==='accepted';}catch(e){}
 var v=ok?'granted':'denied';gtag('consent','default',{ad_storage:v,ad_user_data:v,ad_personalization:v,analytics_storage:v});})();
@@ -44,8 +43,8 @@ gtag('js',new Date());gtag('config','AW-18203640088');
       <a href="index.html#prix">Prix</a>
       <a href="index.html#faq">Questions</a>
     </nav>
-    <a class="header-phone" href="tel:+33189629242" aria-label="Une question ? Appelez-nous au 01 89 62 92 42"><span class="header-phone__ico"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 4h3.5l1.8 4.5-2.3 1.4a11 11 0 0 0 6.1 6.1l1.4-2.3L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5C10.6 20 4 13.4 3.5 5.6A1.5 1.5 0 0 1 5 4z"/></svg></span><span class="header-phone__txt" aria-hidden="true"><small>Une question ? Appelez-nous</small><strong>01 89 62 92 42</strong></span></a>
-    <a class="btn btn--primary" href="index.html#estimation" data-goto-form>Mon estimation</a>
+    <a class="header-phone" href="tel:+33189629242" aria-label="Appelez-nous au 01 89 62 92 42"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 4h3.5l1.8 4.5-2.3 1.4a11 11 0 0 0 6.1 6.1l1.4-2.3L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5C10.6 20 4 13.4 3.5 5.6A1.5 1.5 0 0 1 5 4z"/></svg><span class="header-phone__txt" aria-hidden="true">01 89 62 92 42</span></a>
+    <a class="btn btn--dark" href="index.html#estimation" data-goto-form>Estimer mon déménagement</a>
     <button class="menu-btn" type="button" data-menu-toggle aria-expanded="false" aria-controls="mobile-menu" aria-label="Ouvrir le menu"><span class="menu-btn__bars"></span></button>
   </div>
 </header>
@@ -57,42 +56,44 @@ gtag('js',new Date());gtag('config','AW-18203640088');
       <a href="index.html#faq">Questions fréquentes <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></a>
       <a href="blog.html">Blog <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></a>
     </nav>
-    <a class="btn btn--primary btn--lg btn--block" href="index.html#estimation" data-goto-form>Mon estimation</a>
-    <a class="mobile-menu__phone" href="tel:+33189629242"><span class="header-phone__ico"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 4h3.5l1.8 4.5-2.3 1.4a11 11 0 0 0 6.1 6.1l1.4-2.3L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5C10.6 20 4 13.4 3.5 5.6A1.5 1.5 0 0 1 5 4z"/></svg></span><span><small>Une question ? Appelez-nous</small><strong>01 89 62 92 42</strong></span></a>
+    <a class="btn btn--dark btn--lg btn--block" href="index.html#estimation" data-goto-form>Estimer mon déménagement</a>
+    <a class="mobile-menu__phone" href="tel:+33189629242">Une question&nbsp;? Appelez-nous<strong>01 89 62 92 42</strong></a>
   </div>
 </div>
 <main id="contenu">
 
-<section class="status-page">
-  <div class="container">
-    <div class="status-card">
-      <span class="status-card__icon"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
-      <h1 style="font-size:clamp(1.625rem,5vw,2rem)" data-merci-title>Votre demande est bien envoyée</h1>
-      <p>Les déménageurs concernés par votre trajet vont vous contacter, en général sous 24&nbsp;heures.</p>
-      <ol class="next-steps">
-        <li><span class="steps__n" aria-hidden="true">1</span><span><strong>Gardez votre téléphone à portée de main</strong> : les déménageurs peuvent vous appeler pour préciser votre besoin.</span></li>
-        <li><span class="steps__n" aria-hidden="true">2</span><span><strong>Surveillez votre boîte e-mail</strong>, y compris les courriers indésirables.</span></li>
-        <li><span class="steps__n" aria-hidden="true">3</span><span><strong>Comparez sur la même base</strong> : volume, services, date, prix toutes taxes comprises. Vous restez libre de ne rien signer.</span></li>
+<section class="status">
+  <div class="container status__grid">
+    <div>
+      <span class="status__check" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+      <h1 data-merci-title>C'est envoyé<span class="pk">.</span> Vous pouvez souffler<span class="pk">.</span></h1>
+      <p class="lede">Votre demande part chez les déménageurs qui couvrent votre trajet. Le plus dur est fait&nbsp;: maintenant, ce sont eux qui vous appellent.</p>
+      <ol class="next">
+        <li><div><strong>Gardez votre téléphone à portée de main</strong><p>Les premiers appels arrivent en général sous 24&nbsp;heures, pour préciser votre volume et vos accès.</p></div></li>
+        <li><div><strong>Surveillez vos e-mails</strong><p>Les devis écrits arrivent par e-mail. Pensez à regarder dans les courriers indésirables.</p></div></li>
+        <li><div><strong>Comparez sur la même base</strong><p>Même volume, mêmes services, même date, prix toutes taxes comprises. Vous restez libre de ne rien signer.</p></div></li>
       </ol>
-      <div class="status-card__actions">
-        <a class="btn btn--ghost" href="./">Retour à l'accueil</a>
-        <a class="btn btn--ghost" href="blog/combien-coute-demenagement.html">Lire nos conseils prix</a>
-      </div>
     </div>
+    <aside class="status__aside">
+      <p style="font-weight:700;color:var(--ink);margin-bottom:6px">Une question en attendant&nbsp;?</p>
+      <p>Appelez-nous, on vous répond.</p>
+      <p><a class="status__phone" href="tel:+33189629242">01 89 62 92 42</a></p>
+      <p style="margin-top:20px"><a class="text-link" href="blog/combien-coute-demenagement.html">Lire nos conseils pour bien comparer les devis <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></a></p>
+    </aside>
   </div>
 </section>
 <script>
 (function(){var n=null;try{n=sessionStorage.getItem('mc_prenom');}catch(e){}
-if(n){var t=document.querySelector('[data-merci-title]');if(t)t.textContent='Merci '+n.slice(0,60)+', votre demande est bien envoyée';}})();
+if(n){var t=document.querySelector('[data-merci-title]');if(t)t.textContent='Merci '+n.slice(0,60)+', c’est envoyé. Vous pouvez souffler.';}})();
 </script>
 </main>
 <footer class="site-footer">
   <div class="container">
     <div class="footer__grid">
       <div class="footer__brand">
-        <img src="assets/logo/logo-light.svg" alt="Moveocompare" width="210" height="32">
-        <p>Comparateur de devis de déménagement. Gratuit et sans engagement pour les particuliers.</p>
-        <a class="footer__phone" href="tel:+33189629242"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 4h3.5l1.8 4.5-2.3 1.4a11 11 0 0 0 6.1 6.1l1.4-2.3L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5C10.6 20 4 13.4 3.5 5.6A1.5 1.5 0 0 1 5 4z"/></svg>01 89 62 92 42</a>
+        <span class="brand__name">Moveo<span>compare</span></span>
+        <p>Une estimation chiffrée, puis les devis des déménageurs qui couvrent votre trajet. Gratuit pour les particuliers.</p>
+        <a class="footer__phone" href="tel:+33189629242">01 89 62 92 42</a>
       </div>
       <div>
         <p class="footer__title">Le service</p>

@@ -193,8 +193,9 @@
     });
   });
 
-  /* ── 5. Liens « Mon estimation » et barre mobile ───────────────────── */
+  /* ── 5. Liens « Mon estimation » et barre d'action mobile ──────────── */
   function formTarget() { return document.getElementById('estimation'); }
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   document.addEventListener('click', function (e) {
     var link = e.target.closest('[data-goto-form]');
@@ -203,39 +204,38 @@
     if (!target) return; // pas de formulaire sur cette page : le lien href suit son cours
     e.preventDefault();
     if (MC.closeMenu) MC.closeMenu(false);
-    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var top = target.getBoundingClientRect().top + window.scrollY - (header ? header.offsetHeight : 0) - 12;
-    window.scrollTo({ top: Math.max(0, top), behavior: reduce ? 'auto' : 'smooth' });
+    var st = window.MC_FORM && window.MC_FORM.state;
+    if (st && st.dep.label && st.arr.label && st.screen > 0) { window.MC_FORM.open(st.screen); return; }
+    var top = target.getBoundingClientRect().top + window.scrollY - (header ? header.offsetHeight : 0) - 16;
+    window.scrollTo({ top: Math.max(0, top), behavior: reduceMotion ? 'auto' : 'smooth' });
     document.dispatchEvent(new CustomEvent('mc:focus-form'));
   });
 
+  // Barre mobile : seulement après le hero, jamais quand un formulaire est à l'écran ou ouvert
   var sticky = document.querySelector('[data-sticky-cta]');
   var hero = document.querySelector('[data-hero]');
-  var formEl = formTarget();
   if (sticky && hero && 'IntersectionObserver' in window) {
-    var pastHero = false;
-    var formVisible = false;
-    var editing = false;
+    var pastHero = false, formsVisible = 0, flowOpen = false;
     var update = function () {
-      var show = pastHero && !formVisible && !editing;
+      var show = pastHero && formsVisible === 0 && !flowOpen;
       sticky.classList.toggle('is-visible', show);
+      document.body.classList.toggle('has-sticky', show);
       sticky.setAttribute('aria-hidden', show ? 'false' : 'true');
       sticky.querySelectorAll('a, button').forEach(function (el) { el.tabIndex = show ? 0 : -1; });
     };
     new IntersectionObserver(function (entries) {
-      pastHero = !entries[0].isIntersecting;
+      var en = entries[0];
+      pastHero = !en.isIntersecting && en.boundingClientRect.top < 0;
       update();
     }).observe(hero);
-    if (formEl) {
-      new IntersectionObserver(function (entries) {
-        formVisible = entries[0].isIntersecting;
-        update();
-      }, { threshold: 0.15 }).observe(formEl);
-      formEl.addEventListener('focusin', function () { editing = true; update(); });
-      formEl.addEventListener('focusout', function () {
-        setTimeout(function () { editing = formEl.contains(document.activeElement); update(); }, 50);
-      });
-    }
+    var seen = new Set();
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { if (en.isIntersecting) seen.add(en.target); else seen.delete(en.target); });
+      formsVisible = seen.size;
+      update();
+    });
+    document.querySelectorAll('[data-lead-form]').forEach(function (m) { io.observe(m); });
+    document.addEventListener('mc:flow', function (e) { flowOpen = !!(e.detail && e.detail.open); update(); });
     document.addEventListener('mc:form-started', function () {
       var label = sticky.querySelector('[data-sticky-label]');
       if (label) label.textContent = 'Reprendre ma demande';
@@ -259,29 +259,50 @@
   var cache = {};
   function getJSON(name) {
     if (!cache[name]) {
-      cache[name] = fetch(url('data/' + name + '.json'))
-        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+      cache[name] = fetch(url('data/' + name + '.json')).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
     }
     return cache[name];
   }
+  function validReviews(data) {
+    return (data.avis || []).filter(function (a) {
+      var n = Number(a && a.note);
+      return a && filled(a.prenom) && filled(a.texte) && n >= 1 && n <= 5;
+    });
+  }
+  var dec = function (n) { return (Math.round(n * 10) / 10).toString().replace('.', ','); };
 
-  // Partenaires : défilement continu (piste dupliquée), grille fixe si mouvement réduit
-  var partnersSection = document.querySelector('[data-partners]');
-  if (partnersSection) {
+  // Bande de confiance : logos (défilement si 4 ou plus, grille sinon) et note moyenne si avis
+  var trust = document.querySelector('[data-trust]');
+  if (trust) {
+    var showTrust = function () { trust.hidden = !(trust.querySelector('[data-partners]:not([hidden])') || trust.querySelector('[data-rating]:not([hidden])')); };
     getJSON('partenaires').then(function (data) {
       var list = (data.partenaires || []).filter(function (p) { return p && p.afficher === true && filled(p.logo) && filled(p.nom); });
-      if (!list.length) { partnersSection.hidden = true; return; }
+      var box = trust.querySelector('[data-partners]');
+      if (!list.length) { box.hidden = true; showTrust(); return; }
       var item = function (p, clone) {
-        return '<li class="partners__item"' + (clone ? ' data-clone aria-hidden="true"' : '') + '>' +
-          '<img src="' + esc(url(p.logo)) + '" alt="' + (clone ? '' : esc(p.nom)) + '" loading="lazy" decoding="async"></li>';
+        return '<li class="logos__item"' + (clone ? ' data-clone aria-hidden="true"' : '') + '><img src="' + esc(url(p.logo)) + '" alt="' + (clone ? '' : esc(p.nom)) + '" loading="lazy" decoding="async"></li>';
       };
-      // Assez d'éléments pour couvrir les écrans larges, puis une copie pour la boucle
-      var base = list.slice();
-      while (base.length < 8) base = base.concat(list);
-      var track = partnersSection.querySelector('.partners__track');
-      track.innerHTML = base.map(function (p, i) { return item(p, i >= list.length); }).join('') +
-        base.map(function (p) { return item(p, true); }).join('');
-    }).catch(function () { partnersSection.hidden = true; });
+      var track = box.querySelector('.logos__track');
+      if (list.length >= 4) {
+        var base = list.slice();
+        while (base.length < 8) base = base.concat(list);
+        track.innerHTML = base.map(function (p, i) { return item(p, i >= list.length); }).join('') + base.map(function (p) { return item(p, true); }).join('');
+        box.classList.add('logos--scroll');
+      } else {
+        track.innerHTML = list.map(function (p) { return item(p, false); }).join('');
+      }
+      box.hidden = false;
+      showTrust();
+    }).catch(function () { showTrust(); });
+    getJSON('avis').then(function (data) {
+      var list = validReviews(data);
+      if (list.length < 3) return;
+      var avg = list.reduce(function (s, a) { return s + Number(a.note); }, 0) / list.length;
+      var r = trust.querySelector('[data-rating]');
+      r.innerHTML = '<strong>' + dec(avg) + '/5</strong> sur ' + list.length + ' avis clients' + (trust.querySelector('#avis') || document.getElementById('avis') ? ' · <a href="#avis">Lire les avis</a>' : '');
+      r.hidden = false;
+      showTrust();
+    }).catch(function () {});
   }
 
   // Chiffres : affichés seulement s'il en reste au moins 2
@@ -295,34 +316,24 @@
     }).catch(function () {});
   }
 
-  // Avis : section et données structurées seulement à partir de 3 avis complets
+  // Avis : grandes citations, et données structurées, seulement à partir de 3 avis complets
   var reviewsSection = document.querySelector('[data-reviews]');
   if (reviewsSection) {
     getJSON('avis').then(function (data) {
-      var list = (data.avis || []).filter(function (a) {
-        var n = Number(a && a.note);
-        return a && filled(a.prenom) && filled(a.texte) && n >= 1 && n <= 5;
-      });
+      var list = validReviews(data);
       if (list.length < 3) return;
       var avg = list.reduce(function (s, a) { return s + Number(a.note); }, 0) / list.length;
-      var avgTxt = (Math.round(avg * 10) / 10).toString().replace('.', ',');
       var dateFr = function (d) {
         if (!/^\d{4}-\d{2}-\d{2}$/.test(d || '')) return '';
         try { return new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }); } catch (e) { return ''; }
       };
-      reviewsSection.querySelector('[data-reviews-summary]').textContent =
-        'Note moyenne ' + avgTxt + ' sur 5, sur ' + list.length + ' avis vérifiables.';
-      reviewsSection.querySelector('.reviews').innerHTML = list.map(function (a) {
+      reviewsSection.querySelector('[data-reviews-summary]').textContent = 'Note moyenne ' + dec(avg) + ' sur 5, sur ' + list.length + ' avis.';
+      reviewsSection.querySelector('.quotes').innerHTML = list.map(function (a) {
         var n = Math.round(Number(a.note));
         var meta = [a.ville, dateFr(a.date), filled(a.source) ? 'avis ' + a.source : ''].filter(Boolean).map(esc).join(' · ');
-        var stars = '';
-        for (var i = 1; i <= 5; i++) {
-          stars += '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path fill="' + (i <= n ? '#f59e0b' : '#cbd5e1') +
-            '" d="M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L10 14.9l-5.2 2.8 1-5.9L1.5 7.7l5.9-.8z"/></svg>';
-        }
-        return '<figure class="review"><div class="review__stars" role="img" aria-label="Note : ' + n + ' sur 5">' + stars + '</div>' +
-          '<blockquote><p>' + esc(a.texte) + '</p></blockquote>' +
-          '<figcaption><strong>' + esc(a.prenom) + '</strong>' + (meta ? ' · ' + meta : '') + '</figcaption></figure>';
+        return '<figure class="quote"><blockquote><p>' + esc(a.texte) + '</p></blockquote>' +
+          '<figcaption><strong>' + esc(a.prenom) + '</strong>' + (meta ? '<span>' + meta + '</span>' : '') +
+          '<span class="quote__note">Note : ' + n + ' sur 5</span></figcaption></figure>';
       }).join('');
       var more = reviewsSection.querySelector('[data-reviews-link]');
       if (more && filled(data.lienLaisserAvis)) { more.href = data.lienLaisserAvis; more.parentNode.hidden = false; }
@@ -330,11 +341,8 @@
       var ld = document.createElement('script');
       ld.type = 'application/ld+json';
       ld.textContent = JSON.stringify({
-        '@context': 'https://schema.org',
-        '@type': 'Organization',
-        '@id': 'https://moveocompare.fr/#organization',
-        name: 'Moveocompare',
-        url: 'https://moveocompare.fr/',
+        '@context': 'https://schema.org', '@type': 'Organization', '@id': 'https://moveocompare.fr/#organization',
+        name: 'Moveocompare', url: 'https://moveocompare.fr/',
         aggregateRating: { '@type': 'AggregateRating', ratingValue: Math.round(avg * 10) / 10, reviewCount: list.length, bestRating: 5, worstRating: 1 },
         review: list.map(function (a) {
           var r = { '@type': 'Review', author: { '@type': 'Person', name: a.prenom }, reviewBody: a.texte, reviewRating: { '@type': 'Rating', ratingValue: Number(a.note), bestRating: 5, worstRating: 1 } };
@@ -346,7 +354,7 @@
     }).catch(function () {});
   }
 
-  // Identité légale (pied de page) et bloc « Qui est derrière Moveocompare »
+  // Identité légale (pied de page) et section « Qui est derrière »
   var legalEl = document.querySelector('[data-legal-identity]');
   var founderEl = document.querySelector('[data-founder]');
   if (legalEl || founderEl) {
@@ -358,66 +366,51 @@
         if (filled(e.adresse)) parts.push(esc(e.adresse));
         var html = parts.length ? '<p>' + parts.join(' · ') + '.</p>' : '';
         var m = e.mediateur || {};
-        if (filled(m.nom)) {
-          html += '<p>Médiateur de la consommation : ' + (filled(m.url) ? '<a href="' + esc(m.url) + '" target="_blank" rel="noopener noreferrer">' + esc(m.nom) + '</a>' : esc(m.nom)) + '.</p>';
-        }
+        if (filled(m.nom)) html += '<p>Médiateur de la consommation : ' + (filled(m.url) ? '<a href="' + esc(m.url) + '" target="_blank" rel="noopener noreferrer">' + esc(m.nom) + '</a>' : esc(m.nom)) + '.</p>';
         if (html) { legalEl.innerHTML = html; legalEl.hidden = false; }
       }
       var f = e.fondateur || {};
       var lines = (f.texte || []).filter(filled);
       if (founderEl && filled(f.prenom) && lines.length) {
-        founderEl.innerHTML =
-          (filled(f.photo) ? '<img class="founder__photo" src="' + esc(url(f.photo)) + '" alt="' + esc(f.prenom) + '" width="88" height="88" loading="lazy">' : '') +
-          '<div><h3>' + esc(f.prenom) + '</h3>' +
-          '<p class="founder__who">' + [f.role, f.ville].filter(filled).map(esc).join(' · ') + '</p>' +
-          '<div class="founder__text">' + lines.map(function (l) { return '<p>' + esc(l) + '</p>'; }).join('') + '</div></div>';
+        var photo = founderEl.querySelector('[data-founder-photo]');
+        if (filled(f.photo)) { photo.innerHTML = '<img src="' + esc(url(f.photo)) + '" alt="' + esc(f.prenom) + '" width="560" height="700" loading="lazy" decoding="async">'; }
+        else { photo.hidden = true; founderEl.classList.add('founder--solo'); }
+        founderEl.querySelector('[data-founder-name]').textContent = f.prenom;
+        founderEl.querySelector('[data-founder-role]').textContent = [f.role, f.ville].filter(filled).join(', ');
+        founderEl.querySelector('[data-founder-text]').innerHTML = lines.map(function (l) { return '<p>' + esc(l) + '</p>'; }).join('');
         founderEl.hidden = false;
+        var fb = document.querySelector('[data-founder-fallback]');
+        if (fb) fb.hidden = true;
       }
     }).catch(function () {});
   }
 
-  /* ── 7. Exemples de prix (même moteur que le formulaire) ───────────── */
+  /* ── 7. Tableau des prix : chaque ligne préremplit le formulaire ───── */
   function parsePlace(s) {
     var p = String(s || '').split('|');
     return { label: p[0], city: p[0], cp: p[3] || '', lat: parseFloat(p[1]), lon: parseFloat(p[2]) };
   }
-  function initExamples() {
+  function initPrices() {
     var P = window.MC_PRICING;
-    document.querySelectorAll('[data-example]').forEach(function (btn) {
-      var dep = parsePlace(btn.getAttribute('data-dep'));
-      var arr = parsePlace(btn.getAttribute('data-arr'));
-      var type = btn.getAttribute('data-type');
+    document.querySelectorAll('[data-example]').forEach(function (row) {
+      var dep = parsePlace(row.getAttribute('data-dep'));
+      var arr = parsePlace(row.getAttribute('data-arr'));
+      var type = row.getAttribute('data-type');
       if (P) {
+        // Recalcul en direct : les montants suivent toujours js/tarifs.js
         var est = P.estimate({ dep: dep, arr: arr, type: type, volume: P.autoVolume(type, 'normal'), etage: 0, mois: 3, services: [] });
-        var out = btn.querySelector('[data-example-price]');
+        var out = row.querySelector('[data-example-price]');
         if (out && !est.surMesure) out.textContent = P.euros(est.bas) + ' – ' + P.euros(est.haut);
       }
-      btn.addEventListener('click', function () {
+      var go = function () {
         if (!window.MC_FORM) return;
         MC.track('example_click', { route: dep.city + ' - ' + arr.city });
         window.MC_FORM.prefill({ dep: dep, arr: arr, type: type });
-      });
+      };
+      row.querySelector('button').addEventListener('click', go);
+      row.addEventListener('click', function (e) { if (!e.target.closest('button, a')) go(); });
     });
   }
-
-  /* ── 8. Apparition au défilement ───────────────────────────────────── */
-  function initReveal() {
-    var items = document.querySelectorAll('.reveal, .reveal-group');
-    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!('IntersectionObserver' in window) || reduce) {
-      items.forEach(function (el) { el.classList.add('is-visible'); });
-      return;
-    }
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (en.isIntersecting) { en.target.classList.add('is-visible'); io.unobserve(en.target); }
-      });
-    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
-    items.forEach(function (el) { io.observe(el); });
-  }
-
   // Après les autres scripts différés (tarifs.js, lead-form.js)
-  var ready = function () { initExamples(); initReveal(); };
-  // (les scripts « defer » s'exécutent avant DOMContentLoaded, état « interactive »)
-  if (document.readyState !== 'complete') document.addEventListener('DOMContentLoaded', ready); else ready();
+  if (document.readyState !== 'complete') document.addEventListener('DOMContentLoaded', initPrices); else initPrices();
 })();

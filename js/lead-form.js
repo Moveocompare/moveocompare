@@ -1,11 +1,12 @@
 /* ==========================================================================
-   Moveocompare — formulaire de demande de devis (composant unique)
+   Moveocompare — demande de devis (V3, parcours type appli)
 
-   <div data-lead-form>            formulaire complet (un seul par page)
-   <div data-lead-form="relais">   adresses seules ; transmet au formulaire principal
-   Attributs facultatifs (pages villes) :
-     data-depart-label="Paris" data-depart-lat="48.8566" data-depart-lon="2.3522"
-
+   <div data-lead-form>        première question (départ, arrivée) posée dans la page.
+                               Attributs facultatifs : data-depart-label, data-depart-lat,
+                               data-depart-lon (pages villes), data-note (ligne de réassurance),
+                               data-theme="dark" (sur fond sombre).
+   Le reste des questions s'ouvre dans un panneau : plein écran sur mobile,
+   panneau latéral sur ordinateur. Une question par écran.
    Le calcul du prix est dans js/tarifs.js (chargé avant ce fichier).
    ========================================================================== */
 var LEAD_CONFIG = {
@@ -14,7 +15,7 @@ var LEAD_CONFIG = {
   geocodeUrl: 'https://data.geopf.fr/geocodage/search',
   geocodeTimeout: 4000,
   submitTimeout: 15000,
-  sessionKey: 'mc_form_v2'
+  sessionKey: 'mc_form_v3'
 };
 
 (function () {
@@ -32,23 +33,17 @@ var LEAD_CONFIG = {
   var ROOT_URL = scriptEl ? new URL('../', scriptEl.src) : new URL('./', window.location.href);
   var link = function (p) { return new URL(p, ROOT_URL).href; };
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
 
-  /* ── Icônes ─────────────────────────────────────────────────────────── */
+  /* ── Outils ─────────────────────────────────────────────────────────── */
   var ICONS = {
     pin: '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
     flag: '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
     check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
-    lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/>',
     alert: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5"/><path d="M12 16.5h.01"/>',
     back: '<path d="M15 6l-6 6 6 6"/>',
-    arrow: '<path d="M5 12h14"/><path d="M13 6l6 6-6 6"/>',
-    route: '<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6"/>',
-    shield: '<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/>',
-    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-    gift: '<path d="M4 11h16v9H4z"/><path d="M12 11v9"/><path d="M3 7h18v4H3z"/><path d="M12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0"/>',
-    hand: '<path d="M7 11V6a1.5 1.5 0 0 1 3 0v4M10 10V4.5a1.5 1.5 0 0 1 3 0V10M13 10V5.5a1.5 1.5 0 0 1 3 0V12"/><path d="M16 9.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-.5A6.5 6.5 0 0 1 6 17.5L4.3 14a1.5 1.5 0 0 1 2.6-1.5L7 13"/>'
+    close: '<path d="M6 6l12 12M18 6L6 18"/>',
+    arrow: '<path d="M5 12h14"/><path d="M13 6l6 6-6 6"/>'
   };
   var icon = function (n, cls) {
     return '<svg class="icon ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + ICONS[n] + '</svg>';
@@ -59,15 +54,24 @@ var LEAD_CONFIG = {
     });
   };
   var today = new Date();
-  var iso = function (d) {
-    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  };
+  var iso = function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   var maxDate = new Date(today.getFullYear() + 2, today.getMonth(), today.getDate());
   var TYPE_LABEL = { studio: 'studio', t2: 'T2', t3: 'T3', t4: 'T4 et +', maison: 'maison' };
   var typeLabel = function (t) { return TYPE_LABEL[t] || t; };
-  var placeName = function (p) { return (p && (p.city || p.label)) || ''; };
+  var placeName = function (p) { return (p && (p.city || (p.label || '').split(',')[0])) || ''; };
 
-  /* ── Gabarits ───────────────────────────────────────────────────────── */
+  /* ── État partagé ───────────────────────────────────────────────────── */
+  var state = {
+    dep: { label: '' }, arr: { label: '' },
+    date: '', flex: 'fixe', type: '', etage: '0', ascenseur: '', quantite: 'normal',
+    volumeManuel: null, services: [], prenom: '', tel: '', email: '',
+    screen: -1, tracked: {}, sent: false
+  };
+  var quicks = [];
+
+  /* ======================================================================
+     Autocomplétion d'adresse (Géoplateforme IGN)
+     ====================================================================== */
   function addressField(pfx, key, label, placeholder, ico, ac) {
     var id = pfx + '-' + key;
     return '' +
@@ -75,7 +79,7 @@ var LEAD_CONFIG = {
         '<label class="field__label" for="' + id + '">' + label + '</label>' +
         '<div class="input-wrap">' + icon(ico, 'input-ico') +
           '<input id="' + id + '" class="input input--icon" type="text" name="' + (key === 'dep' ? 'adresse-depart' : 'adresse-arrivee') + '" ' +
-            'autocomplete="' + ac + '" autocapitalize="off" spellcheck="false" enterkeyhint="next" inputmode="text" ' +
+            'autocomplete="' + ac + '" autocapitalize="off" spellcheck="false" enterkeyhint="next" ' +
             'role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="' + id + '-list" ' +
             'aria-describedby="' + id + '-status ' + id + '-err" placeholder="' + placeholder + '">' +
           icon('check', 'input-ok') +
@@ -86,60 +90,21 @@ var LEAD_CONFIG = {
       '</div>';
   }
 
-  function tiles(name, type, options, cls, legend, errId) {
-    var html = '<fieldset class="group"' + (errId ? ' aria-describedby="' + errId + '"' : '') + '>' +
-      '<legend class="group-label">' + legend + '</legend><div class="tiles ' + (cls || '') + '">';
-    options.forEach(function (o) {
-      html += '<label class="tile' + (type === 'checkbox' ? ' tile--check' : '') + (o.small ? ' tile--col' : '') + '">' +
-        '<input type="' + type + '" name="' + name + '" value="' + o.value + '"' + (o.checked ? ' checked' : '') + '>' +
-        '<span>' + o.label + (o.small ? '<small>' + o.small + '</small>' : '') + '</span></label>';
-    });
-    html += '</div>' + (errId ? '<p class="field__error" id="' + errId + '" role="alert"></p>' : '') + '</fieldset>';
-    return html;
-  }
-
-  function textField(pfx, key, label, attrs, help) {
-    var id = pfx + '-' + key;
-    return '<div class="field">' +
-      '<label class="field__label" for="' + id + '">' + label + '</label>' +
-      '<div class="input-wrap"><input id="' + id + '" class="input" ' + attrs + ' aria-describedby="' + (help ? id + '-help ' : '') + id + '-err">' + icon('check', 'input-ok') + '</div>' +
-      (help ? '<p class="field__hint" id="' + id + '-help">' + help + '</p>' : '') +
-      '<p class="field__error" id="' + id + '-err" role="alert"></p></div>';
-  }
-
-  var GUARANTEES = '<ul class="lead__guarantees" data-guarantees>' +
-    '<li>' + icon('gift') + 'Gratuit</li>' +
-    '<li>' + icon('hand') + 'Sans engagement</li>' +
-    '<li>' + icon('shield') + 'Données protégées</li>' +
-    '<li>' + icon('clock') + 'Réponse sous 24\u00a0h</li>' +
-  '</ul>';
-
-  /* ======================================================================
-     Autocomplétion d'adresse (Géoplateforme IGN) — partagée
-     ====================================================================== */
-  function setupAutocomplete(form, pfx, key, state, onChange) {
-    var input = form.querySelector('#' + pfx + '-' + key);
-    var list = form.querySelector('#' + pfx + '-' + key + '-list');
-    var status = form.querySelector('#' + pfx + '-' + key + '-status');
-    var err = form.querySelector('#' + pfx + '-' + key + '-err');
+  function setupAutocomplete(root, pfx, key, onChoose) {
+    var input = root.querySelector('#' + pfx + '-' + key);
+    var list = root.querySelector('#' + pfx + '-' + key + '-list');
+    var status = root.querySelector('#' + pfx + '-' + key + '-status');
+    var err = root.querySelector('#' + pfx + '-' + key + '-err');
     var wrap = input.closest('.ac');
     var timer = null, ctrl = null, items = [], active = -1, tried = false;
+    var place = { label: '' };
 
     function open() { list.hidden = false; input.setAttribute('aria-expanded', 'true'); }
-    function close() {
-      list.hidden = true;
-      input.setAttribute('aria-expanded', 'false');
-      input.removeAttribute('aria-activedescendant');
-      active = -1;
-    }
-    function setStatus(msg) { status.textContent = msg; }
-    function markValid() {
-      input.closest('.input-wrap').classList.toggle('is-valid', P.hasCoords(state[key]) && !input.getAttribute('aria-invalid'));
-    }
+    function close() { list.hidden = true; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); active = -1; }
+    function markValid() { input.closest('.input-wrap').classList.toggle('is-valid', P.hasCoords(place) && !input.getAttribute('aria-invalid')); }
     function validate() {
       tried = true;
-      var v = input.value.trim();
-      var msg = '';
+      var v = input.value.trim(), msg = '';
       if (!v) msg = key === 'dep' ? 'Indiquez d\'où vous partez. Une ville suffit.' : 'Indiquez où vous emménagez. Une ville suffit.';
       else if (v.length < 2) msg = 'Cette adresse semble incomplète.';
       err.textContent = msg;
@@ -148,13 +113,9 @@ var LEAD_CONFIG = {
       return !msg;
     }
     function toPlace(f) {
-      var p = f.properties || {};
-      var c = (f.geometry && f.geometry.coordinates) || [];
-      return {
-        label: p.label || '', name: p.name || p.label || '', cp: p.postcode || '', city: p.city || '',
-        citycode: p.citycode || '', type: p.type || '',
-        lon: typeof c[0] === 'number' ? c[0] : null, lat: typeof c[1] === 'number' ? c[1] : null
-      };
+      var p = f.properties || {}, c = (f.geometry && f.geometry.coordinates) || [];
+      return { label: p.label || '', name: p.name || p.label || '', cp: p.postcode || '', city: p.city || '', citycode: p.citycode || '', type: p.type || '',
+        lon: typeof c[0] === 'number' ? c[0] : null, lat: typeof c[1] === 'number' ? c[1] : null };
     }
     function render() {
       if (!items.length) {
@@ -179,51 +140,51 @@ var LEAD_CONFIG = {
       opts[active].scrollIntoView({ block: 'nearest' });
     }
     function choose(i) {
-      var place = items[i];
-      if (!place) return;
-      input.value = place.label;
-      state[key] = place;
+      var chosen = items[i];
+      if (!chosen) return;
+      input.value = chosen.label;
+      place = chosen;
       err.textContent = '';
       input.removeAttribute('aria-invalid');
-      setStatus('');
+      status.textContent = '';
       close();
       markValid();
-      onChange();
+      if (onChoose) onChoose(key, place);
       document.dispatchEvent(new CustomEvent('mc:form-started'));
-      var other = form.querySelector('#' + pfx + '-arr');
+      var other = root.querySelector('#' + pfx + '-arr');
       if (key === 'dep' && other && !other.value.trim()) other.focus();
     }
     function search(q) {
-      var myCtrl = ('AbortController' in window) ? new AbortController() : null;
-      ctrl = myCtrl || {};
+      var my = ('AbortController' in window) ? new AbortController() : null;
+      ctrl = my || {};
       var mine = ctrl;
-      var timeout = setTimeout(function () { if (myCtrl) myCtrl.abort(); }, LEAD_CONFIG.geocodeTimeout);
-      fetch(LEAD_CONFIG.geocodeUrl + '?q=' + encodeURIComponent(q) + '&limit=5&autocomplete=1&index=address', myCtrl ? { signal: myCtrl.signal } : {})
+      var t = setTimeout(function () { if (my) my.abort(); }, LEAD_CONFIG.geocodeTimeout);
+      fetch(LEAD_CONFIG.geocodeUrl + '?q=' + encodeURIComponent(q) + '&limit=5&autocomplete=1&index=address', my ? { signal: my.signal } : {})
         .then(function (res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
         .then(function (data) {
           if (mine !== ctrl) return;
           items = (data.features || []).map(toPlace).filter(function (p) { return p.label; }).slice(0, 5);
-          setStatus('');
+          status.textContent = '';
           if (document.activeElement === input) render();
         })
         .catch(function () {
           if (mine !== ctrl) return;
           items = [];
           close();
-          setStatus('Suggestions indisponibles pour le moment. Saisissez votre adresse librement, puis continuez.');
+          status.textContent = 'Suggestions indisponibles pour le moment. Saisissez votre adresse librement, puis continuez.';
         })
-        .then(function () { clearTimeout(timeout); });
+        .then(function () { clearTimeout(t); });
     }
 
     input.addEventListener('input', function () {
-      state[key] = { label: input.value.trim() };
-      onChange();
+      place = { label: input.value.trim() };
+      if (onChoose) onChoose(key, place, true);
       if (tried) validate(); else markValid();
       clearTimeout(timer);
       if (ctrl && ctrl.abort) ctrl.abort();
       ctrl = null;
       var q = input.value.trim();
-      if (q.length < 3) { items = []; close(); setStatus(''); return; }
+      if (q.length < 3) { items = []; close(); status.textContent = ''; return; }
       timer = setTimeout(function () { search(q); }, 300);
     });
     input.addEventListener('keydown', function (e) {
@@ -242,296 +203,273 @@ var LEAD_CONFIG = {
       var li = e.target.closest('.ac__item');
       if (li) choose(parseInt(li.getAttribute('data-i'), 10));
     });
-    document.addEventListener('pointerdown', function (e) {
-      if (!list.hidden && !wrap.contains(e.target)) close();
-    });
+    document.addEventListener('pointerdown', function (e) { if (!list.hidden && !wrap.contains(e.target)) close(); });
 
     return {
       validate: validate,
-      set: function (place) {
-        state[key] = place || { label: '' };
-        input.value = (place && place.label) || '';
+      get: function () { return place; },
+      set: function (p) {
+        place = p && p.label ? p : { label: '' };
+        input.value = place.label || '';
         err.textContent = '';
         input.removeAttribute('aria-invalid');
         markValid();
       },
-      markValid: markValid
+      input: input
     };
   }
 
   /* ======================================================================
-     Formulaire relais (appel final) : adresses seules
+     Première question, posée dans la page (départ, arrivée)
      ====================================================================== */
-  function createRelay(mount) {
-    var pfx = 'mcr';
-    mount.innerHTML = '<form class="lead lead--relay" novalidate aria-label="Démarrer une estimation">' +
-      '<div class="field__row field__row--2">' +
-        addressField(pfx, 'dep', 'Adresse de départ', 'Ex. 12 rue de la Paix, Lyon', 'pin', 'off') +
-        addressField(pfx, 'arr', 'Adresse d\'arrivée', 'Ex. Bordeaux', 'flag', 'off') +
+  function createQuick(mount, index) {
+    var pfx = index === 0 ? 'mc' : 'mc' + (index + 1);
+    var note = mount.getAttribute('data-note') || 'Gratuit, sans engagement. Votre numéro n\'est demandé qu\'après l\'estimation.';
+    mount.innerHTML = '<form class="quick' + (mount.getAttribute('data-theme') === 'dark' ? ' quick--dark' : '') + '" novalidate aria-label="Estimer mon déménagement">' +
+      '<div class="quick__fields">' +
+        addressField(pfx, 'dep', 'Vous partez de', 'Ville ou adresse de départ', 'pin', index === 0 ? 'address-line1' : 'off') +
+        addressField(pfx, 'arr', 'Vous arrivez à', 'Ville ou adresse d\'arrivée', 'flag', 'off') +
       '</div>' +
-      '<div class="lead__actions lead__actions--single"><button type="submit" class="btn btn--primary btn--lg btn--block">Voir mon estimation' + icon('arrow') + '</button></div>' +
+      '<button type="submit" class="btn btn--primary btn--lg quick__submit"><span data-quick-label>Estimer mon déménagement</span>' + icon('arrow') + '</button>' +
+      '<p class="quick__note">' + esc(note) + '</p>' +
       '</form>';
     var form = mount.querySelector('form');
-    var state = { dep: { label: '' }, arr: { label: '' } };
-    var ac = {
-      dep: setupAutocomplete(form, pfx, 'dep', state, function () {}),
-      arr: setupAutocomplete(form, pfx, 'arr', state, function () {})
-    };
+    var q = { form: form };
+    function onPlace(key, place, typing) {
+      state[key] = place;
+      state.sameTrip = false;
+      if (!typing) syncQuicks(q);
+      flow.save();
+    }
+    q.dep = setupAutocomplete(form, pfx, 'dep', onPlace);
+    q.arr = setupAutocomplete(form, pfx, 'arr', onPlace);
     form.addEventListener('submit', function (e) {
       e.preventDefault();
-      var ok = [ac.dep.validate(), ac.arr.validate()].every(Boolean);
+      var ok = [q.dep.validate(), q.arr.validate()].every(Boolean);
       if (!ok) { var bad = form.querySelector('[aria-invalid="true"]'); if (bad) bad.focus(); return; }
-      if (window.MC_FORM && window.MC_FORM.prefill) window.MC_FORM.prefill({ dep: state.dep, arr: state.arr });
+      state.dep = q.dep.get();
+      state.arr = q.arr.get();
+      syncQuicks(q);
+      flow.open(state.sameTrip && state.screen > 0 ? state.screen : 0);
+    });
+    var ds = mount.dataset;
+    if (ds.departLabel) {
+      q.dep.set({ label: ds.departLabel, city: ds.departLabel, cp: '', lat: ds.departLat ? parseFloat(ds.departLat) : null, lon: ds.departLon ? parseFloat(ds.departLon) : null, prefilled: true });
+      q.prefilledDep = true;
+    }
+    return q;
+  }
+  function syncQuicks(from) {
+    quicks.forEach(function (q) {
+      if (q === from) return;
+      q.dep.set(state.dep);
+      q.arr.set(state.arr);
     });
   }
 
   /* ======================================================================
-     Formulaire principal
+     Parcours (panneau)
      ====================================================================== */
-  function createMain(mount) {
-    var pfx = 'mc';
-    var state = { step: 0, dep: { label: '' }, arr: { label: '' }, volumeManuel: null, tried: {}, sent: false, tracked: {} };
-
+  var flow = (function () {
     var etageOptions = '<option value="0">Rez-de-chaussée</option><option value="1">1er étage</option>';
     for (var e = 2; e <= 9; e++) etageOptions += '<option value="' + e + '">' + e + 'e étage</option>';
     etageOptions += '<option value="10">10e étage ou plus</option>';
 
-    var hiddenNames = [
-      'depart_label', 'depart_cp', 'depart_ville', 'depart_lat', 'depart_lon',
-      'arrivee_label', 'arrivee_cp', 'arrivee_ville', 'arrivee_lat', 'arrivee_lon',
-      'distance_km', 'estimation', 'volume_m3', 'alerte_volume',
-      'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid'
-    ];
+    function tiles(name, type, options, cls) {
+      return '<div class="tiles ' + (cls || '') + '">' + options.map(function (o) {
+        return '<label class="tile' + (type === 'checkbox' ? ' tile--check' : '') + '">' +
+          '<input type="' + type + '" name="' + name + '" value="' + o.value + '"' + (o.checked ? ' checked' : '') + '>' +
+          '<span><strong>' + o.label + '</strong>' + (o.small ? '<small>' + o.small + '</small>' : '') + '</span></label>';
+      }).join('') + '</div>';
+    }
+    function textField(key, label, attrs, help) {
+      var id = 'mf-' + key;
+      return '<div class="field"><label class="field__label" for="' + id + '">' + label + '</label>' +
+        '<div class="input-wrap"><input id="' + id + '" class="input" ' + attrs + ' aria-describedby="' + (help ? id + '-help ' : '') + id + '-err">' + icon('check', 'input-ok') + '</div>' +
+        (help ? '<p class="field__hint" id="' + id + '-help">' + help + '</p>' : '') +
+        '<p class="field__error" id="' + id + '-err" role="alert"></p></div>';
+    }
+    function screen(key, title, sub, body) {
+      return '<section class="screen" data-screen="' + key + '" aria-labelledby="ms-' + key + '" hidden>' +
+        '<h2 class="screen__title" id="ms-' + key + '" tabindex="-1">' + title + '</h2>' +
+        (sub ? '<p class="screen__sub">' + sub + '</p>' : '') + body + '</section>';
+    }
 
-    mount.innerHTML = '' +
-    '<form class="lead" novalidate aria-label="Demande d\'estimation de déménagement">' +
-      '<div class="lead__top" data-top hidden>' +
-        '<div class="lead__recap" data-recap hidden>' + icon('route') + '<span data-recap-text></span>' +
-          '<button type="button" class="lead__recap-edit" data-edit-trip>Modifier</button></div>' +
-        '<div class="lead__progress">' +
-          '<div class="lead__progress-top"><strong data-progress-label></strong><span data-progress-time></span></div>' +
-          '<div class="lead__bar" role="progressbar" aria-label="Progression du formulaire" aria-valuemin="1" aria-valuemax="3" aria-valuenow="1"><span style="width:33%"></span></div>' +
-        '</div>' +
-      '</div>' +
+    var SCREENS = ['date', 'logement', 'acces', 'volume', 'services', 'estimation', 'contact'];
 
-      '<fieldset class="lead__step" data-step="1">' +
-        '<legend class="sr-only">Votre trajet</legend>' +
-        '<div class="field__row field__row--2">' +
-          addressField(pfx, 'dep', 'Adresse de départ', 'Ex. 12 rue de la Paix, Lyon', 'pin', 'address-line1') +
-          addressField(pfx, 'arr', 'Adresse d\'arrivée', 'Ex. Bordeaux', 'flag', 'off') +
-        '</div>' +
-        '<div data-step1-more hidden>' +
-          '<div class="field__row field__row--2 step1-more">' +
-            textField(pfx, 'date', 'Date souhaitée', 'type="date" name="date" min="' + iso(today) + '" max="' + iso(maxDate) + '"') +
-            '<div>' + tiles('flex', 'radio', [
-              { value: 'fixe', label: 'Fixe', checked: true },
-              { value: 'semaine', label: '± 1 sem.' },
-              { value: 'mois', label: '± 1 mois' }
-            ], 'tiles--3', 'Flexibilité') + '</div>' +
+    var root = document.createElement('div');
+    root.className = 'flow';
+    root.id = 'flow';
+    root.hidden = true;
+    root.innerHTML = '' +
+      '<div class="flow__backdrop" data-flow-close></div>' +
+      '<div class="flow__panel" role="dialog" aria-modal="true" aria-label="Votre demande de devis">' +
+        '<div class="flow__top">' +
+          '<div class="flow__nav">' +
+            '<button type="button" class="flow__back" data-flow-back>' + icon('back') + '<span>Retour</span></button>' +
+            '<span class="flow__count" data-flow-count></span>' +
+            '<button type="button" class="flow__close" data-flow-close aria-label="Fermer et revenir à la page">' + icon('close') + '</button>' +
           '</div>' +
+          '<div class="flow__progress" role="progressbar" aria-label="Progression" aria-valuemin="1" aria-valuemax="7" aria-valuenow="1"><span></span></div>' +
+          '<p class="flow__trip" data-flow-trip></p>' +
         '</div>' +
-        '<div class="lead__actions lead__actions--single">' +
-          '<button type="button" class="btn btn--primary btn--lg btn--block" data-next="1"><span data-next1-text>Voir mon estimation</span>' + icon('arrow') + '</button>' +
-        '</div>' +
-        GUARANTEES +
-      '</fieldset>' +
+        '<form class="flow__body" novalidate>' +
+          '<div class="flow__screens">' +
+          screen('date', 'Quand souhaitez-vous déménager ?', 'Une date approximative suffit. Les prix varient selon la saison.',
+            textField('date', 'Date souhaitée', 'type="date" name="date" min="' + iso(today) + '" max="' + iso(maxDate) + '"') +
+            '<fieldset class="group"><legend class="field__label">Vos dates sont-elles flexibles ?</legend>' +
+            tiles('flex', 'radio', [{ value: 'fixe', label: 'Date fixe', checked: true }, { value: 'semaine', label: '± 1 semaine' }, { value: 'mois', label: '± 1 mois' }], 'tiles--3') + '</fieldset>') +
+          screen('logement', 'Vous quittez quel type de logement ?', '',
+            '<fieldset class="group" aria-describedby="mf-type-err"><legend class="sr-only">Type de logement</legend>' +
+            tiles('type', 'radio', [
+              { value: 'studio', label: 'Studio', small: 'environ 10 m³' }, { value: 't2', label: 'T2', small: 'environ 20 m³' },
+              { value: 't3', label: 'T3', small: 'environ 30 m³' }, { value: 't4', label: 'T4 et plus', small: 'environ 45 m³' },
+              { value: 'maison', label: 'Maison', small: 'environ 60 m³' }
+            ], 'tiles--stack') + '<p class="field__error" id="mf-type-err" role="alert"></p></fieldset>') +
+          screen('acces', 'À quel étage habitez-vous ?', 'Les étages sans ascenseur demandent plus de temps à l\'équipe.',
+            '<div class="field"><label class="field__label" for="mf-etage">Étage</label><select id="mf-etage" class="select" name="etage">' + etageOptions + '</select></div>' +
+            '<fieldset class="group" data-ascenseur aria-describedby="mf-asc-err" hidden><legend class="field__label">Y a-t-il un ascenseur ?</legend>' +
+            tiles('ascenseur', 'radio', [{ value: 'oui', label: 'Oui' }, { value: 'non', label: 'Non' }], 'tiles--2') +
+            '<p class="field__error" id="mf-asc-err" role="alert"></p></fieldset>') +
+          screen('volume', 'Vous avez beaucoup d\'affaires ?', 'Nous en déduisons le volume. Vous pouvez le corriger si vous le connaissez.',
+            '<fieldset class="group"><legend class="sr-only">Quantité d\'affaires</legend>' +
+            tiles('quantite', 'radio', [
+              { value: 'peu', label: 'Peu', small: 'logement peu meublé' },
+              { value: 'normal', label: 'Normalement', small: 'meublé classique', checked: true },
+              { value: 'beaucoup', label: 'Beaucoup', small: 'très meublé, cave ou grenier' }
+            ], 'tiles--stack') + '</fieldset>' +
+            '<div class="volume-line"><span data-volume-text></span><button type="button" class="btn--link" data-volume-edit>Modifier</button></div>' +
+            '<div class="field" data-volume-box hidden><label class="field__label" for="mf-volume">Volume à déménager (m³)</label>' +
+              '<div class="volume-edit"><input id="mf-volume" class="input" type="number" inputmode="numeric" min="1" max="300" step="1" name="volume" aria-describedby="mf-volume-hint mf-volume-warn"><span>m³</span></div>' +
+              '<p class="field__hint" id="mf-volume-hint">Le volume de vos meubles et cartons, en mètres cubes. Pas la surface du logement.</p>' +
+              '<div id="mf-volume-warn" aria-live="polite"></div></div>') +
+          screen('services', 'Besoin d\'un coup de main en plus ?', 'Facultatif. Sans rien cocher, les déménageurs chiffrent le chargement, le transport et le déchargement.',
+            tiles('services', 'checkbox', [
+              { value: 'emballage', label: 'Emballage des cartons', small: 'les déménageurs emballent pour vous' },
+              { value: 'montage', label: 'Démontage et remontage', small: 'lits, armoires, cuisine' },
+              { value: 'gardeMeuble', label: 'Garde-meuble', small: 'si vos dates ne coïncident pas' }
+            ], 'tiles--stack')) +
+          screen('estimation', 'Votre estimation', '', '<div class="estimate" data-estimate tabindex="-1" aria-live="polite"></div>') +
+          screen('contact', 'Où les déménageurs peuvent-ils vous joindre ?', 'Seuls les déménageurs concernés par votre trajet reçoivent votre demande. Chacun vous contacte une seule fois.',
+            textField('prenom', 'Prénom', 'type="text" name="prenom" autocomplete="given-name" autocapitalize="words" enterkeyhint="next" maxlength="60"') +
+            textField('tel', 'Téléphone', 'type="tel" name="telephone" autocomplete="tel" inputmode="tel" enterkeyhint="next" placeholder="06 12 34 56 78"') +
+            textField('email', 'E-mail', 'type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="vous@exemple.fr"', 'Pour recevoir les devis par écrit.') +
+            '<div class="field"><label class="consent"><input type="checkbox" name="consentement" id="mf-consent" aria-describedby="mf-consent-err">' +
+            '<span>J\'accepte que ma demande soit transmise aux déménageurs partenaires concernés, pour recevoir leurs devis. <a href="' + link('politique-confidentialite.html') + '" target="_blank" rel="noopener">Confidentialité</a></span></label>' +
+            '<p class="field__error" id="mf-consent-err" role="alert"></p></div>' +
+            '<div class="hp" aria-hidden="true"><label for="mf-website">Ne pas remplir ce champ</label><input id="mf-website" type="text" name="website" tabindex="-1" autocomplete="off"></div>' +
+            '<div data-submit-error></div>' +
+            '<p class="legal-line">Gratuit, sans engagement. En envoyant votre demande, vous acceptez les <a href="' + link('cgu.html') + '" target="_blank" rel="noopener">conditions d\'utilisation</a>.</p>') +
+          '</div>' +
+          '<div class="flow__foot"><button type="submit" class="btn btn--primary btn--lg btn--block" data-flow-next><span data-flow-next-label>Continuer</span>' + icon('arrow') + '</button></div>' +
+        '</form>' +
+      '</div>';
+    document.body.appendChild(root);
 
-      '<fieldset class="lead__step" data-step="2" hidden>' +
-        '<legend class="lead__legend">Votre logement actuel</legend>' +
-        tiles('type', 'radio', [
-          { value: 'studio', label: 'Studio' }, { value: 't2', label: 'T2' }, { value: 't3', label: 'T3' },
-          { value: 't4', label: 'T4 et +' }, { value: 'maison', label: 'Maison' }
-        ], 'tiles--5', 'Type de logement', pfx + '-type-err') +
-        '<div class="field__row field__row--2" data-etage-row>' +
-          '<div class="field"><label class="field__label" for="mc-etage">Étage</label>' +
-            '<select id="mc-etage" class="select" name="etage">' + etageOptions + '</select></div>' +
-          '<div data-ascenseur hidden>' + tiles('ascenseur', 'radio', [
-            { value: 'oui', label: 'Oui' }, { value: 'non', label: 'Non' }
-          ], 'tiles--2', 'Ascenseur', pfx + '-asc-err') + '</div>' +
-        '</div>' +
-        tiles('quantite', 'radio', [
-          { value: 'peu', label: 'Peu', small: 'peu meublé' },
-          { value: 'normal', label: 'Normal', small: 'meublé classique', checked: true },
-          { value: 'beaucoup', label: 'Beaucoup', small: 'très meublé' }
-        ], 'tiles--3', 'Quantité d\'affaires') +
-        '<div class="volume-line" data-volume-line>' +
-          '<span data-volume-text>Choisissez un type de logement pour estimer le volume.</span>' +
-          '<button type="button" class="btn--link" data-volume-edit hidden>Modifier</button>' +
-        '</div>' +
-        '<div class="field" data-volume-box hidden>' +
-          '<label class="field__label" for="mc-volume">Volume à déménager (m³)</label>' +
-          '<div class="volume-edit"><input id="mc-volume" class="input" type="number" inputmode="numeric" min="1" max="300" step="1" name="volume" aria-describedby="mc-volume-hint mc-volume-warn"><span>m³</span></div>' +
-          '<p class="field__hint" id="mc-volume-hint">Le volume de vos meubles et cartons en mètres cubes, et non la surface du logement.</p>' +
-          '<div id="mc-volume-warn" aria-live="polite"></div>' +
-        '</div>' +
-        tiles('services', 'checkbox', [
-          { value: 'emballage', label: 'Emballage des cartons' },
-          { value: 'montage', label: 'Démontage et remontage' },
-          { value: 'gardeMeuble', label: 'Garde-meuble' }
-        ], 'tiles--stack tiles--services', 'Services souhaités <span class="muted">(facultatif)</span>') +
-        '<div class="lead__actions">' +
-          '<button type="button" class="btn btn--back" data-back aria-label="Retour à l\'étape précédente">' + icon('back') + '<span class="btn--back__txt">Retour</span></button>' +
-          '<button type="button" class="btn btn--primary btn--lg" data-next="2">Voir mon estimation' + icon('arrow') + '</button>' +
-        '</div>' +
-      '</fieldset>' +
+    var panel = root.querySelector('.flow__panel');
+    var form = root.querySelector('form');
+    var scroller = root.querySelector('.flow__screens');
+    var $ = function (s) { return root.querySelector(s); };
+    var $$ = function (s) { return Array.prototype.slice.call(root.querySelectorAll(s)); };
+    var checked = function (n) { var el = form.querySelector('input[name="' + n + '"]:checked'); return el ? el.value : ''; };
+    var setRadio = function (n, v) { var el = v && form.querySelector('input[name="' + n + '"][value="' + v + '"]'); if (el) el.checked = true; };
+    var current = 0, isOpen = false, lastFocus = null, pushed = false;
 
-      '<fieldset class="lead__step" data-step="3" hidden>' +
-        '<legend class="sr-only">Votre estimation et vos coordonnées</legend>' +
-        '<div class="estimate" data-estimate tabindex="-1" aria-live="polite"></div>' +
-        '<h3 class="lead__h">Recevez vos devis précis</h3>' +
-        '<p class="lead__sub">Les déménageurs concernés par votre trajet vous contactent, en général sous 24\u00a0h.</p>' +
-        textField(pfx, 'prenom', 'Prénom', 'type="text" name="prenom" autocomplete="given-name" autocapitalize="words" enterkeyhint="next" maxlength="60"') +
-        '<div class="field__row field__row--2">' +
-          textField(pfx, 'tel', 'Téléphone', 'type="tel" name="telephone" autocomplete="tel" inputmode="tel" enterkeyhint="next" placeholder="06 12 34 56 78"',
-            'Chaque déménageur concerné vous contacte une seule fois pour établir son devis.') +
-          textField(pfx, 'email', 'E-mail', 'type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="vous@exemple.fr"') +
-        '</div>' +
-        '<p class="reassure">' + icon('lock') + '<span>Gratuit et sans engagement. Vos coordonnées ne sont partagées qu\'avec les déménageurs concernés par votre trajet. Pas de démarchage répété.</span></p>' +
-        '<div class="field">' +
-          '<label class="consent"><input type="checkbox" name="consentement" id="mc-consent" aria-describedby="mc-consent-err">' +
-          '<span>J\'accepte que ma demande soit transmise aux déménageurs partenaires concernés, pour recevoir leurs devis. <a href="' + link('politique-confidentialite.html') + '" target="_blank" rel="noopener">Politique de confidentialité</a></span></label>' +
-          '<p class="field__error" id="mc-consent-err" role="alert"></p>' +
-        '</div>' +
-        '<div class="hp" aria-hidden="true"><label for="mc-website">Ne pas remplir ce champ</label><input id="mc-website" type="text" name="website" tabindex="-1" autocomplete="off"></div>' +
-        '<div data-submit-error></div>' +
-        '<div class="lead__actions">' +
-          '<button type="button" class="btn btn--back" data-back aria-label="Retour à l\'étape précédente">' + icon('back') + '<span class="btn--back__txt">Retour</span></button>' +
-          '<button type="submit" class="btn btn--primary btn--lg" data-submit><span data-submit-text>Recevoir mes devis gratuits</span></button>' +
-        '</div>' +
-        '<p class="legal-line">En envoyant votre demande, vous acceptez les <a href="' + link('cgu.html') + '" target="_blank" rel="noopener">conditions d\'utilisation</a>.</p>' +
-      '</fieldset>' +
-      hiddenNames.map(function (n) { return '<input type="hidden" name="' + n + '">'; }).join('') +
-    '</form>';
+    /* Lecture et écriture des réponses */
+    function readForm() {
+      state.date = $('#mf-date').value;
+      state.flex = checked('flex') || 'fixe';
+      state.type = checked('type');
+      state.etage = $('#mf-etage').value;
+      state.ascenseur = checked('ascenseur');
+      state.quantite = checked('quantite') || 'normal';
+      state.services = $$('input[name="services"]:checked').map(function (s) { return s.value; });
+      state.prenom = $('#mf-prenom').value.trim();
+      state.tel = $('#mf-tel').value.trim();
+      state.email = $('#mf-email').value.trim();
+    }
+    function writeForm() {
+      $('#mf-date').value = state.date || '';
+      setRadio('flex', state.flex); setRadio('type', state.type); setRadio('ascenseur', state.ascenseur); setRadio('quantite', state.quantite);
+      $('#mf-etage').value = state.etage || '0';
+      $$('input[name="services"]').forEach(function (s) { s.checked = state.services.indexOf(s.value) !== -1; });
+      $('#mf-prenom').value = state.prenom || ''; $('#mf-tel').value = state.tel || ''; $('#mf-email').value = state.email || '';
+      syncAcces(); renderVolume();
+    }
 
-    var form = mount.querySelector('form');
-    var $ = function (sel) { return form.querySelector(sel); };
-    var $$ = function (sel) { return Array.prototype.slice.call(form.querySelectorAll(sel)); };
-    var steps = { 1: $('[data-step="1"]'), 2: $('[data-step="2"]'), 3: $('[data-step="3"]') };
-    var hidden = function (n) { return form.querySelector('input[type="hidden"][name="' + n + '"]'); };
-    var setHidden = function (n, v) { var h = hidden(n); if (h) h.value = v == null ? '' : String(v); };
-    var checked = function (name) { var el = form.querySelector('input[name="' + name + '"]:checked'); return el ? el.value : ''; };
-
-    var ac = {
-      dep: setupAutocomplete(form, pfx, 'dep', state, onPlacesChange),
-      arr: setupAutocomplete(form, pfx, 'arr', state, onPlacesChange)
-    };
-
-    var attr = MC.getAttribution();
-    ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid'].forEach(function (k) { setHidden(k, attr[k] || ''); });
-
-    /* ── Trajet : récapitulatif, champs cachés, carte ──────────────────── */
+    /* Trajet */
     function km() { return (P.hasCoords(state.dep) && P.hasCoords(state.arr)) ? P.roadKm(state.dep, state.arr) : null; }
-    function onPlacesChange() {
-      [['dep', 'depart'], ['arr', 'arrivee']].forEach(function (pair) {
-        var s = state[pair[0]] || {};
-        setHidden(pair[1] + '_label', s.label || '');
-        setHidden(pair[1] + '_cp', s.cp || '');
-        setHidden(pair[1] + '_ville', s.city || '');
-        setHidden(pair[1] + '_lat', P.hasCoords(s) ? s.lat.toFixed(5) : '');
-        setHidden(pair[1] + '_lon', P.hasCoords(s) ? s.lon.toFixed(5) : '');
-      });
-      renderRecap();
-      document.dispatchEvent(new CustomEvent('mc:places', { detail: { dep: state.dep, arr: state.arr, km: km() } }));
-      save();
-    }
-    function renderRecap() {
+    function renderTrip() {
       var d = placeName(state.dep), a = placeName(state.arr), k = km();
-      var t = (d && a) ? esc(d) + ' <span aria-hidden="true">→</span><span class="sr-only"> vers </span> ' + esc(a) : '';
-      if (t && k != null) t += ' <span class="lead__recap-km">· ' + (k < P.TARIFS.courteDistanceKm ? 'trajet court' : P.num(k) + ' km') + '</span>';
-      $('[data-recap-text]').innerHTML = t;
-      $('[data-recap]').hidden = !t;
+      var t = 'Votre déménagement : <strong>' + esc(d) + ' <span aria-hidden="true">→</span><span class="sr-only"> vers </span> ' + esc(a) + '</strong>';
+      if (k != null) t += ', ' + (k < P.TARIFS.courteDistanceKm ? 'trajet court' : P.num(k) + ' km');
+      if (state.type && SCREENS[current] !== 'logement' && current > 1) t += ', ' + typeLabel(state.type);
+      $('[data-flow-trip]').innerHTML = t;
     }
 
-    /* ── Volume ────────────────────────────────────────────────────────── */
-    function autoVolume() { return P.autoVolume(checked('type'), checked('quantite')); }
+    /* Volume */
+    function autoVolume() { return P.autoVolume(state.type, state.quantite); }
     function volume() { return state.volumeManuel != null ? state.volumeManuel : autoVolume(); }
     function volumeAlert() {
-      var type = checked('type'), v = volume();
-      if (!type || v == null || state.volumeManuel == null) return '';
-      if (v > P.VOLUMES.maxPlausible[type]) {
-        return v + ' m³ indiqués pour un ' + typeLabel(type) + ' (habituellement ' + P.VOLUMES.habituel[type] + ' m³) : confusion m² / m³ possible';
-      }
-      return '';
+      var v = volume();
+      if (!state.type || v == null || state.volumeManuel == null) return '';
+      return v > P.VOLUMES.maxPlausible[state.type] ? v + ' m³ indiqués pour un ' + typeLabel(state.type) + ' (habituellement ' + P.VOLUMES.habituel[state.type] + ' m³) : confusion m² / m³ possible' : '';
     }
     function renderVolume() {
-      var text = $('[data-volume-text]'), editBtn = $('[data-volume-edit]'), v = volume();
-      if (v == null) {
-        text.textContent = 'Choisissez un type de logement pour estimer le volume.';
-        editBtn.hidden = true;
-      } else {
-        text.innerHTML = 'Volume estimé : <strong>environ ' + v + ' m³</strong>' + (state.volumeManuel != null ? ' (votre saisie)' : '');
-        editBtn.hidden = !$('[data-volume-box]').hidden;
-      }
-      var warn = $('#mc-volume-warn'), type = checked('type');
+      var v = volume();
+      $('[data-volume-text]').innerHTML = v == null ? '' : 'Volume estimé : <strong>environ ' + v + ' m³</strong>' + (state.volumeManuel != null ? ' (votre saisie)' : '');
+      var warn = $('#mf-volume-warn');
       if (volumeAlert()) {
-        warn.innerHTML = '<div class="notice">' + icon('info') + '<div><p>Vous avez indiqué <strong>' + v + ' m³</strong> pour un ' + typeLabel(type) +
-          ', qui représente en général ' + P.VOLUMES.habituel[type] + ' m³. Vous avez bien indiqué un volume en m³ (et non la surface en m²) ?</p>' +
+        warn.innerHTML = '<div class="notice">' + icon('info') + '<div><p>Vous avez indiqué <strong>' + v + ' m³</strong> pour un ' + typeLabel(state.type) +
+          ', qui représente en général ' + P.VOLUMES.habituel[state.type] + ' m³. S\'agit-il bien du volume en m³, et non de la surface en m² ?</p>' +
           '<button type="button" class="btn--link" data-volume-reset>Revenir à environ ' + autoVolume() + ' m³</button></div></div>';
-      } else {
-        warn.innerHTML = '';
-      }
-      setHidden('volume_m3', v == null ? '' : v);
-      setHidden('alerte_volume', volumeAlert());
+      } else warn.innerHTML = '';
     }
+    function needsAscenseur() { return state.type !== 'maison' && (parseInt(state.etage, 10) || 0) > 0; }
+    function syncAcces() { $('[data-ascenseur]').hidden = !needsAscenseur(); }
 
-    /* ── Estimation ────────────────────────────────────────────────────── */
+    /* Estimation */
     function params() {
-      var date = $('#mc-date').value;
-      return {
-        dep: state.dep, arr: state.arr, volume: volume(), type: checked('type'),
-        etage: $('#mc-etage').value, ascenseur: checked('ascenseur'),
-        mois: date ? parseInt(date.split('-')[1], 10) : null,
-        services: $$('input[name="services"]:checked').map(function (s) { return s.value; })
-      };
+      return { dep: state.dep, arr: state.arr, volume: volume(), type: state.type, etage: state.etage, ascenseur: state.ascenseur,
+        mois: state.date ? parseInt(state.date.split('-')[1], 10) : null, services: state.services };
     }
     function renderEstimate() {
       var est = P.estimate(params());
       var box = $('[data-estimate]');
-      var v = volume();
       var trajet = esc(placeName(state.dep)) + ' → ' + esc(placeName(state.arr));
       var html;
       if (est.surMesure) {
         var why = {
           'hors-metropole': 'Votre trajet sort de France métropolitaine : les déménageurs vous feront une proposition adaptée.',
-          'corse': 'Un trajet avec traversée maritime demande une étude personnalisée.',
+          'corse': 'Un trajet avec traversée maritime demande une étude au cas par cas.',
           'adresse': 'Nous n\'avons pas pu situer précisément vos adresses. Les déménageurs vous feront une proposition adaptée.',
           'volume': 'Les déménageurs vous feront une proposition adaptée.'
         }[est.raison];
-        html = '<p class="estimate__label">Votre estimation</p>' +
-          '<p class="estimate__value">Devis sur mesure</p>' +
-          '<p class="estimate__meta">' + trajet + (v ? ' · environ ' + v + ' m³' : '') + '</p>' +
-          '<p class="estimate__note">' + why + '</p>';
-        setHidden('distance_km', est.raison === 'adresse' ? 'non calculée (adresse non localisée)' : 'non calculée');
-        setHidden('estimation', 'Devis sur mesure');
+        html = '<p class="estimate__value estimate__value--text">Devis sur mesure</p><p class="estimate__meta">' + trajet + '</p><p class="estimate__note">' + why + '</p>';
+        state.estimation = 'Devis sur mesure';
+        state.distance = est.raison === 'adresse' ? 'non calculée (adresse non localisée)' : 'non calculée';
       } else {
         var range = P.euros(est.bas) + ' – ' + P.euros(est.haut);
-        html = '<p class="estimate__label">Votre estimation indicative</p>' +
+        html = '<p class="estimate__label">Prix habituel pour votre déménagement</p>' +
           '<p class="estimate__value">' + range + '</p>' +
-          '<p class="estimate__meta">' + trajet + ' · ' + (est.court ? 'trajet court' : 'environ ' + P.num(est.km) + ' km') + ' · environ ' + est.volume + ' m³</p>' +
-          '<button type="button" class="estimate__why" aria-expanded="false" aria-controls="mc-why" data-why>Pourquoi ce prix ?</button>' +
-          '<div class="estimate__detail" id="mc-why" hidden><dl>' +
-            est.detail.map(function (d) {
-              return '<div><dt>' + esc(d.libelle) + '</dt><dd>' + (d.montant ? P.euros(d.montant) : '—') + '</dd></div>';
-            }).join('') +
+          '<p class="estimate__meta">' + trajet + ' · ' + (est.court ? 'trajet court' : P.num(est.km) + ' km') + ' · environ ' + est.volume + ' m³</p>' +
+          '<button type="button" class="estimate__why" aria-expanded="false" aria-controls="mf-why" data-why>Pourquoi ce prix ?</button>' +
+          '<div class="estimate__detail" id="mf-why" hidden><dl>' +
+            est.detail.map(function (d) { return '<div><dt>' + esc(d.libelle) + '</dt><dd>' + (d.montant ? P.euros(d.montant) : '—') + '</dd></div>'; }).join('') +
             '<div class="estimate__total"><dt>Calcul central</dt><dd>' + P.euros(est.total) + '</dd></div>' +
-          '</dl><p>La fourchette va de ' + Math.round((1 - P.TARIFS.fourchette.bas) * 100) + ' % en dessous à ' + Math.round((P.TARIFS.fourchette.haut - 1) * 100) + ' % au-dessus de ce calcul, pour tenir compte des écarts entre déménageurs.</p></div>' +
+          '</dl><p>La fourchette va de ' + Math.round((1 - P.TARIFS.fourchette.bas) * 100) + ' % en dessous à ' + Math.round((P.TARIFS.fourchette.haut - 1) * 100) + ' % au-dessus, pour tenir compte des écarts entre déménageurs.</p></div>' +
           '<p class="estimate__note">Estimation indicative. Le devis définitif dépend du déménageur.</p>';
-        setHidden('distance_km', est.km);
-        setHidden('estimation', range);
+        state.estimation = range;
+        state.distance = est.km;
       }
       clearTimeout(state.estTimer);
       if (reduce) { box.innerHTML = html; return; }
       box.classList.remove('is-revealed');
-      box.classList.add('is-loading');
       box.innerHTML = '<p class="estimate__label">Calcul de votre estimation…</p><div class="skeleton" aria-hidden="true"></div><div class="skeleton skeleton--sm" aria-hidden="true"></div>';
-      state.estTimer = setTimeout(function () {
-        box.classList.remove('is-loading');
-        box.innerHTML = html;
-        box.classList.add('is-revealed');
-      }, 700);
+      state.estTimer = setTimeout(function () { box.innerHTML = html; box.classList.add('is-revealed'); }, 900);
     }
 
-    /* ── Validation ────────────────────────────────────────────────────── */
+    /* Validation */
     function setError(input, errEl, msg) {
       if (errEl) errEl.textContent = msg || '';
       if (input) {
@@ -541,176 +479,119 @@ var LEAD_CONFIG = {
       }
       return !msg;
     }
-    function validateDate() {
-      var i = $('#mc-date'), v = i.value, msg = '';
-      if (!v) msg = 'Indiquez une date, même approximative.';
-      else if (v < iso(today)) msg = 'Cette date est déjà passée.';
-      else if (v > iso(maxDate)) msg = 'Choisissez une date dans les deux prochaines années.';
-      return setError(i, $('#mc-date-err'), msg);
-    }
-    function validateType() {
-      var ok = !!checked('type');
-      setError(null, $('#mc-type-err'), ok ? '' : 'Choisissez votre type de logement.');
-      return ok;
-    }
-    function needsAscenseur() { return checked('type') !== 'maison' && (parseInt($('#mc-etage').value, 10) || 0) > 0; }
-    function validateAscenseur() {
-      if (!needsAscenseur()) { setError(null, $('#mc-asc-err'), ''); return true; }
-      var ok = !!checked('ascenseur');
-      setError(null, $('#mc-asc-err'), ok ? '' : 'Indiquez s\'il y a un ascenseur.');
-      return ok;
-    }
     function normalizePhone(v) { return String(v || '').replace(/[\s.\-()]/g, '').replace(/^(\+33|0033)0/, '$1'); }
     function phoneOk(v) { return /^(?:\+33|0033|0)[1-9]\d{8}$/.test(normalizePhone(v)); }
     function formatPhone(v) { return normalizePhone(v).replace(/^(\+33|0033)/, '0').replace(/(\d{2})(?=\d)/g, '$1 ').trim(); }
     var emailOk = function (v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v).trim()); };
-    function validatePrenom() {
-      var i = $('#mc-prenom');
-      return setError(i, $('#mc-prenom-err'), i.value.trim() ? '' : 'Indiquez votre prénom, pour que le déménageur sache qui appeler.');
-    }
-    function validateTel() {
-      var i = $('#mc-tel'), v = i.value.trim();
-      return setError(i, $('#mc-tel-err'), !v ? 'Indiquez votre numéro : c\'est le moyen le plus rapide d\'obtenir un devis précis.' : (phoneOk(v) ? '' : 'Ce numéro semble incomplet. Exemple : 06 12 34 56 78.'));
-    }
-    function validateEmail() {
-      var i = $('#mc-email'), v = i.value.trim();
-      return setError(i, $('#mc-email-err'), !v ? 'Indiquez votre e-mail pour recevoir les devis par écrit.' : (emailOk(v) ? '' : 'Cette adresse semble incomplète. Exemple : vous@exemple.fr.'));
-    }
-    function validateConsent() {
-      var i = $('#mc-consent');
-      return setError(i, $('#mc-consent-err'), i.checked ? '' : 'Cochez cette case pour que les déménageurs puissent vous envoyer leurs devis.');
-    }
-    function validateStep(n) {
-      var r = [];
-      if (n === 0) r = [ac.dep.validate(), ac.arr.validate()];
-      else if (n === 1) r = [ac.dep.validate(), ac.arr.validate(), validateDate()];
-      else if (n === 2) r = [validateType(), validateAscenseur()];
-      else if (n === 3) r = [validatePrenom(), validateTel(), validateEmail(), validateConsent()];
-      return r.every(Boolean);
-    }
-    function focusFirstError(stepEl) {
-      var el = stepEl.querySelector('[aria-invalid="true"]');
-      if (!el) {
-        var errP = Array.prototype.find.call(stepEl.querySelectorAll('.field__error'), function (p) { return p.textContent; });
-        var g = errP && errP.closest('fieldset');
-        el = g && g.querySelector('input');
-      }
-      if (el) el.focus();
-    }
-
-    /* ── Sauvegarde en session (retour arrière, rechargement) ──────────── */
-    var saveTimer = null;
-    function save() {
-      if (state.restoring || state.sent) return;
-      clearTimeout(saveTimer);
-      saveTimer = setTimeout(function () {
-        MC.session.set(LEAD_CONFIG.sessionKey, JSON.stringify({
-          step: state.step, dep: state.dep, arr: state.arr, volumeManuel: state.volumeManuel,
-          date: $('#mc-date').value, flex: checked('flex'), type: checked('type'),
-          etage: $('#mc-etage').value, ascenseur: checked('ascenseur'), quantite: checked('quantite'),
-          services: $$('input[name="services"]:checked').map(function (s) { return s.value; }),
-          prenom: $('#mc-prenom').value, tel: $('#mc-tel').value, email: $('#mc-email').value
-        }));
-      }, 200);
-    }
-    function setRadio(name, v) {
-      var el = v && form.querySelector('input[name="' + name + '"][value="' + v + '"]');
-      if (el) el.checked = true;
-    }
-    function quietOk(n) {
-      if (n === 1) return !!(state.dep.label && state.arr.label && $('#mc-date').value && $('#mc-date').value >= iso(today));
-      if (n === 2) return !!checked('type') && (!needsAscenseur() || !!checked('ascenseur'));
-      return true;
-    }
-    function restore() {
-      var raw = MC.session.get(LEAD_CONFIG.sessionKey);
-      if (!raw) return false;
-      var d;
-      try { d = JSON.parse(raw); } catch (err) { return false; }
-      if (!d || !d.dep || !(d.dep.label || d.arr.label)) return false;
-      state.restoring = true;
-      ac.dep.set(d.dep); ac.arr.set(d.arr);
-      if (d.date) $('#mc-date').value = d.date;
-      setRadio('flex', d.flex); setRadio('type', d.type); setRadio('ascenseur', d.ascenseur); setRadio('quantite', d.quantite);
-      if (d.etage) $('#mc-etage').value = d.etage;
-      (d.services || []).forEach(function (s) { setRadio('services', s); });
-      ['prenom', 'tel', 'email'].forEach(function (k) {
-        if (d[k]) { $('#mc-' + k).value = d[k]; }
-      });
-      state.volumeManuel = typeof d.volumeManuel === 'number' ? d.volumeManuel : null;
-      syncLogement();
-      onPlacesChange();
-      state.restoring = false;
-      var target = Math.min(d.step || 0, 3);
-      if (target >= 3 && !(quietOk(1) && quietOk(2))) target = 2;
-      if (target >= 2 && !quietOk(1)) target = 1;
-      if (target >= 1 && !(state.dep.label && state.arr.label)) target = 0;
-      showStep(target, { silent: true });
-      return true;
-    }
-
-    /* ── Navigation ────────────────────────────────────────────────────── */
-    var LABELS = {
-      1: ['Étape 1 sur 3 · Trajet', 'Moins de 2 min'],
-      2: ['Étape 2 sur 3 · Logement', 'Encore 1 min'],
-      3: ['Étape 3 sur 3 · Coordonnées', 'Dernière étape']
+    var V = {
+      date: function () {
+        var i = $('#mf-date'), v = i.value, msg = '';
+        if (!v) msg = 'Indiquez une date, même approximative.';
+        else if (v < iso(today)) msg = 'Cette date est déjà passée.';
+        else if (v > iso(maxDate)) msg = 'Choisissez une date dans les deux prochaines années.';
+        return setError(i, $('#mf-date-err'), msg);
+      },
+      logement: function () { var ok = !!checked('type'); setError(null, $('#mf-type-err'), ok ? '' : 'Choisissez votre type de logement.'); return ok; },
+      acces: function () {
+        if (!needsAscenseur()) { setError(null, $('#mf-asc-err'), ''); return true; }
+        var ok = !!checked('ascenseur');
+        setError(null, $('#mf-asc-err'), ok ? '' : 'Indiquez s\'il y a un ascenseur.');
+        return ok;
+      },
+      prenom: function () { var i = $('#mf-prenom'); return setError(i, $('#mf-prenom-err'), i.value.trim() ? '' : 'Indiquez votre prénom, pour que le déménageur sache qui appeler.'); },
+      tel: function () {
+        var i = $('#mf-tel'), v = i.value.trim();
+        return setError(i, $('#mf-tel-err'), !v ? 'Indiquez votre numéro : c\'est le moyen le plus rapide d\'obtenir un devis précis.' : (phoneOk(v) ? '' : 'Ce numéro semble incomplet. Exemple : 06 12 34 56 78.'));
+      },
+      email: function () {
+        var i = $('#mf-email'), v = i.value.trim();
+        return setError(i, $('#mf-email-err'), !v ? 'Indiquez votre e-mail pour recevoir les devis par écrit.' : (emailOk(v) ? '' : 'Cette adresse semble incomplète. Exemple : vous@exemple.fr.'));
+      },
+      consent: function () { var i = $('#mf-consent'); return setError(i, $('#mf-consent-err'), i.checked ? '' : 'Cochez cette case pour que les déménageurs puissent vous envoyer leurs devis.'); }
     };
-    function scrollToForm(force) {
-      var header = document.querySelector('.site-header');
-      var h = header ? header.offsetHeight : 0;
-      var r = form.getBoundingClientRect();
-      if (force || r.top < h || r.top > window.innerHeight * 0.4) {
-        window.scrollTo({ top: Math.max(0, r.top + window.scrollY - h - 12), behavior: reduce ? 'auto' : 'smooth' });
-      }
+    function validateScreen(key) {
+      if (key === 'date') return V.date();
+      if (key === 'logement') return V.logement();
+      if (key === 'acces') return V.acces();
+      if (key === 'contact') return [V.prenom(), V.tel(), V.email(), V.consent()].every(Boolean);
+      return true;
     }
-    function showStep(n, opts) {
-      opts = opts || {};
-      var prev = state.step;
-      state.step = n;
-      form.classList.toggle('is-started', n > 0);
-      $('[data-top]').hidden = n === 0;
-      if (n > 0) {
-        $('[data-progress-label]').textContent = LABELS[n][0];
-        $('[data-progress-time]').textContent = LABELS[n][1];
-        var bar = $('.lead__bar');
-        bar.setAttribute('aria-valuenow', String(n));
-        bar.setAttribute('aria-valuetext', LABELS[n][0]);
-        bar.querySelector('span').style.width = (n / 3 * 100) + '%';
-      }
-      var s1 = n <= 1 ? 1 : n;
-      [1, 2, 3].forEach(function (i) { steps[i].hidden = i !== s1; steps[i].classList.remove('is-entering', 'is-entering-back'); });
-      if (prev !== n && n > 1 && !reduce) {
-        void steps[s1].offsetWidth;
-        steps[s1].classList.add(n >= prev ? 'is-entering' : 'is-entering-back');
-      }
-      $('[data-step1-more]').hidden = n !== 1;
-      $('[data-guarantees]').hidden = n !== 0;
-      $('[data-next1-text]').textContent = n === 0 ? 'Voir mon estimation' : 'Continuer';
-      $('[data-edit-trip]').hidden = n <= 1;
+    function screenValidQuietly(key) {
+      if (key === 'date') return !!state.date && state.date >= iso(today);
+      if (key === 'logement') return !!state.type;
+      if (key === 'acces') return !needsAscenseur() || !!state.ascenseur;
+      return true;
+    }
 
-      if (n === 2) renderVolume();
-      if (n === 3) renderEstimate();
-      if (!opts.silent && n > 0) scrollToForm();
+    /* Navigation entre écrans */
+    var LABELS = { estimation: 'Recevoir mes devis gratuits', contact: 'Envoyer ma demande' };
+    function skip(key) { return key === 'acces' && state.type === 'maison'; }
+    function visibleIndex(i) { var n = 0; for (var j = 0; j < i; j++) if (!skip(SCREENS[j])) n++; return n + 1; }
+    function total() { return SCREENS.filter(function (k) { return !skip(k); }).length; }
 
-      if (!opts.silent) {
-        setTimeout(function () {
-          var t = null;
-          if (n === 1) t = $('#mc-date');
-          else if (n === 2) t = form.querySelector('input[name="type"]:checked') || form.querySelector('input[name="type"]');
-          else if (n === 3) t = coarse ? $('[data-estimate]') : $('#mc-prenom');
-          if (t) t.focus({ preventScroll: true });
-        }, reduce ? 0 : 60);
-      }
-      if (n === 2 && !state.tracked[2]) { state.tracked[2] = true; MC.track('form_step_2', { form_location: location.pathname }); }
-      if (n === 3 && !state.tracked[3]) { state.tracked[3] = true; MC.track('form_step_3', { form_location: location.pathname }); }
-      if (n >= 1) document.dispatchEvent(new CustomEvent('mc:form-started'));
+    function show(i, dir) {
+      readForm();
+      current = i;
+      state.screen = i;
+      var key = SCREENS[i];
+      $$('.screen').forEach(function (s) { s.hidden = s.getAttribute('data-screen') !== key; s.classList.remove('is-in', 'is-back'); });
+      var el = root.querySelector('[data-screen="' + key + '"]');
+      if (!reduce && dir) { void el.offsetWidth; el.classList.add(dir > 0 ? 'is-in' : 'is-back'); }
+      var n = visibleIndex(i), t = total();
+      $('[data-flow-count]').textContent = 'Étape ' + n + ' sur ' + t;
+      var bar = $('.flow__progress');
+      bar.setAttribute('aria-valuenow', String(n)); bar.setAttribute('aria-valuemax', String(t));
+      bar.querySelector('span').style.width = (n / t * 100) + '%';
+      $('[data-flow-next-label]').textContent = LABELS[key] || 'Continuer';
+      $('[data-flow-back] span').textContent = i === 0 ? 'Revenir à la page' : 'Retour';
+      panel.setAttribute('data-current', key);
+      renderTrip();
+      if (key === 'volume') renderVolume();
+      if (key === 'estimation') renderEstimate();
+      scroller.scrollTop = 0;
+      // Focus : titre de l'écran (annoncé par les lecteurs d'écran)
+      setTimeout(function () {
+        var f = key === 'estimation' ? $('[data-estimate]') : el.querySelector('.screen__title');
+        if (f) f.focus({ preventScroll: true });
+      }, reduce ? 0 : 50);
+      if (key === 'logement' && !state.tracked.s2) { state.tracked.s2 = true; MC.track('form_step_2', { form_location: location.pathname }); }
+      if (key === 'estimation' && !state.tracked.s3) { state.tracked.s3 = true; MC.track('form_step_3', { form_location: location.pathname }); }
       save();
+    }
+    function next() {
+      var key = SCREENS[current];
+      readForm();
+      if (!validateScreen(key)) {
+        var scr = root.querySelector('[data-screen="' + key + '"]');
+        var bad = scr.querySelector('[aria-invalid="true"]');
+        if (!bad) {
+          var p = Array.prototype.find.call(scr.querySelectorAll('.field__error'), function (x) { return x.textContent; });
+          bad = p && p.closest('fieldset') && p.closest('fieldset').querySelector('input');
+        }
+        if (bad) bad.focus();
+        return;
+      }
+      if (key === 'contact') { submit(); return; }
+      var i = current + 1;
+      while (i < SCREENS.length && skip(SCREENS[i])) i++;
+      if (SCREENS[i] === 'estimation') {
+        var btn = $('[data-flow-next]');
+        btn.disabled = true;
+        Promise.all([geocodeFallback('dep'), geocodeFallback('arr')]).then(function () { btn.disabled = false; show(i, 1); });
+        return;
+      }
+      show(i, 1);
+    }
+    function back() {
+      var i = current - 1;
+      while (i >= 0 && skip(SCREENS[i])) i--;
+      if (i < 0) { close(); return; }
+      show(i, -1);
     }
 
     function geocodeFallback(key) {
       var s = state[key];
-      if (!s || !s.label || P.hasCoords(s) || s.geocoding) return Promise.resolve();
-      s.geocoding = true;
+      if (!s || !s.label || P.hasCoords(s)) return Promise.resolve();
       var c = ('AbortController' in window) ? new AbortController() : null;
       var t = setTimeout(function () { if (c) c.abort(); }, 3000);
       var label = s.label;
@@ -723,200 +604,171 @@ var LEAD_CONFIG = {
           if ((p.score || 0) < 0.4) return;
           var co = f.geometry.coordinates;
           state[key] = { label: label, cp: p.postcode || '', city: p.city || '', citycode: p.citycode || '', lat: co[1], lon: co[0], approx: true };
-          ac[key].markValid();
-          onPlacesChange();
+          syncQuicks(null);
         })
         .catch(function () { /* « Devis sur mesure » si rien n'est trouvé */ })
-        .then(function () { clearTimeout(t); if (state[key]) state[key].geocoding = false; });
+        .then(function () { clearTimeout(t); });
     }
-    var geocoding = null;
 
-    function onNext(from) {
-      if (from === 1 && state.step === 0) {
-        state.tried[1] = true;
-        if (!validateStep(0)) { focusFirstError(steps[1]); return; }
-        geocoding = Promise.all([geocodeFallback('dep'), geocodeFallback('arr')]);
-        showStep(1);
-      } else if (from === 1) {
-        state.tried[1] = true;
-        if (!validateStep(1)) { focusFirstError(steps[1]); return; }
-        geocoding = Promise.all([geocodeFallback('dep'), geocodeFallback('arr')]);
-        showStep(2);
-      } else if (from === 2) {
-        state.tried[2] = true;
-        if (!validateStep(2)) { focusFirstError(steps[2]); return; }
-        var btn = steps[2].querySelector('[data-next="2"]');
-        btn.disabled = true;
-        (geocoding || Promise.resolve()).then(function () { btn.disabled = false; showStep(3); });
+    /* Ouverture, fermeture, piège du focus */
+    function open(at) {
+      if (!isOpen) {
+        lastFocus = document.activeElement;
+        root.hidden = false;
+        document.documentElement.classList.add('flow-open');
+        void root.offsetWidth;
+        root.classList.add('is-open');
+        isOpen = true;
+        try { history.pushState({ mcFlow: true }, ''); pushed = true; } catch (e) { pushed = false; }
+        document.dispatchEvent(new CustomEvent('mc:form-started'));
+        document.dispatchEvent(new CustomEvent('mc:flow', { detail: { open: true } }));
       }
+      show(Math.max(0, Math.min(at || 0, SCREENS.length - 1)), 1);
     }
-
-    function syncLogement() {
-      var isMaison = checked('type') === 'maison';
-      $('[data-etage-row]').hidden = isMaison;
-      if (isMaison) $('#mc-etage').value = '0';
-      $('[data-ascenseur]').hidden = !needsAscenseur();
-      if (state.volumeManuel == null && !$('[data-volume-box]').hidden) $('#mc-volume').value = autoVolume() || '';
-      renderVolume();
+    function close(fromHistory) {
+      if (!isOpen) return;
+      readForm(); save();
+      isOpen = false;
+      root.classList.remove('is-open');
+      document.documentElement.classList.remove('flow-open');
+      setTimeout(function () { if (!isOpen) root.hidden = true; }, reduce ? 0 : 260);
+      if (pushed && fromHistory !== true) { pushed = false; try { history.back(); } catch (e) {} }
+      pushed = false;
+      state.sameTrip = true;
+      quicks.forEach(function (q) { var l = q.form.querySelector('[data-quick-label]'); if (l) l.textContent = 'Reprendre ma demande'; });
+      document.dispatchEvent(new CustomEvent('mc:flow', { detail: { open: false } }));
+      if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
     }
+    window.addEventListener('popstate', function () { if (isOpen) close(true); });
+    root.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); close(); return; }
+      if (e.key !== 'Tab') return;
+      var f = $$('button, [href], input:not([type="hidden"]):not([tabindex="-1"]), select, [tabindex="0"]').filter(function (el) { return el.offsetParent !== null && !el.disabled; });
+      if (!f.length) return;
+      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+    });
 
-    form.addEventListener('click', function (e) {
-      var next = e.target.closest('[data-next]');
-      if (next) { onNext(parseInt(next.getAttribute('data-next'), 10)); return; }
-      if (e.target.closest('[data-back]')) { showStep(Math.max(1, state.step - 1)); return; }
-      if (e.target.closest('[data-edit-trip]')) { showStep(1); $('#mc-dep').focus(); return; }
+    /* Événements */
+    root.addEventListener('click', function (e) {
+      if (e.target.closest('[data-flow-close]')) { close(); return; }
+      if (e.target.closest('[data-flow-back]')) { back(); return; }
       var why = e.target.closest('[data-why]');
-      if (why) {
-        var open = why.getAttribute('aria-expanded') === 'true';
-        why.setAttribute('aria-expanded', open ? 'false' : 'true');
-        $('#mc-why').hidden = open;
-        return;
-      }
+      if (why) { var o = why.getAttribute('aria-expanded') === 'true'; why.setAttribute('aria-expanded', o ? 'false' : 'true'); $('#mf-why').hidden = o; return; }
       if (e.target.closest('[data-volume-edit]')) {
         $('[data-volume-box]').hidden = false;
-        $('[data-volume-edit]').hidden = true;
-        var vi = $('#mc-volume');
-        vi.value = volume() || '';
-        vi.focus();
-        vi.select();
+        var vi = $('#mf-volume'); vi.value = volume() || ''; vi.focus(); vi.select();
         return;
       }
-      if (e.target.closest('[data-volume-reset]')) {
-        state.volumeManuel = null;
-        $('#mc-volume').value = autoVolume() || '';
-        renderVolume();
-        save();
-        $('#mc-volume').focus();
+      if (e.target.closest('[data-volume-reset]')) { state.volumeManuel = null; $('#mf-volume').value = autoVolume() || ''; renderVolume(); save(); }
+    });
+    // Choix unique au doigt ou à la souris : on passe à la question suivante
+    form.addEventListener('click', function (e) {
+      var inp = e.target.closest('input[type="radio"]');
+      if (!inp || e.detail === 0) return;
+      var key = SCREENS[current];
+      if ((key === 'logement' && inp.name === 'type') || (key === 'volume' && inp.name === 'quantite' && $('[data-volume-box]').hidden)) {
+        setTimeout(function () { if (SCREENS[current] === key) next(); }, reduce ? 0 : 240);
       }
     });
-
     form.addEventListener('change', function (e) {
       var t = e.target;
-      if (t.name === 'type' || t.name === 'etage' || t.name === 'quantite') {
-        syncLogement();
-        if (state.tried[2]) { validateType(); validateAscenseur(); }
-      } else if (t.name === 'ascenseur') {
-        if (state.tried[2]) validateAscenseur();
-      } else if (t.name === 'date') {
-        validateDate();
-      } else if (t.id === 'mc-consent') {
-        if (state.tried[3]) validateConsent();
-      }
+      readForm();
+      if (t.name === 'type' || t.name === 'etage') { syncAcces(); if ($('#mf-type-err').textContent) V.logement(); }
+      if (t.name === 'ascenseur' && $('#mf-asc-err').textContent) V.acces();
+      if (t.name === 'date') V.date();
+      if (t.name === 'quantite' || t.name === 'type') renderVolume();
+      if (t.id === 'mf-consent' && $('#mf-consent-err').textContent) V.consent();
       save();
     });
-
     form.addEventListener('input', function (e) {
       var t = e.target;
-      if (t.id === 'mc-volume') {
+      if (t.id === 'mf-volume') {
         var n = parseInt(t.value, 10);
         state.volumeManuel = (n > 0 && n <= 300) ? n : null;
         renderVolume();
-      } else if (t.id === 'mc-prenom' || t.id === 'mc-tel' || t.id === 'mc-email') {
-        if (state.tried[3] || t.getAttribute('aria-invalid') === 'true') {
-          if (t.id === 'mc-prenom') validatePrenom();
-          if (t.id === 'mc-tel') validateTel();
-          if (t.id === 'mc-email') validateEmail();
-        } else {
-          // Coche verte dès que la saisie est correcte, jamais d'erreur pendant la frappe
-          var ok = t.id === 'mc-prenom' ? !!t.value.trim() : (t.id === 'mc-tel' ? phoneOk(t.value) : emailOk(t.value));
-          t.closest('.input-wrap').classList.toggle('is-valid', ok);
-        }
+      } else if (t.id === 'mf-prenom' || t.id === 'mf-tel' || t.id === 'mf-email') {
+        var k = t.id.slice(3);
+        if (t.getAttribute('aria-invalid') === 'true') V[k]();
+        else t.closest('.input-wrap').classList.toggle('is-valid', k === 'prenom' ? !!t.value.trim() : (k === 'tel' ? phoneOk(t.value) : emailOk(t.value)));
       }
+      readForm();
       save();
     });
-
-    // Validation douce à la sortie d'un champ. Si l'on appuie sur un bouton, on n'affiche
-    // rien à ce moment-là : un message inséré décalerait le bouton sous le doigt.
-    var pressingButton = false;
-    form.addEventListener('pointerdown', function (e) {
-      if (e.target.closest('button')) { pressingButton = true; setTimeout(function () { pressingButton = false; }, 600); }
-    });
+    var pressing = false;
+    form.addEventListener('pointerdown', function (e) { if (e.target.closest('button')) { pressing = true; setTimeout(function () { pressing = false; }, 600); } });
     form.addEventListener('focusout', function (e) {
       var t = e.target;
-      if (!t.value || pressingButton) return;
-      if (e.relatedTarget && e.relatedTarget.tagName === 'BUTTON' && form.contains(e.relatedTarget)) return;
-      if (t.id === 'mc-prenom') validatePrenom();
-      if (t.id === 'mc-tel') validateTel();
-      if (t.id === 'mc-email') validateEmail();
+      if (!t.value || pressing || (e.relatedTarget && e.relatedTarget.tagName === 'BUTTON')) return;
+      if (t.id === 'mf-prenom') V.prenom();
+      if (t.id === 'mf-tel') V.tel();
+      if (t.id === 'mf-email') V.email();
     });
+    form.addEventListener('submit', function (e) { e.preventDefault(); next(); });
 
-    form.addEventListener('keydown', function (e) {
-      if (e.key !== 'Enter' || e.defaultPrevented) return;
-      var t = e.target;
-      if (t.tagName === 'BUTTON' || t.tagName === 'A' || t.type === 'checkbox') return;
-      if (state.step <= 1) { e.preventDefault(); onNext(1); }
-      else if (state.step === 2) { e.preventDefault(); onNext(2); }
-    });
-
-    /* ── Envoi ─────────────────────────────────────────────────────────── */
-    function frDate(v) { if (!v) return ''; var p = v.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
-    function buildPayload() {
-      var get = function (n) { var h = hidden(n); return h ? h.value : ''; };
-      var type = checked('type');
-      var etage = parseInt($('#mc-etage').value, 10) || 0;
-      var services = $$('input[name="services"]:checked').map(function (s) { return P.TARIFS.services[s.value] ? P.TARIFS.services[s.value].libelle : s.value; });
-      var dist = get('distance_km');
-      var attrib = MC.getAttribution();
-      var depVille = state.dep.city || state.dep.label, arrVille = state.arr.city || state.arr.label;
-      return {
-        access_key: LEAD_CONFIG.web3formsKey,
-        subject: 'Nouvelle demande de devis : ' + depVille + ' → ' + arrVille + ' (' + typeLabel(type) + ')',
-        from_name: 'Moveocompare',
-        replyto: $('#mc-email').value.trim(),
-        botcheck: false,
-        'Prénom': $('#mc-prenom').value.trim(),
-        'Téléphone': formatPhone($('#mc-tel').value),
-        'E-mail': $('#mc-email').value.trim(),
-        'Adresse de départ': get('depart_label') || $('#mc-dep').value.trim(),
-        'Code postal de départ': get('depart_cp') || 'non renseigné',
-        'Ville de départ': get('depart_ville') || 'non renseignée',
-        'Coordonnées de départ': get('depart_lat') ? get('depart_lat') + ', ' + get('depart_lon') : 'non localisée',
-        'Adresse d\'arrivée': get('arrivee_label') || $('#mc-arr').value.trim(),
-        'Code postal d\'arrivée': get('arrivee_cp') || 'non renseigné',
-        'Ville d\'arrivée': get('arrivee_ville') || 'non renseignée',
-        'Coordonnées d\'arrivée': get('arrivee_lat') ? get('arrivee_lat') + ', ' + get('arrivee_lon') : 'non localisée',
-        'Distance estimée': /^\d+$/.test(dist) ? dist + ' km (route, estimation)' : dist,
-        'Date souhaitée': frDate($('#mc-date').value),
-        'Flexibilité': { fixe: 'Date fixe', semaine: '± 1 semaine', mois: '± 1 mois' }[checked('flex')] || '',
-        'Type de logement': typeLabel(type),
-        'Étage': type === 'maison' ? 'Maison' : (etage === 0 ? 'Rez-de-chaussée' : etage + (etage === 1 ? 'er' : 'e') + ' étage'),
-        'Ascenseur': needsAscenseur() ? (checked('ascenseur') === 'oui' ? 'Oui' : 'Non') : 'Sans objet',
-        'Quantité d\'affaires': { peu: 'Peu', normal: 'Normal', beaucoup: 'Beaucoup' }[checked('quantite')] || '',
-        'Volume estimé': get('volume_m3') + ' m³ (' + (state.volumeManuel != null ? 'saisi par le client' : 'déduit du logement') + ')',
-        'Alerte volume': get('alerte_volume') || 'Aucune',
-        'Services souhaités': services.length ? services.join(', ') : 'Aucun',
-        'Estimation affichée au client': get('estimation'),
-        'Consentement transmission aux déménageurs': 'Oui (' + new Date().toLocaleString('fr-FR') + ')',
-        'Page d\'envoi': location.pathname,
-        'Source (utm_source)': get('utm_source') || '—',
-        'Support (utm_medium)': get('utm_medium') || '—',
-        'Campagne (utm_campaign)': get('utm_campaign') || '—',
-        'Mot-clé (utm_term)': get('utm_term') || '—',
-        'Contenu (utm_content)': get('utm_content') || '—',
-        'GCLID': get('gclid') || '—',
-        'Page d\'arrivée sur le site': attrib.landing || '—',
-        'Site référent': attrib.referrer || '—'
-      };
-    }
-
-    var submitBtn = $('[data-submit]'), submitText = $('[data-submit-text]'), submitError = $('[data-submit-error]');
+    /* Envoi */
+    var submitBtn = $('[data-flow-next]'), submitError = $('[data-submit-error]');
     function setSending(on) {
       submitBtn.disabled = on;
       submitBtn.setAttribute('aria-busy', on ? 'true' : 'false');
-      submitText.textContent = on ? 'Envoi en cours…' : 'Recevoir mes devis gratuits';
+      $('[data-flow-next-label]').textContent = on ? 'Envoi en cours…' : LABELS.contact;
       var sp = submitBtn.querySelector('.spinner');
       if (on && !sp) submitBtn.insertAdjacentHTML('afterbegin', '<span class="spinner" aria-hidden="true"></span>');
       if (!on && sp) sp.remove();
     }
+    function frDate(v) { if (!v) return ''; var p = v.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
+    function buildPayload() {
+      var attrib = MC.getAttribution();
+      var d = state.dep, a = state.arr;
+      var etage = parseInt(state.etage, 10) || 0;
+      var dist = state.distance;
+      var services = state.services.map(function (s) { return P.TARIFS.services[s] ? P.TARIFS.services[s].libelle : s; });
+      var coords = function (p) { return P.hasCoords(p) ? p.lat.toFixed(5) + ', ' + p.lon.toFixed(5) : 'non localisée'; };
+      return {
+        access_key: LEAD_CONFIG.web3formsKey,
+        subject: 'Nouvelle demande de devis : ' + (d.city || d.label) + ' → ' + (a.city || a.label) + ' (' + typeLabel(state.type) + ')',
+        from_name: 'Moveocompare',
+        replyto: state.email,
+        botcheck: false,
+        'Prénom': state.prenom,
+        'Téléphone': formatPhone(state.tel),
+        'E-mail': state.email,
+        'Adresse de départ': d.label,
+        'Code postal de départ': d.cp || 'non renseigné',
+        'Ville de départ': d.city || 'non renseignée',
+        'Coordonnées de départ': coords(d),
+        'Adresse d\'arrivée': a.label,
+        'Code postal d\'arrivée': a.cp || 'non renseigné',
+        'Ville d\'arrivée': a.city || 'non renseignée',
+        'Coordonnées d\'arrivée': coords(a),
+        'Distance estimée': typeof dist === 'number' ? dist + ' km (route, estimation)' : String(dist || ''),
+        'Date souhaitée': frDate(state.date),
+        'Flexibilité': { fixe: 'Date fixe', semaine: '± 1 semaine', mois: '± 1 mois' }[state.flex] || '',
+        'Type de logement': typeLabel(state.type),
+        'Étage': state.type === 'maison' ? 'Maison' : (etage === 0 ? 'Rez-de-chaussée' : etage + (etage === 1 ? 'er' : 'e') + ' étage'),
+        'Ascenseur': needsAscenseur() ? (state.ascenseur === 'oui' ? 'Oui' : 'Non') : 'Sans objet',
+        'Quantité d\'affaires': { peu: 'Peu', normal: 'Normal', beaucoup: 'Beaucoup' }[state.quantite] || '',
+        'Volume estimé': volume() + ' m³ (' + (state.volumeManuel != null ? 'saisi par le client' : 'déduit du logement') + ')',
+        'Alerte volume': volumeAlert() || 'Aucune',
+        'Services souhaités': services.length ? services.join(', ') : 'Aucun',
+        'Estimation affichée au client': state.estimation || '',
+        'Consentement transmission aux déménageurs': 'Oui (' + new Date().toLocaleString('fr-FR') + ')',
+        'Page d\'envoi': location.pathname,
+        'Source (utm_source)': attrib.utm_source || '—',
+        'Support (utm_medium)': attrib.utm_medium || '—',
+        'Campagne (utm_campaign)': attrib.utm_campaign || '—',
+        'Mot-clé (utm_term)': attrib.utm_term || '—',
+        'Contenu (utm_content)': attrib.utm_content || '—',
+        'GCLID': attrib.gclid || '—',
+        'Page d\'arrivée sur le site': attrib.landing || '—',
+        'Site référent': attrib.referrer || '—'
+      };
+    }
     function goMerci() { window.location.href = link('merci.html'); }
-
-    form.addEventListener('submit', function (e) {
-      e.preventDefault();
-      if (state.step !== 3 || state.sent) return;
-      state.tried[3] = true;
+    function submit() {
+      if (state.sent) return;
       submitError.innerHTML = '';
-      if (!validateStep(3)) { focusFirstError(steps[3]); return; }
-      if ($('#mc-website').value) { goMerci(); return; }
+      if ($('#mf-website').value) { goMerci(); return; }
       state.sent = true;
       setSending(true);
       var payload = buildPayload();
@@ -931,7 +783,7 @@ var LEAD_CONFIG = {
         .then(function (res) { return res.json().then(function (data) { return { ok: res.ok, data: data }; }); })
         .then(function (r) {
           clearTimeout(t);
-          if (!r.ok || !r.data || !r.data.success) throw new Error((r.data && r.data.message) || 'Réponse inattendue');
+          if (!r.ok || !r.data || !r.data.success) throw new Error('Réponse inattendue');
           MC.session.remove(LEAD_CONFIG.sessionKey);
           MC.session.set('mc_prenom', payload['Prénom']);
           MC.track('lead_generated', { form_location: location.pathname, value: 1, currency: 'EUR' });
@@ -945,50 +797,83 @@ var LEAD_CONFIG = {
             '<p>L\'envoi n\'a pas abouti. Vérifiez votre connexion puis réessayez. Si cela continue, écrivez-nous à <a href="mailto:contact@moveocompare.fr">contact@moveocompare.fr</a>.</p></div>';
           submitBtn.focus();
         });
-    });
-
-    /* ── Démarrage ─────────────────────────────────────────────────────── */
-    var ds = mount.dataset;
-    var restored = restore();
-    if (!restored && ds.departLabel) {
-      ac.dep.set({
-        label: ds.departLabel, city: ds.departLabel, cp: '',
-        lat: ds.departLat ? parseFloat(ds.departLat) : null,
-        lon: ds.departLon ? parseFloat(ds.departLon) : null, prefilled: true
-      });
-      onPlacesChange();
     }
-    if (!restored) showStep(0, { silent: true });
 
-    document.addEventListener('mc:focus-form', function () {
-      setTimeout(function () {
-        var t;
-        if (state.step === 0) t = (state.dep.label && !$('#mc-arr').value) ? $('#mc-arr') : $('#mc-dep');
-        else t = steps[state.step <= 1 ? 1 : state.step].querySelector('input:not([type="hidden"]), select');
-        if (t) t.focus({ preventScroll: true });
-      }, reduce ? 0 : 400);
-    });
+    /* Sauvegarde en session */
+    var saveTimer = null;
+    function save() {
+      if (state.sent || state.restoring) return;
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(function () {
+        MC.session.set(LEAD_CONFIG.sessionKey, JSON.stringify({
+          dep: state.dep, arr: state.arr, date: state.date, flex: state.flex, type: state.type, etage: state.etage,
+          ascenseur: state.ascenseur, quantite: state.quantite, volumeManuel: state.volumeManuel, services: state.services,
+          prenom: state.prenom, tel: state.tel, email: state.email, screen: state.screen
+        }));
+      }, 150);
+    }
+    function restore() {
+      var raw = MC.session.get(LEAD_CONFIG.sessionKey);
+      if (!raw) return false;
+      var d;
+      try { d = JSON.parse(raw); } catch (e) { return false; }
+      if (!d || !d.dep || !(d.dep.label && d.arr && d.arr.label)) return false;
+      state.restoring = true;
+      ['dep', 'arr', 'date', 'flex', 'type', 'etage', 'ascenseur', 'quantite', 'prenom', 'tel', 'email'].forEach(function (k) { if (d[k] != null) state[k] = d[k]; });
+      state.services = d.services || [];
+      state.volumeManuel = typeof d.volumeManuel === 'number' ? d.volumeManuel : null;
+      writeForm();
+      var s = Math.max(0, Math.min(d.screen || 0, SCREENS.length - 1));
+      // On ne reprend jamais au-delà d'une réponse manquante
+      for (var i = 0; i < s; i++) if (!skip(SCREENS[i]) && !screenValidQuietly(SCREENS[i])) { s = i; break; }
+      state.screen = s;
+      state.sameTrip = true;
+      state.restoring = false;
+      return true;
+    }
 
-    window.MC_FORM = {
-      state: state,
-      /* Préremplit le trajet (et éventuellement le logement), puis ouvre l'étape 1 */
-      prefill: function (o) {
-        if (o.dep) ac.dep.set(o.dep);
-        if (o.arr) ac.arr.set(o.arr);
-        if (o.type) { setRadio('type', o.type); syncLogement(); }
-        onPlacesChange();
-        showStep(1, { silent: true });
-        scrollToForm(true);
-        setTimeout(function () { $('#mc-date').focus({ preventScroll: true }); }, reduce ? 0 : 500);
-      }
-    };
-    // Informe la carte si des adresses sont déjà connues (ville préremplie, session restaurée)
-    setTimeout(function () { document.dispatchEvent(new CustomEvent('mc:places', { detail: { dep: state.dep, arr: state.arr, km: km() } })); }, 0);
-  }
+    return { open: open, close: close, restore: restore, writeForm: writeForm, save: save, setRadio: setRadio, isOpen: function () { return isOpen; } };
+  })();
 
   /* ── Montage ─────────────────────────────────────────────────────────── */
-  var mounts = Array.prototype.slice.call(document.querySelectorAll('[data-lead-form]'));
-  var main = mounts.filter(function (m) { return m.getAttribute('data-lead-form') !== 'relais'; })[0];
-  if (main) createMain(main);
-  mounts.forEach(function (m) { if (m.getAttribute('data-lead-form') === 'relais') createRelay(m); });
+  Array.prototype.slice.call(document.querySelectorAll('[data-lead-form]')).forEach(function (m, i) { quicks.push(createQuick(m, i)); });
+
+  if (flow.restore()) {
+    quicks.forEach(function (q) {
+      q.dep.set(state.dep); q.arr.set(state.arr);
+      var l = q.form.querySelector('[data-quick-label]');
+      if (l && state.screen > 0) l.textContent = 'Reprendre ma demande';
+    });
+    if (state.screen > 0) document.dispatchEvent(new CustomEvent('mc:form-started'));
+  } else {
+    var pre = quicks.filter(function (q) { return q.prefilledDep; })[0];
+    if (pre) state.dep = pre.dep.get();
+  }
+
+  // Lien « Mon estimation » : reprend le parcours s'il est commencé, sinon place le curseur
+  document.addEventListener('mc:focus-form', function () {
+    setTimeout(function () {
+      var q = quicks[0];
+      if (!q) return;
+      if (state.dep.label && state.arr.label && state.screen > 0) { flow.open(state.screen); return; }
+      var t = (q.dep.input.value && !q.arr.input.value) ? q.arr.input : q.dep.input;
+      t.focus({ preventScroll: true });
+    }, reduce ? 0 : 450);
+  });
+
+  window.MC_FORM = {
+    state: state,
+    open: function (at) { flow.open(at); },
+    close: function () { flow.close(); },
+    isOpen: function () { return flow.isOpen(); },
+    /* Préremplit le trajet (et éventuellement le logement), puis ouvre le parcours */
+    prefill: function (o) {
+      if (o.dep) state.dep = o.dep;
+      if (o.arr) state.arr = o.arr;
+      if (o.type) state.type = o.type;
+      quicks.forEach(function (q) { q.dep.set(state.dep); q.arr.set(state.arr); });
+      flow.writeForm();
+      flow.open(0);
+    }
+  };
 })();

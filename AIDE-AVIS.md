@@ -1,6 +1,6 @@
 # Avis clients : comment les collecter et les afficher
 
-Le site n'affiche que de vrais avis. La section « Avis » et les étoiles dans Google (données structurées `Review` et `AggregateRating`) apparaissent automatiquement dès que le fichier `data/avis.json` contient **au moins 3 avis complets**. En dessous de 3, rien ne s'affiche.
+Le site n'affiche que de vrais avis. La section « Avis » et les étoiles dans Google (données structurées `Review` et `AggregateRating`) apparaissent automatiquement dès que le fichier `data/avis.json` contient **au moins 3 avis complets**. La note moyenne s'affiche alors aussi dans la bande de confiance, sous le haut de page. En dessous de 3, rien ne s'affiche.
 
 ## 1. Collecter de vrais avis
 
@@ -59,4 +59,4 @@ Vérifiez que le fichier est valide (par exemple sur https://jsonlint.com) avant
 
 - `data/stats.json` : vos chiffres réels (demandes transmises, partenaires…). Un chiffre vide est masqué ; le bandeau n'apparaît qu'à partir de 2 chiffres remplis. N'y mettez que des chiffres que vous pouvez justifier.
 - `data/partenaires.json` : logos du bandeau « Nos déménageurs partenaires ». Passez `afficher` à `false` pour retirer un logo. N'affichez un logo qu'avec l'accord écrit de la société.
-- `data/entreprise.json` : raison sociale, SIRET, adresse et médiateur (affichés en pied de page sur tout le site), ainsi que le bloc « Qui est derrière Moveocompare » (photo, prénom, ville, trois phrases).
+- `data/entreprise.json` : raison sociale, SIRET, adresse et médiateur (affichés en pied de page sur tout le site), ainsi que le bloc « Qui est derrière » de l'accueil (photo portrait 4:5, prénom, ville, trois phrases). Tant que le prénom et une phrase manquent, l'accueil affiche un texte de repli neutre avec le numéro de téléphone.
