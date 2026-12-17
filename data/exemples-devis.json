@@ -1,0 +1,57 @@
+{
+  "_aide": "Exemples de devis de la section « Votre déménagement ressemble à… ». Les prix ne sont jamais écrits ici : ils sont calculés par le moteur d'estimation (js/tarifs.js), comme dans le formulaire. « position » place le prix de chaque formule dans la fourchette du moteur (0 = bas de la fourchette, 1 = haut). Tant que « illustratif » vaut true, l'étiquette « Exemple illustratif : noms et prix fictifs » est affichée. Quand vous aurez de vrais devis anonymisés, passez « illustratif » à false et remplacez les noms des déménageurs. Les 8 noms ci-dessous sont inventés : aucune entreprise de déménagement connue ne les porte (vérifié en décembre 2026).",
+  "illustratif": true,
+  "etiquette": "Exemple illustratif : noms et prix fictifs, calculés avec notre moteur d'estimation.",
+  "demenageurs": ["Orvalis Déménagement", "Quaicourt Déménagements", "Navelle Transport", "Aubriel Déménagements", "Tramontis", "Malle & Cie", "Les Porteurs du Lundi", "Ferrand & Lys"],
+  "formules": [
+    {
+      "id": "eco", "nom": "Économique", "position": 0.06,
+      "services": { "Chargement, transport, déchargement": true, "Protection des meubles": true, "Démontage et remontage": false, "Emballage de vos cartons": false, "Cartons fournis": false },
+      "assurance": "Garantie de base", "delai": "Sous 48 h"
+    },
+    {
+      "id": "standard", "nom": "Standard", "position": 0.5, "meilleur": true,
+      "services": { "Chargement, transport, déchargement": true, "Protection des meubles": true, "Démontage et remontage": true, "Emballage de vos cartons": false, "Cartons fournis": true },
+      "assurance": "Valeur déclarée jusqu'à 20 000 €", "delai": "Sous 24 h"
+    },
+    {
+      "id": "cle", "nom": "Clé en main", "position": 0.94,
+      "services": { "Chargement, transport, déchargement": true, "Protection des meubles": true, "Démontage et remontage": true, "Emballage de vos cartons": true, "Cartons fournis": true },
+      "assurance": "Valeur déclarée jusqu'à 40 000 €", "delai": "Sous 24 h"
+    }
+  ],
+  "lieux": {
+    "Paris": [48.8566, 2.3522, "75001"], "Paris 18e": [48.8925, 2.3444, "75018"], "Paris 14e": [48.8331, 2.3264, "75014"],
+    "Lyon": [45.764, 4.8357, "69001"], "Lyon 3e": [45.7597, 4.849, "69003"], "Lyon 9e": [45.774, 4.806, "69009"],
+    "Marseille": [43.2965, 5.3698, "13001"], "Bordeaux": [44.8378, -0.5792, "33000"], "Bordeaux Chartrons": [44.855, -0.57, "33300"], "Bordeaux Caudéran": [44.85, -0.615, "33200"],
+    "Toulouse": [43.6047, 1.4442, "31000"], "Toulouse Capitole": [43.6045, 1.444, "31000"], "Toulouse Rangueil": [43.573, 1.46, "31400"],
+    "Nice": [43.7102, 7.262, "06000"], "Nantes": [47.2184, -1.5536, "44000"], "Lille": [50.6292, 3.0573, "59000"],
+    "Rennes": [48.1173, -1.6778, "35000"], "Strasbourg": [48.5734, 7.7521, "67000"], "Montpellier": [43.6108, 3.8767, "34000"]
+  },
+  "logements": [
+    { "type": "studio", "label": "Studio", "trajets": [
+      { "dep": "Paris 18e", "arr": "Paris 14e", "distance": "Dans la même ville" },
+      { "dep": "Nantes", "arr": "Rennes", "distance": "Courte distance" },
+      { "dep": "Bordeaux", "arr": "Toulouse", "distance": "Moyenne distance" },
+      { "dep": "Lille", "arr": "Marseille", "distance": "Longue distance" }
+    ] },
+    { "type": "t2", "label": "T2", "trajets": [
+      { "dep": "Lyon 3e", "arr": "Lyon 9e", "distance": "Dans la même ville" },
+      { "dep": "Marseille", "arr": "Montpellier", "distance": "Courte distance" },
+      { "dep": "Paris", "arr": "Nantes", "distance": "Moyenne distance" },
+      { "dep": "Strasbourg", "arr": "Bordeaux", "distance": "Longue distance" }
+    ] },
+    { "type": "t3", "label": "T3", "trajets": [
+      { "dep": "Toulouse Capitole", "arr": "Toulouse Rangueil", "distance": "Dans la même ville" },
+      { "dep": "Rennes", "arr": "Nantes", "distance": "Courte distance" },
+      { "dep": "Lyon", "arr": "Strasbourg", "distance": "Moyenne distance" },
+      { "dep": "Paris", "arr": "Nice", "distance": "Longue distance" }
+    ] },
+    { "type": "maison", "label": "Maison", "trajets": [
+      { "dep": "Bordeaux Chartrons", "arr": "Bordeaux Caudéran", "distance": "Dans la même ville" },
+      { "dep": "Nice", "arr": "Marseille", "distance": "Courte distance" },
+      { "dep": "Toulouse", "arr": "Bordeaux", "distance": "Moyenne distance" },
+      { "dep": "Lille", "arr": "Montpellier", "distance": "Longue distance" }
+    ] }
+  ]
+}

@@ -538,7 +538,7 @@ var LEAD_CONFIG = {
       var el = root.querySelector('[data-screen="' + key + '"]');
       if (!reduce && dir) { void el.offsetWidth; el.classList.add(dir > 0 ? 'is-in' : 'is-back'); }
       var n = visibleIndex(i), t = total();
-      $('[data-flow-count]').textContent = 'Étape ' + n + ' sur ' + t;
+      $('[data-flow-count]').textContent = 'Étape ' + n + ' sur ' + t + (n === t - 1 ? ' · Encore 1 minute' : '');
       var bar = $('.flow__progress');
       bar.setAttribute('aria-valuenow', String(n)); bar.setAttribute('aria-valuemax', String(t));
       bar.querySelector('span').style.width = (n / t * 100) + '%';

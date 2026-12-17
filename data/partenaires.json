@@ -1,11 +1,11 @@
 {
   "_aide": "Logos du bandeau « Nos déménageurs partenaires ». Un logo n'apparaît que si \"afficher\" vaut true. N'affichez le logo d'une société qu'avec son accord écrit. Chemin du logo : relatif à la racine du site. Si aucun logo n'est affiché, le bandeau disparaît.",
   "partenaires": [
-    { "nom": "AnyVan", "logo": "assets/partenaires/anyvan.png", "afficher": true },
-    { "nom": "Brevière", "logo": "assets/partenaires/breviere.png", "afficher": true },
-    { "nom": "WeMove", "logo": "assets/partenaires/wemove.png", "afficher": true },
-    { "nom": "Parker", "logo": "assets/partenaires/parker.png", "afficher": true },
-    { "nom": "Les Gentlemen du Déménagement", "logo": "assets/partenaires/gentlemen.png", "afficher": true },
-    { "nom": "Demeco", "logo": "assets/partenaires/demeco.jpeg", "afficher": true }
+    { "nom": "AnyVan", "logo": "assets/partenaires/bandeau/anyvan.png", "afficher": true },
+    { "nom": "Brevière", "logo": "assets/partenaires/bandeau/breviere.png", "afficher": true },
+    { "nom": "WeMove", "logo": "assets/partenaires/bandeau/wemove.png", "afficher": true },
+    { "nom": "Parker", "logo": "assets/partenaires/bandeau/parker.png", "afficher": true },
+    { "nom": "Les Gentlemen du Déménagement", "logo": "assets/partenaires/bandeau/gentlemen.png", "afficher": true },
+    { "nom": "Demeco", "logo": "assets/partenaires/bandeau/demeco.png", "afficher": true }
   ]
 }
