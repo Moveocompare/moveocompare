@@ -55,7 +55,7 @@ await shot('assets/logo/og-image.png', 1200, 630, `<div style="box-sizing:border
 // Logo pour les e-mails (fond blanc, 2×)
 await shot('assets/logo/logo-email.png', 560, 96, `<div style="width:560px;height:96px;display:flex;align-items:center;padding-left:8px;background:#fff">${wordHtml(64, false)}</div>`);
 
-/* Logos partenaires : marges blanches rognées pour un affichage homogène */
+/* Logos partenaires : marges blanches rognées, puis réduits, pour un affichage homogène */
 const partners = JSON.parse(fs.readFileSync(out('data/partenaires.json'), 'utf8'));
 fs.mkdirSync(out('assets/partenaires/bandeau'), { recursive: true });
 for (const pt of partners.partenaires) {
@@ -75,8 +75,11 @@ for (const pt of partners.partenaires) {
     }
     if (r <= l || bo <= t) return null;
     const m = 2, w = r - l + 1 + m * 2, h = bo - t + 1 + m * 2;
-    const o = document.createElement('canvas'); o.width = w; o.height = h;
-    o.getContext('2d').drawImage(c, l - m, t - m, w, h, 0, 0, w, h);
+    // Réduit à 2× la taille affichée (56 px de haut, 150 px de large au plus) : léger et net
+    const k = Math.min(1, 112 / h, 300 / w);
+    const o = document.createElement('canvas'); o.width = Math.round(w * k); o.height = Math.round(h * k);
+    const g = o.getContext('2d'); g.imageSmoothingQuality = 'high';
+    g.drawImage(c, l - m, t - m, w, h, 0, 0, o.width, o.height);
     return o.toDataURL('image/png');
   }, data);
   if (!url) continue;

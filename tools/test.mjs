@@ -66,13 +66,14 @@ console.log('\nAccueil');
     const ld = [...document.querySelectorAll('script[type="application/ld+json"]')].map((s) => JSON.parse(s.textContent));
     const flat = JSON.stringify(ld);
     const faq = ld.flatMap((x) => x['@graph'] || [x]).find((x) => x['@type'] === 'FAQPage');
-    const acc = [...document.querySelectorAll('.faq2 details')];
+    const acc = [...document.querySelectorAll('.faqx details')];
     const logos = [...document.querySelectorAll('.logos img, [data-partners] img')];
     return {
       sectionIds: [...document.querySelectorAll('main section[id]')].map((s) => s.id),
       faqCount: acc.length, faqOpen: acc.filter((d) => d.open).length, firstOpen: acc[0] && acc[0].open,
       faqNames: new Set(acc.map((d) => d.getAttribute('name'))).size,
-      themes: [...document.querySelectorAll('.faq2__theme')].map((t) => t.textContent.trim()),
+      panels: [...document.querySelectorAll('.faqx__panel')].map((pn) => ({ vis: !!pn.offsetParent, n: pn.querySelectorAll('details').length, first: pn.querySelector('details').open })),
+      themes: [...document.querySelectorAll('.faqx__tab')].map((t) => t.textContent.trim()),
       schemaQ: faq ? faq.mainEntity.length : 0,
       schemaMatches: faq ? faq.mainEntity.every((q) => acc.some((d) => d.querySelector('summary').textContent.replace(/\s+/g, ' ').includes(q.name.replace(/\s+/g, ' ').slice(0, 12)))) : false,
       exampleInSchema: /Orvalis|Quaicourt|Navelle|Aubriel|Tramontis|Malle|Porteurs|Ferrand/.test(flat),
@@ -83,12 +84,23 @@ console.log('\nAccueil');
       logos: logos.map((i) => ({ f: getComputedStyle(i).filter, h: Math.round(i.getBoundingClientRect().height), ok: i.complete && i.naturalWidth > 0 })),
       story: document.querySelectorAll('[data-ps]').length,
       btnHeights: [...document.querySelectorAll('.btn--lg')].filter((b) => b.offsetParent).map((b) => Math.round(b.getBoundingClientRect().height)),
-      summaryH: acc.map((d) => Math.round(d.querySelector('summary').getBoundingClientRect().height)),
+      summaryH: acc.filter((d) => d.offsetParent).map((d) => Math.round(d.querySelector('summary').getBoundingClientRect().height)),
+      titleSize: parseFloat(getComputedStyle(document.querySelector('.faqx__title')).fontSize),
+      faqWidth: Math.round(document.querySelector('.faqx').getBoundingClientRect().width),
+      darkCard: !!document.querySelector('.helpcard'),
+      band: (() => { const b = document.querySelector('.faqx .helpband'); return b ? { txt: b.textContent.replace(/\s+/g, ' ').trim(), tel: b.querySelector('a.btn').getAttribute('href') } : null; })(),
+      deck: (() => { const d = document.querySelector('[data-deck]'); return { cards: d.querySelectorAll('.dcard').length, best: d.querySelectorAll('.dcard--best .dcard__badge').length, tag: d.querySelector('.deck__tag').textContent, dots: d.querySelectorAll('[data-deck-dot]').length, text: d.textContent }; })(),
     };
   });
   const dup = r.sectionIds.filter((x, i) => r.sectionIds.indexOf(x) !== i);
   ok(dup.length === 0, 'aucune section en double', dup.join(','));
-  ok(r.faqCount === 9 && r.faqNames === 1 && r.faqOpen === 1 && r.firstOpen, 'FAQ : 9 questions, exclusives, la 1re ouverte', JSON.stringify(r));
+  ok(r.faqCount === 9 && r.panels.length === 3 && r.panels.every((x) => x.n === 3 && x.first) && r.panels.filter((x) => x.vis).length === 1 && r.panels[0].vis && r.faqNames === 3,
+    'FAQ : 9 questions, 3 par thème, un seul thème affiché, 1re question ouverte', JSON.stringify(r.panels));
+  ok(Math.round(r.titleSize) === 40 && r.faqWidth <= 760 && !r.darkCard, 'FAQ : titre 40 px, colonne ≤ 760 px, plus de carte sombre', `${r.titleSize} ${r.faqWidth}`);
+  ok(r.band && r.band.txt.includes('Pas trouvé votre réponse ? Appelez-nous au 01 89 62 92 42') && r.band.tel === 'tel:+33189629242', 'FAQ : bande d\'appel avec bouton tel:', JSON.stringify(r.band));
+  ok(r.deck.cards === 5 && r.deck.best === 1 && r.deck.dots === 5 && r.deck.tag.trim() === 'Exemples illustratifs', 'hero : 5 offres, 1 mise en avant, 5 points, étiquette', JSON.stringify({ ...r.deck, text: '' }));
+  ok(!/il y a|reçu|minutes? ago|en ce moment|personnes/i.test(r.deck.text), 'hero : aucune fausse activité (horodatage, « reçu », compteur)');
+  ok(['Paris → Lyon', 'Lille → Nantes', 'Marseille → Bordeaux', 'Toulouse → Montpellier', 'Rennes → Paris'].every((t) => r.deck.text.includes(t)), 'hero : les 5 trajets demandés');
   ok(r.themes.join('|') === 'Le prix|Vos données|Après la demande', 'FAQ : 3 thèmes', r.themes.join('|'));
   ok(Math.min(...r.summaryH) >= 64, 'FAQ : cibles ≥ 64 px', r.summaryH.join(','));
   ok(r.schemaQ === 9 && r.schemaMatches, 'schéma FAQPage : 9 questions, identiques à la page');
@@ -114,6 +126,28 @@ console.log('\nAccueil');
         `prix ${v.type} trajet ${i + 1} dans la fourchette ${v.lo}–${v.hi}`, v.prices.join(','));
     }
   }
+
+  // Pile du hero : défile toutes les 3 s, s'arrête au survol
+  const front = () => p.evaluate(() => document.querySelector('.dcard[data-pos="0"]').getAttribute('data-deck-card'));
+  await p.evaluate(() => window.scrollTo(0, 0));
+  const f0 = await front(); await wait(3400); const f1 = await front();
+  ok(f0 === '0' && f1 === '1', 'hero : la carte du dessus change après 3 s', `${f0} → ${f1}`);
+  await p.hover('.deck__cards'); const h0 = await front(); await wait(3500); const h1 = await front();
+  ok(h0 === h1, 'hero : pause au survol', `${h0} → ${h1}`);
+  await p.mouse.move(5, 5);
+  const ov = await p.evaluate(() => { const a = document.querySelector('.deck').getBoundingClientRect(), b = document.querySelector('.hero__main').getBoundingClientRect(); return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; });
+  ok(!ov, 'hero : la pile ne chevauche pas le formulaire');
+  // Avant / après : chaque ligne face à son équivalent
+  const al = await p.evaluate(() => { const L = [...document.querySelectorAll('.vs__card--alone li')], R = [...document.querySelectorAll('.vs__card--with li')]; return L.map((l, i) => Math.abs(l.getBoundingClientRect().top - R[i].getBoundingClientRect().top)); });
+  ok(al.length === 3 && Math.max(...al) <= 1, 'avant/après : lignes alignées', al.join(','));
+  const vsBtn = await p.evaluate(() => { const b = document.querySelector('.vs__cta .btn'); return b && b.classList.contains('btn--primary') && b.textContent.trim().startsWith('Estimer mon déménagement'); });
+  ok(vsBtn, 'avant/après : bouton orange « Estimer mon déménagement »');
+  // FAQ au clavier : flèches, Fin, Début
+  await p.focus('#faq-tab-1'); await p.keyboard.press('ArrowRight');
+  const k1 = await p.evaluate(() => [document.activeElement.id, document.querySelector('#faq-panel-2').offsetParent !== null, document.querySelector('#faq-panel-1').offsetParent === null]);
+  await p.keyboard.press('End'); const k2 = await p.evaluate(() => document.activeElement.id);
+  await p.keyboard.press('ArrowRight'); const k3 = await p.evaluate(() => document.activeElement.id);
+  ok(k1.join() === 'faq-tab-2,true,true' && k2 === 'faq-tab-3' && k3 === 'faq-tab-1', 'FAQ : onglets au clavier', `${k1} ${k2} ${k3}`);
 
   // Scrollytelling ordinateur : l'écran du téléphone suit l'étape au centre
   const seen = [];
@@ -144,9 +178,49 @@ console.log('\nMobile');
   ok(gap < 400, 'mobile : pas de grand vide dans les étapes', String(gap));
   await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await wait(400);
   ok(!(await vis()), 'barre fixe cachée au-dessus du pied de page');
-  const order = await p.evaluate(() => { const l = document.querySelector('.faq2__list').getBoundingClientRect().top, c = document.querySelector('.helpcard').getBoundingClientRect().top; return c > l; });
-  ok(order, 'mobile : carte d\'appel sous les questions');
+  await p.evaluate(() => document.querySelector('#faq').scrollIntoView());
+  await p.tap('#faq-tab-3'); await wait(150);
+  const tp = await p.evaluate(() => [document.querySelector('#faq-tab-3').getAttribute('aria-selected'), !!document.querySelector('#faq-panel-3').offsetParent, getComputedStyle(document.querySelector('.faqx__tabs')).overflowX]);
+  ok(tp.join() === 'true,true,auto', 'mobile : onglets FAQ au toucher, défilants', tp.join());
+  const mo = await p.evaluate(() => { const a = document.querySelector('.vs__card--alone').getBoundingClientRect().top, w = document.querySelector('.vs__card--with').getBoundingClientRect().top; const d = document.querySelector('.deck').getBoundingClientRect(), f = document.querySelector('[data-lead-form]').getBoundingClientRect(); return [w > a, d.top >= f.bottom]; });
+  ok(mo[0], 'mobile : « Avec Moveocompare » en second');
+  ok(mo[1], 'mobile : pile sous le formulaire');
   await p.close();
+}
+
+/* 3 bis. Sans JavaScript, mouvement réduit, FAQ des villes */
+console.log('\nSans JavaScript · mouvement réduit · villes');
+{
+  const p = await page(390, true);
+  await p.setJavaScriptEnabled(false);
+  await p.goto(BASE, { waitUntil: 'networkidle0' });
+  const r = await p.evaluate(() => ({
+    empty: [...document.querySelectorAll('main > section:not([hidden])')].filter((s) => s.offsetParent !== null && s.innerText.trim().length < 40 && !s.querySelector('img')).map((s) => s.id || s.className),
+    faqVisible: [...document.querySelectorAll('.faqx details')].filter((d) => d.offsetParent).length,
+    vsVisible: [...document.querySelectorAll('.vs li')].every((li) => getComputedStyle(li).opacity === '1'),
+    deckFront: (() => { const c = document.querySelector('.dcard'); return getComputedStyle(c).opacity === '1' && getComputedStyle(c.querySelector('.dcard__price')).opacity === '1'; })(),
+    offers: document.querySelectorAll('.offer').length,
+  }));
+  ok(r.empty.length === 0, 'sans JS : aucune section vide', r.empty.join(','));
+  ok(r.faqVisible === 9 && r.vsVisible && r.deckFront && r.offers === 3, 'sans JS : FAQ complète, avant/après, pile et exemples visibles', JSON.stringify(r));
+  await p.close();
+  const q = await page(390, true);
+  await q.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+  await q.goto(BASE, { waitUntil: 'networkidle0' });
+  const vis = () => q.evaluate(() => [...document.querySelectorAll('.dcard')].filter((c) => getComputedStyle(c).display !== 'none').length);
+  const v0 = await vis(); const t0 = await q.evaluate(() => document.querySelector('.dcard').getAttribute('data-pos')); await wait(3400);
+  const t1 = await q.evaluate(() => document.querySelector('.dcard').getAttribute('data-pos'));
+  ok(v0 === 1 && t0 === t1, 'mouvement réduit : une seule carte fixe', `${v0} ${t0} ${t1}`);
+  for (const c of ['paris', 'lyon', 'marseille', 'bordeaux', 'toulouse', 'nice']) {
+    await q.goto(`${BASE}villes/demenagement-${c}.html`, { waitUntil: 'networkidle0' });
+    const f = await q.evaluate(() => {
+      const ld = [...document.querySelectorAll('script[type="application/ld+json"]')].map((s) => JSON.parse(s.textContent)).flatMap((x) => x['@graph'] || [x]).find((x) => x['@type'] === 'FAQPage');
+      const d = [...document.querySelectorAll('.faqx--plain details')];
+      return { n: d.length, open: d.filter((x) => x.open).length, first: d[0] && d[0].open, tabs: document.querySelectorAll('.faqx--plain [role=tab]').length, band: !!document.querySelector('.faqx--plain .helpband'), schema: ld ? ld.mainEntity.length : 0, old: document.querySelectorAll('.faq-col').length };
+    });
+    ok(f.n >= 3 && f.n < 5 && f.open === 1 && f.first && f.tabs === 0 && f.band && f.schema === f.n && f.old === 0, `ville ${c} : FAQ en cartes, sans onglets, bande d'appel`, JSON.stringify(f));
+  }
+  await q.close();
 }
 
 /* 4. Parcours complet : exemple → formulaire prérempli → envoi → merci */

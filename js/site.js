@@ -288,6 +288,78 @@
     if (wide.addEventListener) wide.addEventListener('change', play);
   }
 
+  /* Hero : pile d'offres illustratives. Une carte toutes les 3 s, pause au survol,
+     au toucher, hors écran et onglet caché. Mouvement réduit : une seule carte, fixe. */
+  var deck = document.querySelector('[data-deck]');
+  if (deck && !reduceMotion) {
+    var dCards = Array.prototype.slice.call(deck.querySelectorAll('[data-deck-card]'));
+    var dDots = deck.querySelectorAll('[data-deck-dot]');
+    var dN = dCards.length, dFront = 0, dTimer = null, dHover = false, dHeld = null, dSeen = true;
+    var dPlace = function (leaving) {
+      dCards.forEach(function (c, i) {
+        var rel = (i - dFront + dN) % dN;
+        c.setAttribute('data-pos', i === leaving ? 'out' : rel < 3 ? String(rel) : 'hidden');
+        c.setAttribute('aria-hidden', rel === 0 ? 'false' : 'true');
+      });
+      dDots.forEach(function (d, i) { if (i === dFront) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current'); });
+      if (leaving != null) setTimeout(function () { if ((leaving - dFront + dN) % dN !== 0) dCards[leaving].setAttribute('data-pos', 'hidden'); }, 600);
+    };
+    var dGo = function (i) { var was = dFront; dFront = (i + dN) % dN; dPlace(was === dFront ? null : was); };
+    var dStop = function () { clearInterval(dTimer); dTimer = null; };
+    var dPlay = function () {
+      dStop();
+      if (dHover || dHeld || !dSeen || document.hidden) return;
+      dTimer = setInterval(function () { dGo(dFront + 1); }, 3000);
+    };
+    var dHold = function () { clearTimeout(dHeld); dHeld = setTimeout(function () { dHeld = null; dPlay(); }, 6000); dStop(); };
+    dPlace(null);
+    deck.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') { dHover = true; dStop(); } });
+    deck.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') { dHover = false; dPlay(); } });
+    deck.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'mouse') dHold(); });
+    deck.addEventListener('focusin', function () { dHover = true; dStop(); });
+    deck.addEventListener('focusout', function () { dHover = false; dPlay(); });
+    dDots.forEach(function (d, i) { d.addEventListener('click', function () { dGo(i); }); });
+    document.addEventListener('visibilitychange', dPlay);
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (en) { dSeen = en[0].isIntersecting; dPlay(); }).observe(deck);
+    else dPlay();
+  }
+
+  /* Seul / Avec Moveocompare : apparition unique, les croix puis les coches.
+     Les lignes ne sont masquées que si le bloc est encore sous la ligne de flottaison. */
+  var vs = document.querySelector('[data-vs]');
+  if (vs && !reduceMotion && 'IntersectionObserver' in window && vs.getBoundingClientRect().top > window.innerHeight) {
+    vs.classList.add('is-armed');
+    var vsIO = new IntersectionObserver(function (en) {
+      if (!en[0].isIntersecting) return;
+      vs.classList.add('is-play'); vs.classList.remove('is-armed'); vsIO.disconnect();
+    }, { threshold: .3 });
+    vsIO.observe(vs);
+  }
+
+  /* FAQ : un thème à la fois (onglets au clavier : flèches, Début, Fin) */
+  document.querySelectorAll('[data-faq-tabs]').forEach(function (box) {
+    var tabs = Array.prototype.slice.call(box.querySelectorAll('[role="tab"]'));
+    var select = function (t, focus) {
+      tabs.forEach(function (x) {
+        var on = x === t;
+        x.setAttribute('aria-selected', String(on));
+        x.tabIndex = on ? 0 : -1;
+        document.getElementById(x.getAttribute('aria-controls')).classList.toggle('is-active', on);
+      });
+      if (focus) t.focus();
+      t.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+    };
+    tabs.forEach(function (t, i) {
+      t.addEventListener('click', function () { select(t); });
+      t.addEventListener('keydown', function (e) {
+        var j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+        if (j == null) return;
+        e.preventDefault();
+        select(tabs[(j + tabs.length) % tabs.length], true);
+      });
+    });
+  });
+
   /* Année du pied de page */
   document.querySelectorAll('[data-year]').forEach(function (el) { el.textContent = String(new Date().getFullYear()); });
 

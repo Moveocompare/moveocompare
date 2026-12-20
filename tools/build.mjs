@@ -145,6 +145,21 @@ const P = ctx.window.MC_PRICING;
 const EX = ctx.window.MC_EXAMPLES;
 const EXDATA = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/exemples-devis.json'), 'utf8'));
 
+/* Logos partenaires écrits dans la page (visibles sans JavaScript) ; site.js les
+   remplace ensuite par le bandeau défilant. Même règle de taille : surface égale. */
+function partnersHTML() {
+  const data = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/partenaires.json'), 'utf8'));
+  const list = (data.partenaires || []).filter((x) => x && x.afficher === true && x.logo && x.nom);
+  if (!list.length) return '<div class="logos" data-partners hidden><ul class="logos__track"></ul></div>';
+  const items = list.map((x) => {
+    const b = fs.readFileSync(path.join(ROOT, x.logo));
+    const w = b.readUInt32BE(16), h = b.readUInt32BE(20); // en-tête PNG
+    const hh = Math.round(Math.max(28, Math.min(56, Math.sqrt(5200 / (w / h)))));
+    return `<li class="logos__item"><img src="${escAttr(x.logo)}" alt="${escAttr(x.nom)}" width="${Math.round(hh * w / h)}" height="${hh}" style="height:${hh}px" loading="lazy" decoding="async"></li>`;
+  }).join('');
+  return `<div class="logos" data-partners><ul class="logos__track">${items}</ul></div>`;
+}
+
 /* ── Accueil ──────────────────────────────────────────────────────────── */
 const FAQ = [
   { theme: 'Le prix', items: [
@@ -164,6 +179,11 @@ const FAQ = [
   ] },
 ];
 const FAQ_ALL = FAQ.flatMap((g) => g.items);
+const VS = [ // « Seul » / « Avec Moveocompare » : chaque ligne face à son équivalent
+  ['Appeler les déménageurs un par un', 'Une seule demande, en 2&nbsp;minutes'],
+  ['Répéter dix fois la même chose', 'Le prix avant votre numéro'],
+  ['Découvrir le prix à la fin', 'Les déménageurs vous rappellent'],
+];
 
 const place = (n) => EX.place(EXDATA, n);
 const DEMO = (() => { // trajet de démonstration du téléphone : Lyon → Bordeaux, T3
@@ -172,12 +192,10 @@ const DEMO = (() => { // trajet de démonstration du téléphone : Lyon → Bord
   const vol = P.autoVolume('t3', 'normal');
   return { est: P.estimate({ dep, arr, type: 't3', volume: vol, etage: 0, mois: 3, services: [] }), vol };
 })();
-const SAMPLE = (() => { // carte « Exemple » du hero : Paris → Lyon, T2
-  const dep = place('Paris'), arr = place('Lyon');
-  const vol = P.autoVolume('t2', 'normal');
-  return { est: P.estimate({ dep, arr, type: 't2', volume: vol, etage: 0, mois: 3, services: [] }), vol };
-})();
-const range = (e) => `${P.euros(e.bas)} – ${P.euros(e.haut)}`;
+const HELPBAND = `<div class="helpband">
+        <p>Pas trouvé votre réponse ? Appelez-nous au <a href="tel:${PHONE_INTL}">${PHONE_DISPLAY}</a></p>
+        <a class="btn btn--ghost" href="tel:${PHONE_INTL}">${icon('phone')}Appeler</a>
+      </div>`;
 
 const phoneTop = (n) => `<div class="ps__top"><span class="ps__back">${icon('back', 'icon--sm')}Retour</span><span>Étape ${n} sur 7</span>${icon('close', 'icon--sm')}</div>
           <div class="ps__bar"><span style="width:${Math.round(n / 7 * 100)}%"></span></div>
@@ -239,12 +257,7 @@ const homeMain = () => `
       </div>
       <figure class="hero__photo">
         <img src="assets/img/accueil-couple-cartons-960.webp" srcset="assets/img/accueil-couple-cartons-560.webp 560w, assets/img/accueil-couple-cartons-960.webp 960w" sizes="(min-width: 1000px) 40vw, 100vw" width="960" height="1200" alt="Un couple assis parmi les cartons de leur nouveau logement" fetchpriority="high" decoding="async">
-        <div class="sample" aria-label="Exemple d'estimation">
-          <span class="sample__tag">Exemple</span>
-          <p class="sample__trip">Paris → Lyon</p>
-          <p class="sample__meta">T2, environ ${SAMPLE.vol} m³, ${P.num(SAMPLE.est.km)} km</p>
-          <p class="sample__price">${range(SAMPLE.est)}<small>Estimation indicative, avant devis</small></p>
-        </div>
+        ${EX.deck(EXDATA, P)}
       </figure>
     </div>
   </div>
@@ -253,7 +266,7 @@ const homeMain = () => `
 <section class="trust" data-trust aria-label="Déménageurs partenaires">
   <div class="container trust__inner">
     <p class="trust__label">Nos déménageurs partenaires</p>
-    <div class="logos" data-partners hidden><ul class="logos__track"></ul></div>
+    ${partnersHTML()}
     <p class="trust__rating" data-rating hidden></p>
   </div>
 </section>
@@ -285,11 +298,22 @@ const homeMain = () => `
       <span class="kicker">Ce que vous évitez</span>
       <h2 id="eviter-title">Déménager coûte assez cher. Inutile d'y laisser aussi vos soirées.</h2>
     </div>
-    <ul class="avoid">
-      <li><p class="avoid__no">Appeler dix déménageurs, un par un, en répétant la même chose.</p><p class="avoid__yes">Vous décrivez votre déménagement une seule fois.</p></li>
-      <li><p class="avoid__no">Attendre une semaine un devis qui n'arrive jamais.</p><p class="avoid__yes">Les déménageurs disponibles vous recontactent, en général sous 24&nbsp;heures.</p></li>
-      <li><p class="avoid__no">Découvrir le prix à la fin, quand vous avez déjà tout donné.</p><p class="avoid__yes">Vous connaissez l'ordre de grandeur avant de donner votre numéro.</p></li>
-    </ul>
+    <div class="vs" data-vs>
+      <div class="vs__card vs__card--alone">
+        <h3 class="vs__title">Seul</h3>
+        <ul class="vs__list">
+          ${VS.map(([no]) => `<li><span class="vs__mark vs__mark--no">${icon('close', 'icon--sm')}</span><span class="sr-only">Sans nous : </span>${no}</li>`).join('\n          ')}
+        </ul>
+      </div>
+      <span class="vs__arrow" aria-hidden="true">${icon('arrow')}</span>
+      <div class="vs__card vs__card--with">
+        <h3 class="vs__title">Avec Moveocompare</h3>
+        <ul class="vs__list">
+          ${VS.map(([, yes]) => `<li><span class="vs__mark vs__mark--yes">${icon('check', 'icon--sm')}</span>${yes}</li>`).join('\n          ')}
+        </ul>
+      </div>
+    </div>
+    <p class="vs__cta"><a class="btn btn--primary btn--lg" href="#estimation" data-goto-form>Estimer mon déménagement ${icon('arrow')}</a></p>
   </div>
 </section>
 
@@ -351,26 +375,21 @@ const homeMain = () => `
 </section>
 
 <section class="section section--warm" id="faq" aria-labelledby="faq-title">
-  <div class="container faq2">
-    <div class="faq2__aside">
+  <div class="container">
+    <div class="faqx" data-faq-tabs>
       <span class="kicker">Questions fréquentes</span>
-      <h2 id="faq-title">Ce qu'on nous demande avant de se lancer.</h2>
-      <div class="helpcard">
-        <p class="helpcard__title">Pas trouvé votre réponse ?</p>
-        <p class="helpcard__num">${PHONE_DISPLAY}</p>
-        <p class="helpcard__meta">Un humain vous répond. Numéro non surtaxé.</p>
-        <a class="btn btn--dark btn--lg btn--block" href="tel:${PHONE_INTL}">${icon('phone')}Appeler maintenant</a>
+      <h2 id="faq-title" class="faqx__title">Vos questions, nos réponses.</h2>
+      <div class="faqx__tabs" role="tablist" aria-label="Thèmes">
+        ${FAQ.map((g, k) => `<button type="button" role="tab" class="faqx__tab" id="faq-tab-${k + 1}" aria-controls="faq-panel-${k + 1}" aria-selected="${k === 0}"${k ? ' tabindex="-1"' : ''}>${g.theme}</button>`).join('\n        ')}
       </div>
-    </div>
-    <div class="faq2__list">
-      ${FAQ.map((g) => `<div class="faq2__group">
-        <h3 class="faq2__theme">${g.theme}</h3>
-        ${g.items.map((f, i) => `<details class="acc" name="faq"${g === FAQ[0] && i === 0 ? ' open' : ''}>
+      ${FAQ.map((g, k) => `<div class="faqx__panel${k === 0 ? ' is-active' : ''}" id="faq-panel-${k + 1}" role="tabpanel" aria-labelledby="faq-tab-${k + 1}">
+        <h3 class="faqx__theme">${g.theme}</h3>
+        ${g.items.map((f, i) => `<details class="acc" name="faq-${k + 1}"${i === 0 ? ' open' : ''}>
           <summary><span>${f.q}</span><i class="acc__sign" aria-hidden="true"></i></summary>
           <div class="acc__a"><p>${f.a}</p></div>
         </details>`).join('\n        ')}
       </div>`).join('\n      ')}
-      <p class="faq2__cta"><a class="btn btn--dark btn--lg" href="#estimation" data-goto-form>Estimer mon déménagement ${icon('arrow')}</a></p>
+      ${HELPBAND}
     </div>
   </div>
 </section>
@@ -426,6 +445,7 @@ function homeHead() {
 <link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" as="image" href="assets/img/accueil-couple-cartons-960.webp" imagesrcset="assets/img/accueil-couple-cartons-560.webp 560w, assets/img/accueil-couple-cartons-960.webp 960w" imagesizes="(min-width: 1000px) 40vw, 100vw" fetchpriority="high">
 <link rel="stylesheet" href="css/site.css">
+<script>document.documentElement.classList.add('js')</script>
 <!-- Google tag (Google Ads AW-18203640088) : chargé sur toutes les pages.
      Mode consentement : aucun cookie publicitaire avant accord du visiteur. -->
 <script>
@@ -437,6 +457,23 @@ gtag('js',new Date());gtag('config','AW-18203640088');
 <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18203640088"></script>
 <script type="application/ld+json">${JSON.stringify(schema)}</script>
 </head>`;
+}
+
+/* FAQ des pages villes : même composant que l'accueil (cartes, une question ouverte,
+   bande d'appel). Sans onglets : moins de 5 questions. Convertit l'ancien balisage
+   en deux colonnes ; sans effet une fois la page convertie. */
+function cityFaq(main) {
+  const m = main.match(/<div class="container"><div class="faq">[\s\S]*?<\/div><\/div><\/div>/);
+  if (!m) return main;
+  const items = [...m[0].matchAll(/<summary><span>([\s\S]*?)<\/span>[\s\S]*?<\/summary>\s*<div class="faq__a">([\s\S]*?)<\/div>/g)];
+  const html = `<div class="container"><div class="faqx faqx--plain">
+    ${items.map(([, q, a], i) => `<details class="acc" name="faq-ville"${i === 0 ? ' open' : ''}>
+      <summary><span>${q}</span><i class="acc__sign" aria-hidden="true"></i></summary>
+      <div class="acc__a">${a.trim()}</div>
+    </details>`).join('\n    ')}
+    ${HELPBAND}
+  </div></div>`;
+  return main.replace(m[0], html);
 }
 
 /* ── Écriture ─────────────────────────────────────────────────────────── */
@@ -451,7 +488,8 @@ for (const rel of PAGES) {
   const hasForm = isHome || old.includes('js/lead-form.js');
   const sticky = isHome || old.includes('data-sticky-cta');
   const headPart = isHome ? homeHead() : old.slice(0, old.indexOf('</head>') + 7);
-  const main = isHome ? `<main id="contenu">\n${homeMain()}\n</main>` : old.slice(old.indexOf('<main'), old.indexOf('</main>') + 7);
+  let main = isHome ? `<main id="contenu">\n${homeMain()}\n</main>` : old.slice(old.indexOf('<main'), old.indexOf('</main>') + 7);
+  if (rel.startsWith('villes/')) main = cityFaq(main);
   const html = typo(`${headPart}\n<body>\n${header({ p, isHome, hasForm })}${main}\n${footer({ p, hasForm, sticky, extra: isHome ? ['js/exemples.js'] : [] })}`);
   fs.writeFileSync(file, html);
 }

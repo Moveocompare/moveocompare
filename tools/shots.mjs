@@ -16,7 +16,7 @@ for (const url of pages) for (const [w, h, mob] of [[390, 844, true], [1440, 900
   await sl(600);
   const H = await p.evaluate(() => document.documentElement.scrollHeight);
   for (let y = 0; y < H; y += 500) { await p.evaluate((y) => window.scrollTo(0, y), y); await sl(30); }
-  await p.evaluate(() => window.scrollTo(0, 0)); await sl(400);
+  await p.evaluate(() => window.scrollTo(0, 0)); await sl(1800); // fin des animations d'apparition
   const name = url.replace(/\//g, '-').replace('.html', '') + (mob ? '-mobile' : '-ordinateur');
   await p.screenshot({ path: `${OUT}${name}-page-entiere.png`, fullPage: true });
   console.log(name, H);

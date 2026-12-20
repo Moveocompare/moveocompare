@@ -2,6 +2,17 @@
   "_aide": "Exemples de devis de la section « Votre déménagement ressemble à… ». Les prix ne sont jamais écrits ici : ils sont calculés par le moteur d'estimation (js/tarifs.js), comme dans le formulaire. « position » place le prix de chaque formule dans la fourchette du moteur (0 = bas de la fourchette, 1 = haut). Tant que « illustratif » vaut true, l'étiquette « Exemple illustratif : noms et prix fictifs » est affichée. Quand vous aurez de vrais devis anonymisés, passez « illustratif » à false et remplacez les noms des déménageurs. Les 8 noms ci-dessous sont inventés : aucune entreprise de déménagement connue ne les porte (vérifié en décembre 2026).",
   "illustratif": true,
   "etiquette": "Exemple illustratif : noms et prix fictifs, calculés avec notre moteur d'estimation.",
+  "hero": {
+    "_aide": "Pile d'offres qui défile dans le haut de l'accueil (5 cartes). Mêmes noms inventés et mêmes formules que plus bas ; prix calculés par le moteur. « services » : 2 services inclus dans la formule. Après une modification, relancez node tools/build.mjs.",
+    "etiquette": "Exemples illustratifs",
+    "offres": [
+      { "dep": "Paris", "arr": "Lyon", "type": "t2", "formule": "standard", "demenageur": "Malle & Cie", "services": ["Protection des meubles", "Démontage et remontage"] },
+      { "dep": "Lille", "arr": "Nantes", "type": "studio", "formule": "eco", "demenageur": "Navelle Transport", "services": ["Chargement, transport, déchargement", "Protection des meubles"] },
+      { "dep": "Marseille", "arr": "Bordeaux", "type": "t3", "formule": "cle", "demenageur": "Orvalis Déménagement", "services": ["Emballage de vos cartons", "Cartons fournis"] },
+      { "dep": "Toulouse", "arr": "Montpellier", "type": "t2", "formule": "eco", "demenageur": "Les Porteurs du Lundi", "services": ["Chargement, transport, déchargement", "Protection des meubles"] },
+      { "dep": "Rennes", "arr": "Paris", "type": "maison", "formule": "cle", "demenageur": "Ferrand & Lys", "services": ["Démontage et remontage", "Emballage de vos cartons"] }
+    ]
+  },
   "demenageurs": ["Orvalis Déménagement", "Quaicourt Déménagements", "Navelle Transport", "Aubriel Déménagements", "Tramontis", "Malle & Cie", "Les Porteurs du Lundi", "Ferrand & Lys"],
   "formules": [
     {

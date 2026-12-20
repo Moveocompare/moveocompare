@@ -67,7 +67,34 @@
       '</div>';
   }
 
-  root.MC_EXAMPLES = { render: render, place: place };
+  /* Pile d'offres du hero : 5 cartes, prix placés dans la fourchette du moteur
+     comme dans la comparaison ci-dessus. Aucune date, aucune « activité » simulée. */
+  function deck(data, P) {
+    var h = data.hero, types = {};
+    data.logements.forEach(function (l) { types[l.type] = l.label; });
+    var cards = h.offres.map(function (o, i) {
+      var f = data.formules.filter(function (x) { return x.id === o.formule; })[0];
+      var t = trip(data, P, o.type, { dep: o.dep, arr: o.arr });
+      var price = Math.round((t.est.bas + f.position * (t.est.haut - t.est.bas)) / 10) * 10;
+      var svc = o.services.filter(function (s) { return f.services[s]; }).slice(0, 2).map(function (s) { return '<li>' + CHECK + esc(s) + '</li>'; }).join('');
+      return '<article class="dcard' + (f.meilleur ? ' dcard--best' : '') + '" data-deck-card="' + i + '"' + (i ? ' aria-hidden="true"' : '') + '>' +
+        (f.meilleur ? '<p class="dcard__badge">Meilleur rapport qualité-prix</p>' : '') +
+        '<p class="dcard__name">' + esc(o.demenageur) + '</p>' +
+        '<p class="dcard__trip">' + esc(o.dep) + ' → ' + esc(o.arr) + ' · ' + esc(types[o.type] || o.type) + ', environ ' + P.autoVolume(o.type, 'normal') + ' m³</p>' +
+        '<p class="dcard__price">' + P.euros(price) + '<small>prix total TTC · formule ' + esc(f.nom.toLowerCase()) + '</small></p>' +
+        '<ul class="dcard__list">' + svc + '</ul>' +
+        '</article>';
+    }).join('');
+    var dots = h.offres.map(function (o, i) {
+      return '<button type="button" class="deck__dot" data-deck-dot="' + i + '" aria-label="Exemple ' + (i + 1) + ' sur ' + h.offres.length + '"' + (i ? '' : ' aria-current="true"') + '></button>';
+    }).join('');
+    return '<div class="deck" data-deck role="group" aria-roledescription="carrousel" aria-label="' + esc(h.etiquette) + ' d\'offres de déménageurs">' +
+      '<p class="deck__tag">' + esc(h.etiquette) + '</p>' +
+      '<div class="deck__cards">' + cards + '</div>' +
+      '<div class="deck__dots">' + dots + '</div></div>';
+  }
+
+  root.MC_EXAMPLES = { render: render, place: place, deck: deck };
   if (typeof document === 'undefined') return;
 
   /* Navigateur : interactions et mise à jour depuis le fichier JSON */
