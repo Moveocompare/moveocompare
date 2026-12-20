@@ -288,41 +288,74 @@
     if (wide.addEventListener) wide.addEventListener('change', play);
   }
 
-  /* Hero : pile d'offres illustratives. Une carte toutes les 3 s, pause au survol,
-     au toucher, hors écran et onglet caché. Mouvement réduit : une seule carte, fixe. */
+  /* Hero : carrousel d'offres illustratives, en boucle. La barre de progression
+     (5 s, 8 s en mouvement réduit) déclenche le passage à la carte suivante : la
+     mettre en pause (survol, toucher, onglet caché, hors écran) suspend tout. */
   var deck = document.querySelector('[data-deck]');
-  if (deck && !reduceMotion) {
+  if (deck) {
     var dCards = Array.prototype.slice.call(deck.querySelectorAll('[data-deck-card]'));
     var dDots = deck.querySelectorAll('[data-deck-dot]');
-    var dN = dCards.length, dFront = 0, dTimer = null, dHover = false, dHeld = null, dSeen = true;
-    var dPlace = function (leaving) {
-      dCards.forEach(function (c, i) {
-        var rel = (i - dFront + dN) % dN;
-        c.setAttribute('data-pos', i === leaving ? 'out' : rel < 3 ? String(rel) : 'hidden');
-        c.setAttribute('aria-hidden', rel === 0 ? 'false' : 'true');
-      });
-      dDots.forEach(function (d, i) { if (i === dFront) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current'); });
-      if (leaving != null) setTimeout(function () { if ((leaving - dFront + dN) % dN !== 0) dCards[leaving].setAttribute('data-pos', 'hidden'); }, 600);
+    var dBar = deck.querySelector('.deck__progress span');
+    var dN = dCards.length, dCur = 0, dHover = false, dTouch = null, dSeen = true, dBusy = null;
+    var dPaint = function () {
+      dCards.forEach(function (c, i) { c.setAttribute('aria-hidden', i === dCur ? 'false' : 'true'); });
+      dDots.forEach(function (d, i) { if (i === dCur) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current'); });
     };
-    var dGo = function (i) { var was = dFront; dFront = (i + dN) % dN; dPlace(was === dFront ? null : was); };
-    var dStop = function () { clearInterval(dTimer); dTimer = null; };
-    var dPlay = function () {
-      dStop();
-      if (dHover || dHeld || !dSeen || document.hidden) return;
-      dTimer = setInterval(function () { dGo(dFront + 1); }, 3000);
+    var dRun = function () { dBar.classList.remove('is-run'); void dBar.offsetWidth; dBar.classList.add('is-run'); };
+    var dPauseState = function () { deck.classList.toggle('is-paused', dHover || !!dTouch || !dSeen || document.hidden); };
+    // Glissement : la carte sortante part d'un côté, l'entrante arrive de l'autre (boucle sans retour visible)
+    var dGo = function (to, dir) {
+      to = (to + dN) % dN;
+      if (to === dCur) return;
+      var out = dCards[dCur], inn = dCards[to];
+      dCards.forEach(function (c) { if (c !== out && c !== inn) c.className = c.className.replace(/ ?is-(out|in)-(left|right)/g, ''); });
+      inn.classList.remove('is-current', 'is-out-left', 'is-out-right');
+      inn.classList.add(dir > 0 ? 'is-in-right' : 'is-in-left');
+      void inn.offsetWidth;
+      inn.classList.remove('is-in-right', 'is-in-left');
+      inn.classList.add('is-current');
+      out.classList.remove('is-current');
+      out.classList.add(dir > 0 ? 'is-out-left' : 'is-out-right');
+      clearTimeout(dBusy);
+      dBusy = setTimeout(function () { out.classList.remove('is-out-left', 'is-out-right'); }, 650);
+      dCur = to; dPaint(); dRun();
     };
-    var dHold = function () { clearTimeout(dHeld); dHeld = setTimeout(function () { dHeld = null; dPlay(); }, 6000); dStop(); };
-    dPlace(null);
-    deck.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') { dHover = true; dStop(); } });
-    deck.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') { dHover = false; dPlay(); } });
-    deck.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'mouse') dHold(); });
-    deck.addEventListener('focusin', function () { dHover = true; dStop(); });
-    deck.addEventListener('focusout', function () { dHover = false; dPlay(); });
-    dDots.forEach(function (d, i) { d.addEventListener('click', function () { dGo(i); }); });
-    document.addEventListener('visibilitychange', dPlay);
-    if ('IntersectionObserver' in window) new IntersectionObserver(function (en) { dSeen = en[0].isIntersecting; dPlay(); }).observe(deck);
-    else dPlay();
+    deck.classList.add('is-live');
+    dCards[0].classList.add('is-current');
+    dPaint(); dRun(); dPauseState();
+    dBar.addEventListener('animationend', function () { dGo(dCur + 1, 1); });
+    deck.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') { dHover = true; dPauseState(); } });
+    deck.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') { dHover = false; dPauseState(); } });
+    deck.addEventListener('focusin', function () { dHover = true; dPauseState(); });
+    deck.addEventListener('focusout', function () { dHover = false; dPauseState(); });
+    // Toucher : pause, et glissement du doigt vers la gauche ou la droite
+    var dX = null, dY = null;
+    var view = deck.querySelector('.deck__cards');
+    view.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse') return;
+      clearTimeout(dTouch); dTouch = true; dPauseState(); dX = e.clientX; dY = e.clientY;
+    });
+    var dRelease = function (e) {
+      if (dX != null && e && e.type === 'pointerup') {
+        var dx = e.clientX - dX, dy = e.clientY - dY;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) dGo(dCur + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
+      }
+      dX = null;
+      if (dTouch) { clearTimeout(dTouch); dTouch = setTimeout(function () { dTouch = null; dPauseState(); }, 4000); }
+    };
+    view.addEventListener('pointerup', dRelease);
+    view.addEventListener('pointercancel', dRelease);
+    dDots.forEach(function (d, i) { d.addEventListener('click', function () { dGo(i, i > dCur ? 1 : -1); }); });
+    document.addEventListener('visibilitychange', dPauseState);
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (en) { dSeen = en[0].isIntersecting; dPauseState(); }).observe(deck);
   }
+
+  /* Listes défilantes (onglets FAQ, trajets) : fondu à droite tant qu'il reste à voir */
+  var fadeEnd = function (el) { el.classList.toggle('is-end', el.scrollLeft + el.clientWidth >= el.scrollWidth - 4); };
+  document.addEventListener('scroll', function (e) {
+    var t = e.target;
+    if (t.classList && (t.classList.contains('faqx__tabs') || t.classList.contains('ex__trips'))) fadeEnd(t);
+  }, true);
 
   /* Seul / Avec Moveocompare : apparition unique, les croix puis les coches.
      Les lignes ne sont masquées que si le bloc est encore sous la ligne de flottaison. */

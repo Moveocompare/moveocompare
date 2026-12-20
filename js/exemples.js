@@ -57,17 +57,18 @@
         '<dl class="offer__meta"><div><dt>Assurance</dt><dd>' + nb(esc(f.assurance)) + '</dd></div><div><dt>Réponse</dt><dd>' + esc(f.delai) + '</dd></div></dl>' +
         '</article>';
     }).join('');
-    var label = data.illustratif ? '<p class="ex__illus">' + esc(data.etiquette) + '</p>' : '';
-    return '<div class="ex__tabs" role="tablist" aria-label="Type de logement">' + tabs + '</div>' +
-      '<div class="ex__trips">' + list + '</div>' +
+    return '<div class="ex__side">' +
+        '<div class="ex__tabs" role="tablist" aria-label="Type de logement">' + tabs + '</div>' +
+        '<div class="ex__trips" role="group" aria-label="Trajets">' + list + '</div>' +
+      '</div>' +
       '<div class="ex__compare" aria-live="polite">' +
         '<p class="ex__title">' + esc(cur.dep.label) + ' → ' + esc(cur.arr.label) + ', ' + esc(log.label.toLowerCase() === 't2' || log.label.toLowerCase() === 't3' ? log.label : log.label.toLowerCase()) + ' : trois devis comparés</p>' +
-        '<div class="ex__offers">' + offers + '</div>' + label +
+        '<div class="ex__offers">' + offers + '</div>' +
         '<p class="ex__go"><button type="button" class="btn btn--dark btn--lg" data-ex-go>Recevoir de vrais devis pour ce trajet</button></p>' +
       '</div>';
   }
 
-  /* Pile d'offres du hero : 5 cartes, prix placés dans la fourchette du moteur
+  /* Carrousel d'offres du hero : 5 cartes, prix placés dans la fourchette du moteur
      comme dans la comparaison ci-dessus. Aucune date, aucune « activité » simulée. */
   function deck(data, P) {
     var h = data.hero, types = {};
@@ -90,8 +91,9 @@
     }).join('');
     return '<div class="deck" data-deck role="group" aria-roledescription="carrousel" aria-label="' + esc(h.etiquette) + ' d\'offres de déménageurs">' +
       '<p class="deck__tag">' + esc(h.etiquette) + '</p>' +
-      '<div class="deck__cards">' + cards + '</div>' +
-      '<div class="deck__dots">' + dots + '</div></div>';
+      '<div class="deck__view"><div class="deck__cards">' + cards + '</div></div>' +
+      '<div class="deck__nav"><span class="deck__progress" aria-hidden="true"><span></span></span>' +
+      '<span class="deck__dots">' + dots + '</span></div></div>';
   }
 
   root.MC_EXAMPLES = { render: render, place: place, deck: deck };
@@ -110,7 +112,13 @@
     box.innerHTML = render(data, P(), state);
     var tag = document.querySelector('[data-ex-label]');
     if (tag) { tag.hidden = !data.illustratif; tag.textContent = data.etiquette; }
-    if (focusSel) { var f = box.querySelector(focusSel); if (f) f.focus(); }
+    if (focusSel) {
+      var f = box.querySelector(focusSel); if (f) f.focus({ preventScroll: true });
+      // Nouveau trajet : les prix arrivent en fondu, avec un léger glissement
+      box.classList.remove('is-swap'); void box.offsetWidth; box.classList.add('is-swap');
+      var pill = box.querySelector('.ex__trip[aria-pressed="true"]');
+      if (pill && pill.scrollIntoView && box.querySelector('.ex__trips').scrollWidth > box.querySelector('.ex__trips').clientWidth) pill.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
   }
   function load() {
     return data ? Promise.resolve(data) : fetch(new URL('data/exemples-devis.json', base)).then(function (r) { return r.json(); }).then(function (d) { data = d; return d; });

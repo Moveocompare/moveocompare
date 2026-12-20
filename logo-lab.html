@@ -48,13 +48,33 @@ h3 { font-size: .8125rem; font-family: Inter, sans-serif; font-weight: 700; lett
 .mock-truck { width: 100%; }
 .choice { margin-top: 24px; padding: 20px 24px; border-radius: 14px; background: var(--warm); }
 .choice p { margin: 0; }
+/* Piste A en couleur (V6) */
+.color-intro { max-width: 760px; margin: 0 0 8px; }
+.variant { padding: 40px 0 48px; border-top: 1px solid var(--line); }
+.variant__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-bottom: 4px; }
+.variant__head h3 { margin: 0; font-family: "Plus Jakarta Sans", Inter, sans-serif; font-size: 1.375rem; letter-spacing: -.02em; text-transform: none; color: var(--navy); }
+.variant__head p { margin: 0; }
+.swatches { display: flex; gap: 8px; align-items: center; font-size: .8125rem; color: var(--muted); }
+.swatches i { display: inline-block; width: 18px; height: 18px; border-radius: 5px; vertical-align: -4px; margin-right: 4px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
+.with-btn { display: flex; flex-wrap: wrap; align-items: center; gap: 20px 28px; }
+.site-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 24px; border-radius: 12px; background: #f97316; color: #0b1b3a; font: 800 1rem Inter, sans-serif; white-space: nowrap; }
+.pair { display: inline-flex; align-items: center; gap: 12px; }
+.compare-row { display: grid; gap: 16px; }
+@media (min-width: 900px) { .compare-row { grid-template-columns: repeat(3, 1fr); } }
+.compare-row .panel { flex-direction: column; align-items: flex-start; gap: 16px; }
+.compare-row h4 { margin: 0; font: 700 .8125rem Inter, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.lab-section-title { margin-top: 8px; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <p class="tag">Laboratoire de logo, V3</p>
+  <p class="tag">Laboratoire de logo, V6</p>
   <h1>Quatre pistes pour Moveocompare.</h1>
   <p class="intro">Rien n'est appliqué au site tant que vous n'avez pas choisi. Chaque piste est montrée en version horizontale, en symbole seul, sur fond clair et sombre, de 16 à 256 pixels, puis en situation : en-tête du site, icône d'application, flanc de camion. Répondez simplement « A », « B », « C » ou « D », avec vos remarques éventuelles.</p>
+  <section class="track" aria-labelledby="t-color" style="border-top:0;padding-top:0">
+    <div class="track__head"><h2 id="t-color">Piste A en couleur</h2><p class="color-intro">Trois couleurs pour le carton de la piste A. « move » reste bleu nuit, « compare » bleu marque. Rien n'est appliqué au site avant votre choix : répondez « A1 », « A2 » ou « A3 ».</p></div>
+    <div id="color"></div>
+  </section>
   <div id="tracks"></div>
 </div>
 <script>
@@ -111,6 +131,64 @@ function truck(id) {
     '<circle cx="760" cy="250" r="34" fill="#1f2937"/><circle cx="760" cy="250" r="14" fill="#9ca3af"/>' +
     logo + '<text x="72" y="196" font-family="Inter" font-size="20" fill="#5a6679">Comparez les devis de déménagement · moveocompare.fr</text></svg>';
 }
+/* ── Piste A en couleur ─────────────────────────────────────────────── */
+var KRAFT = '#C8935A', KRAFT_DARK = '#A0703C', ORANGE = '#f97316';
+var VAR = {
+  A1: { name: 'Carton bleu nuit (référence, logo actuel)', box: NAVY, edge: null, tape: BLUE, seam: WHITE, boxD: WHITE, tapeD: SKY, seamD: NAVY, sw: [[NAVY, 'Bleu nuit #0B1B3A'], [BLUE, 'Scotch #2563EB']] },
+  A2: { name: 'Carton kraft, scotch bleu', box: KRAFT, edge: KRAFT_DARK, tape: BLUE, seam: KRAFT_DARK, sw: [[KRAFT, 'Kraft #C8935A'], [KRAFT_DARK, 'Contour #A0703C'], [BLUE, 'Scotch #2563EB']] },
+  A3: { name: 'Carton kraft, scotch orange', box: KRAFT, edge: KRAFT_DARK, tape: ORANGE, seam: KRAFT_DARK, sw: [[KRAFT, 'Kraft #C8935A'], [KRAFT_DARK, 'Contour #A0703C'], [ORANGE, 'Scotch #F97316']] }
+};
+/* Carton dans le repère 64 × 64 de la piste A. Sur fond sombre, A1 passe en blanc ; le kraft reste kraft. */
+function kbox(v, dark) {
+  var V = VAR[v];
+  var box = dark && V.boxD ? V.boxD : V.box, tape = dark && V.tapeD ? V.tapeD : V.tape, seam = dark && V.seamD ? V.seamD : V.seam;
+  if (!V.edge) return SYM.A(box, tape, seam);
+  return '<rect x="9.25" y="13.25" width="45.5" height="41.5" rx="7.75" fill="' + box + '" stroke="' + V.edge + '" stroke-width="2.5"/>' +
+    '<rect x="27" y="12" width="10" height="20" fill="' + tape + '"/>' +
+    '<path d="M10.5 26h43" stroke="' + seam + '" stroke-width="2.5"/>' +
+    '<rect x="9.25" y="13.25" width="45.5" height="41.5" rx="7.75" fill="none" stroke="' + V.edge + '" stroke-width="2.5"/>';
+}
+function ksym(v, size, dark, label) {
+  return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 64 64"' + (label ? ' role="img" aria-label="' + label + '"' : ' aria-hidden="true"') + '>' + kbox(v, dark) + '</svg>';
+}
+function kword(v, dark, scale) {
+  var s = scale || 1;
+  return '<span class="lockup" style="gap:0;align-items:baseline"><span class="word" style="font-size:' + (2.25 * s) + 'rem">move</span>' +
+    '<svg width="' + Math.round(26 * s) + '" height="' + Math.round(24 * s) + '" viewBox="8 12 48 44" style="margin:0 ' + 2 * s + 'px" aria-hidden="true">' + kbox(v, dark) + '</svg>' +
+    '<span class="word" style="font-size:' + (2.25 * s) + 'rem"><span>compare</span></span></span>';
+}
+function ktruck(v) {
+  return '<svg class="mock-truck" viewBox="0 0 900 300" role="img" aria-label="Maquette : logo ' + v + ' sur le flanc d\'un camion">' +
+    '<rect x="20" y="30" width="640" height="210" rx="10" fill="#fff" stroke="#d5dbe5" stroke-width="3"/>' +
+    '<path d="M670 90h110c12 0 22 6 28 16l50 74c4 6 6 13 6 20v40H670z" fill="' + NAVY + '"/>' +
+    '<path d="M700 110h70l34 50h-104z" fill="#3b5482"/>' +
+    '<circle cx="160" cy="250" r="34" fill="#1f2937"/><circle cx="160" cy="250" r="14" fill="#9ca3af"/>' +
+    '<circle cx="760" cy="250" r="34" fill="#1f2937"/><circle cx="760" cy="250" r="14" fill="#9ca3af"/>' +
+    '<text x="70" y="150" font-family="Plus Jakarta Sans" font-weight="800" font-size="60" letter-spacing="-2.5" fill="' + NAVY + '">move</text><g transform="translate(212 112) scale(.62)">' + kbox(v, false) + '</g><text x="251" y="150" font-family="Plus Jakarta Sans" font-weight="700" font-size="60" letter-spacing="-2.5" fill="' + BLUE + '">compare</text>' +
+    '<text x="72" y="196" font-family="Inter" font-size="20" fill="#5a6679">Comparez les devis de déménagement · moveocompare.fr</text></svg>';
+}
+var chtml = '';
+['A1', 'A2', 'A3'].forEach(function (v) {
+  var V = VAR[v];
+  chtml += '<div class="variant" aria-labelledby="v' + v + '">' +
+    '<div class="variant__head"><h3 id="v' + v + '">' + v + ' · ' + V.name + '</h3><p class="swatches">' + V.sw.map(function (c) { return '<span><i style="background:' + c[0] + '"></i>' + c[1] + '</span>'; }).join('') + '</p></div>' +
+    '<h3>Version horizontale</h3><div class="row row--2"><div class="panel">' + kword(v, false) + '</div><div class="panel panel--dark">' + kword(v, true).replace(/class="word"/g, 'class="word" ') + '</div></div>' +
+    '<h3>Symbole seul, de 16 à 256 px</h3><div class="row row--2">' +
+      '<div class="panel"><div class="sizes">' + [16, 32, 64, 256].map(function (s) { return '<figure>' + ksym(v, s, false, s === 256 ? 'Symbole ' + v : '') + '<figcaption>' + s + ' px</figcaption></figure>'; }).join('') + '</div></div>' +
+      '<div class="panel panel--dark"><div class="sizes">' + [16, 32, 64, 256].map(function (s) { return '<figure>' + ksym(v, s, true) + '<figcaption style="color:#9fb0cc">' + s + ' px</figcaption></figure>'; }).join('') + '</div></div></div>' +
+    '<h3>À côté du bouton orange du site</h3><div class="compare-row">' +
+      '<div class="panel"><h4>En-tête</h4><div class="with-btn">' + kword(v, false, .62) + '<span class="site-btn">Estimer mon déménagement →</span></div></div>' +
+      '<div class="panel"><h4>Symbole et bouton</h4><div class="with-btn"><span class="pair">' + ksym(v, 32, false) + ksym(v, 48, false) + '</span><span class="site-btn">Estimer →</span></div></div>' +
+      '<div class="panel panel--dark"><h4 style="color:#9fb0cc">Sur fond sombre</h4><div class="with-btn">' + kword(v, true, .62) + '<span class="site-btn">Estimer →</span></div></div>' +
+    '</div>' +
+    '<h3>En situation</h3><div class="row row--3">' +
+      '<div class="panel panel--warm"><div class="mock-header">' + kword(v, false, .55) + '<i></i><i></i><b></b></div></div>' +
+      '<div class="panel panel--warm"><div class="mock-app"><div><div class="mock-app__icon">' + ksym(v, 60, true) + '</div><small>Sombre</small></div><div><div class="mock-app__icon mock-app__icon--light">' + ksym(v, 60, false) + '</div><small>Clair</small></div></div></div>' +
+      '<div class="panel panel--warm">' + ktruck(v) + '</div></div>' +
+    '</div>';
+});
+document.getElementById('color').innerHTML = chtml;
+
 var html = '';
 ['A', 'B', 'C', 'D'].forEach(function (id) {
   var info = INFO[id];

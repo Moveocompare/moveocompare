@@ -22,6 +22,9 @@ const ICON = {
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   back: '<path d="M15 6l-6 6 6 6"/>',
   close: '<path d="M7 7l10 10M17 7L7 17"/>',
+  voicemail: '<circle cx="6.5" cy="12" r="3.5"/><circle cx="17.5" cy="12" r="3.5"/><path d="M6.5 15.5h11"/>',
+  bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+  message: '<path d="M4 5h16v11H9l-5 4z"/>',
 };
 const icon = (n, cls = '') => `<svg class="icon ${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICON[n]}</svg>`;
 const escAttr = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
@@ -161,24 +164,41 @@ function partnersHTML() {
 }
 
 /* ── Accueil ──────────────────────────────────────────────────────────── */
-const FAQ = [
+const FAQ = [ // 4 thèmes × 4 questions ; réponses courtes, un mot clé en gras
   { theme: 'Le prix', items: [
     { q: 'Est-ce vraiment gratuit pour moi ?', a: `Oui, <strong>entièrement gratuit</strong>, de l'estimation aux devis. Ce sont les déménageurs qui nous versent une commission, et seulement quand une mission est conclue avec eux.` },
     { q: 'L\'estimation est-elle fiable ?', a: `C'est un <strong>ordre de grandeur</strong> calculé avec la distance, le volume, l'étage et la saison. Le détail s'affiche avec « Pourquoi ce prix ? ». Seul le devis du déménageur fait foi.` },
-    { q: 'Comment payer moins cher ?', a: `Soyez <strong>flexible sur la date</strong> si vous le pouvez : hors week-end et hors été, les tarifs sont souvent plus bas. Et comparez les devis à services égaux.` },
+    { q: 'Le prix peut-il changer le jour J ?', a: `Pas si les informations du devis sont justes : le prix y est <strong>ferme</strong>. Un volume plus gros ou un accès non signalé (étage, portage) peut entraîner un supplément : décrivez tout dès le départ.` },
+    { q: 'Que comprend un devis de déménagement ?', a: `Le volume, la date, les accès, la formule, l'assurance et un <strong>prix TTC</strong>. Demandez-le toujours écrit et détaillé : c'est lui qui engage le déménageur.` },
+  ] },
+  { theme: 'Le déménagement', items: [
+    { q: 'Faut-il une visite à domicile ?', a: `<strong>Pas toujours.</strong> Pour un studio ou un T2, un appel ou une visite vidéo suffit souvent. Pour une maison ou un accès difficile, une visite permet un devis plus juste.` },
+    { q: 'Que se passe-t-il en cas de casse ?', a: `Le déménageur est <strong>responsable</strong> des biens transportés, dans la limite de la valeur déclarée au devis. Notez les dégâts le jour même sur la lettre de voiture, puis confirmez par écrit sous 10 jours.` },
+    { q: 'Puis-je déménager vers ou depuis l\'étranger ?', a: `Notre estimation couvre les <strong>trajets en France</strong>. Pour l'étranger, appelez-nous : nous vous dirons honnêtement si un déménageur partenaire peut s'en charger.` },
+    { q: 'Combien de temps à l\'avance réserver ?', a: `En haute saison (juin à septembre, fins de mois), <strong>4 à 6 semaines</strong> à l'avance. Le reste de l'année, 2 à 3 semaines suffisent souvent.` },
   ] },
   { theme: 'Vos données', items: [
     { q: 'Que deviennent mes coordonnées ?', a: `Elles sont transmises <strong>uniquement aux déménageurs de votre trajet</strong>. Jamais revendues, jamais utilisées pour vous envoyer de la publicité.` },
     { q: 'Pourquoi demander mon numéro ?', a: `Pour que les déménageurs puissent <strong>préciser votre volume</strong> et vos accès avant de chiffrer. Il n'est demandé qu'après l'estimation.` },
+    { q: 'Vais-je être démarché ?', a: `<strong>Non.</strong> Seuls les déménageurs de votre trajet vous contactent, et uniquement pour votre déménagement. Pas de newsletter, pas d'appels pour autre chose.` },
     { q: 'Puis-je faire supprimer mes données ?', a: `Oui, <strong>à tout moment</strong> : écrivez à <a href="mailto:${EMAIL}">${EMAIL}</a> et nous les effaçons.` },
   ] },
   { theme: 'Après la demande', items: [
     { q: 'Combien de devis vais-je recevoir ?', a: `<strong>Jusqu'à 5</strong>, selon les déménageurs disponibles sur votre trajet et à vos dates. En pleine saison, parfois moins : nous préférons vous le dire.` },
     { q: 'Qui va me contacter, et quand ?', a: `Les déménageurs de votre trajet, en général <strong>sous 24 heures</strong>. Chacun vous contacte une seule fois pour établir son devis.` },
-    { q: 'Et si je change d\'avis ?', a: `Aucun souci : recevoir des devis <strong>ne vous engage à rien</strong>. Vous ne signez que si une offre vous convient.` },
+    { q: 'Suis-je obligé d\'accepter un devis ?', a: `<strong>Non, jamais.</strong> Les devis sont gratuits et sans engagement : vous comparez, vous choisissez, ou vous ne donnez pas suite.` },
+    { q: 'Et si je change d\'avis ?', a: `Prévenez simplement les déménageurs qui vous ont contacté. Si vous avez déjà <strong>signé un devis</strong>, ses conditions d'annulation s'appliquent : lisez-les avant de signer.` },
   ] },
 ];
 const FAQ_ALL = FAQ.flatMap((g) => g.items);
+const CALLS = [ // journal d'appels illustratif : aucun vrai nom, aucune heure
+  ['missed', 'Déménageur', 'Appel manqué'],
+  ['voicemail', 'Déménageur', 'Messagerie'],
+  ['bell', 'Rappel', 'Rappeler demain ?'],
+  ['message', 'Déménageur', '« Devis : sur place uniquement »'],
+  ['missed', 'Déménageur', 'Appel manqué'],
+  ['phone', 'Déménageur', 'Pas de réponse'],
+];
 const VS = [ // « Seul » / « Avec Moveocompare » : chaque ligne face à son équivalent
   ['Appeler les déménageurs un par un', 'Une seule demande, en 2&nbsp;minutes'],
   ['Répéter dix fois la même chose', 'Le prix avant votre numéro'],
@@ -299,15 +319,38 @@ const homeMain = () => `
       <h2 id="eviter-title">Déménager coûte assez cher. Inutile d'y laisser aussi vos soirées.</h2>
     </div>
     <div class="vs" data-vs>
-      <div class="vs__card vs__card--alone">
-        <h3 class="vs__title">Seul</h3>
+      <div class="vs__col vs__col--alone">
+        <h3 class="vs__label">Seul</h3>
+        <div class="phone phone--vs phone--dull" aria-hidden="true">
+          <div class="phone__screen">
+            <div class="cl">
+              <p class="cl__kicker">Journal d'appels</p>
+              <p class="cl__title">Récents</p>
+              <ul class="cl__list">
+                ${CALLS.map(([ic, who, what], i) => `<li class="cl__row${ic === 'missed' ? ' is-missed' : ''}"><span class="cl__ic">${icon(ic === 'missed' ? 'phone' : ic, 'icon--sm')}</span><span><b>${who}</b><small>${what}</small></span></li>`).join('\n                ')}
+              </ul>
+            </div>
+          </div>
+        </div>
         <ul class="vs__list">
           ${VS.map(([no]) => `<li><span class="vs__mark vs__mark--no">${icon('close', 'icon--sm')}</span><span class="sr-only">Sans nous : </span>${no}</li>`).join('\n          ')}
         </ul>
       </div>
       <span class="vs__arrow" aria-hidden="true">${icon('arrow')}</span>
-      <div class="vs__card vs__card--with">
-        <h3 class="vs__title">Avec Moveocompare</h3>
+      <div class="vs__col vs__col--with">
+        <h3 class="vs__label">Avec Moveocompare</h3>
+        <div class="phone phone--vs phone--glow" aria-hidden="true">
+          <div class="phone__screen">
+            <div class="lk">
+              <div class="lk__notif">
+                <p class="lk__app"><svg class="lk__logo" viewBox="8 12 48 44" focusable="false">${BOX('#0b1b3a', '#2563eb', '#fff')}</svg>Moveocompare</p>
+                <p class="lk__title">Votre estimation est prête</p>
+                <p class="lk__price">930&nbsp;€ à 1&#8239;070&nbsp;€</p>
+                <p class="lk__next">${icon('check', 'icon--sm')}3 déménageurs vont vous rappeler</p>
+              </div>
+            </div>
+          </div>
+        </div>
         <ul class="vs__list">
           ${VS.map(([, yes]) => `<li><span class="vs__mark vs__mark--yes">${icon('check', 'icon--sm')}</span>${yes}</li>`).join('\n          ')}
         </ul>
@@ -490,7 +533,16 @@ for (const rel of PAGES) {
   const headPart = isHome ? homeHead() : old.slice(0, old.indexOf('</head>') + 7);
   let main = isHome ? `<main id="contenu">\n${homeMain()}\n</main>` : old.slice(old.indexOf('<main'), old.indexOf('</main>') + 7);
   if (rel.startsWith('villes/')) main = cityFaq(main);
-  const html = typo(`${headPart}\n<body>\n${header({ p, isHome, hasForm })}${main}\n${footer({ p, hasForm, sticky, extra: isHome ? ['js/exemples.js'] : [] })}`);
+  const html = typo(`${headPart.replace(/css\/site(\.min)?\.css/, 'css/site.min.css')}\n<body>\n${header({ p, isHome, hasForm })}${main}\n${footer({ p, hasForm, sticky, extra: isHome ? ['js/exemples.js'] : [] })}`);
   fs.writeFileSync(file, html);
 }
-console.log(`${PAGES.length} pages mises à jour`);
+/* Feuille de style minifiée servie aux visiteurs (css/site.css reste la source à modifier) */
+const css = fs.readFileSync(path.join(ROOT, 'css/site.css'), 'utf8')
+  .replace(/\/\*[\s\S]*?\*\//g, '')
+  .replace(/\s+/g, ' ')
+  .replace(/\s*([{};,>])\s*/g, '$1')
+  .replace(/:\s+/g, ':')
+  .replace(/;}/g, '}')
+  .trim();
+fs.writeFileSync(path.join(ROOT, 'css/site.min.css'), css + '\n');
+console.log(`${PAGES.length} pages mises à jour · css/site.min.css : ${Math.round(css.length / 1024)} Ko`);

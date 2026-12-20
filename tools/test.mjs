@@ -94,19 +94,19 @@ console.log('\nAccueil');
   });
   const dup = r.sectionIds.filter((x, i) => r.sectionIds.indexOf(x) !== i);
   ok(dup.length === 0, 'aucune section en double', dup.join(','));
-  ok(r.faqCount === 9 && r.panels.length === 3 && r.panels.every((x) => x.n === 3 && x.first) && r.panels.filter((x) => x.vis).length === 1 && r.panels[0].vis && r.faqNames === 3,
-    'FAQ : 9 questions, 3 par thème, un seul thème affiché, 1re question ouverte', JSON.stringify(r.panels));
+  ok(r.faqCount === 16 && r.panels.length === 4 && r.panels.every((x) => x.n === 4 && x.first) && r.panels.filter((x) => x.vis).length === 1 && r.panels[0].vis && r.faqNames === 4,
+    'FAQ : 16 questions, 4 par thème, un seul thème affiché, 1re question ouverte', JSON.stringify(r.panels));
   ok(Math.round(r.titleSize) === 40 && r.faqWidth <= 760 && !r.darkCard, 'FAQ : titre 40 px, colonne ≤ 760 px, plus de carte sombre', `${r.titleSize} ${r.faqWidth}`);
   ok(r.band && r.band.txt.includes('Pas trouvé votre réponse ? Appelez-nous au 01 89 62 92 42') && r.band.tel === 'tel:+33189629242', 'FAQ : bande d\'appel avec bouton tel:', JSON.stringify(r.band));
   ok(r.deck.cards === 5 && r.deck.best === 1 && r.deck.dots === 5 && r.deck.tag.trim() === 'Exemples illustratifs', 'hero : 5 offres, 1 mise en avant, 5 points, étiquette', JSON.stringify({ ...r.deck, text: '' }));
   ok(!/il y a|reçu|minutes? ago|en ce moment|personnes/i.test(r.deck.text), 'hero : aucune fausse activité (horodatage, « reçu », compteur)');
   ok(['Paris → Lyon', 'Lille → Nantes', 'Marseille → Bordeaux', 'Toulouse → Montpellier', 'Rennes → Paris'].every((t) => r.deck.text.includes(t)), 'hero : les 5 trajets demandés');
-  ok(r.themes.join('|') === 'Le prix|Vos données|Après la demande', 'FAQ : 3 thèmes', r.themes.join('|'));
+  ok(r.themes.join('|') === 'Le prix|Le déménagement|Vos données|Après la demande', 'FAQ : 4 thèmes', r.themes.join('|'));
   ok(Math.min(...r.summaryH) >= 64, 'FAQ : cibles ≥ 64 px', r.summaryH.join(','));
-  ok(r.schemaQ === 9 && r.schemaMatches, 'schéma FAQPage : 9 questions, identiques à la page');
+  ok(r.schemaQ === 16 && r.schemaMatches, 'schéma FAQPage : 9 questions, identiques à la page');
   ok(!r.exampleInSchema, 'exemples absents du schema.org');
   ok(r.exTabs === 4 && r.exTrips === 4 && r.offers === 3 && r.best === 1, 'exemples : 4 onglets, 4 trajets, 3 offres dont 1 mise en avant', JSON.stringify({ t: r.exTabs, tr: r.exTrips, o: r.offers, b: r.best }));
-  ok(r.labels >= 2, 'mention « Exemple illustratif » sur la section et la comparaison');
+  ok(r.labels === 1, 'une seule mention « Exemple illustratif », sous le titre', String(r.labels));
   ok(r.logos.length > 0 && r.logos.every((l) => l.ok && (l.f === 'none' || !/grayscale/.test(l.f))), 'logos partenaires chargés et en couleur', JSON.stringify(r.logos));
   ok(r.story === 3, 'téléphone : 3 écrans');
   ok(r.btnHeights.length > 0 && Math.min(...r.btnHeights) >= 56, 'boutons principaux ≥ 56 px', r.btnHeights.join(','));
@@ -127,19 +127,49 @@ console.log('\nAccueil');
     }
   }
 
-  // Pile du hero : défile toutes les 3 s, s'arrête au survol
-  const front = () => p.evaluate(() => document.querySelector('.dcard[data-pos="0"]').getAttribute('data-deck-card'));
+  // Carrousel du hero : 5 s par carte, glissement gauche, boucle sans retour en arrière
+  const cur = () => p.evaluate(() => document.querySelector('.dcard.is-current').getAttribute('data-deck-card'));
+  const deckH = () => p.evaluate(() => Math.round(document.querySelector('.deck').getBoundingClientRect().height));
   await p.evaluate(() => window.scrollTo(0, 0));
-  const f0 = await front(); await wait(3400); const f1 = await front();
-  ok(f0 === '0' && f1 === '1', 'hero : la carte du dessus change après 3 s', `${f0} → ${f1}`);
-  await p.hover('.deck__cards'); const h0 = await front(); await wait(3500); const h1 = await front();
-  ok(h0 === h1, 'hero : pause au survol', `${h0} → ${h1}`);
+  const hs = [await deckH()];
+  await p.click('[data-deck-dot="1"]'); await p.mouse.move(5, 5); // repart de zéro, souris hors du carrousel
+  const c0 = await cur(); await wait(4500); const c1 = await cur(); await wait(1000); const c2 = await cur(); hs.push(await deckH());
+  ok(c0 === '1' && c1 === '1' && c2 === '2', 'hero : une carte toutes les 5 s', `${c0} ${c1} ${c2}`);
+  const bar = await p.evaluate(() => { const s = getComputedStyle(document.querySelector('.deck__progress span')); return [s.animationName, s.animationDuration]; });
+  ok(bar.join() === 'deck-fill,5s', 'hero : barre de progression de 5 s', bar.join());
+  await p.click('[data-deck-dot="4"]'); await p.mouse.move(5, 5); await wait(800); hs.push(await deckH());
+  ok((await cur()) === '4', 'hero : clic sur un point');
+  // Passage 5e → 1re : la 1re entre par la droite, la 5e sort à gauche
+  await p.waitForFunction(() => document.querySelector('.dcard.is-current').getAttribute('data-deck-card') === '0', { timeout: 7000, polling: 20 });
+  await wait(200); // en plein glissement
+  const mv = await p.evaluate(() => { const v = document.querySelector('.deck__cards').getBoundingClientRect().left; const x = (i) => document.querySelector(`[data-deck-card="${i}"]`).getBoundingClientRect().left - v; return [x(0), x(4)]; });
+  await wait(700); hs.push(await deckH());
+  const end = await p.evaluate(() => { const v = document.querySelector('.deck__cards').getBoundingClientRect().left; return Math.round(document.querySelector('[data-deck-card="0"]').getBoundingClientRect().left - v); });
+  ok(mv[0] > 0 && mv[1] < 0 && end === 0, 'hero : boucle 5 → 1 sans retour en arrière (entrée à droite, sortie à gauche)', mv.map(Math.round).join(' ') + ' → ' + end);
+  ok(new Set(hs).size === 1, 'hero : hauteur fixe pendant le défilement', hs.join(','));
+  await p.hover('.deck__cards'); const h0 = await cur(); await wait(5600); const h1 = await cur();
+  const paused = await p.evaluate(() => getComputedStyle(document.querySelector('.deck__progress span')).animationPlayState);
+  ok(h0 === h1 && paused === 'paused', 'hero : pause au survol', `${h0} → ${h1} ${paused}`);
   await p.mouse.move(5, 5);
   const ov = await p.evaluate(() => { const a = document.querySelector('.deck').getBoundingClientRect(), b = document.querySelector('.hero__main').getBoundingClientRect(); return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; });
-  ok(!ov, 'hero : la pile ne chevauche pas le formulaire');
+  ok(!ov, 'hero : le carrousel ne chevauche pas le formulaire');
   // Avant / après : chaque ligne face à son équivalent
-  const al = await p.evaluate(() => { const L = [...document.querySelectorAll('.vs__card--alone li')], R = [...document.querySelectorAll('.vs__card--with li')]; return L.map((l, i) => Math.abs(l.getBoundingClientRect().top - R[i].getBoundingClientRect().top)); });
-  ok(al.length === 3 && Math.max(...al) <= 1, 'avant/après : lignes alignées', al.join(','));
+  const al = await p.evaluate(() => {
+    const L = [...document.querySelectorAll('.vs__col--alone .vs__list li')], R = [...document.querySelectorAll('.vs__col--with .vs__list li')];
+    const ph = [...document.querySelectorAll('.vs .phone')].map((x) => x.getBoundingClientRect());
+    return { lines: L.map((l, i) => Math.abs(l.getBoundingClientRect().top - R[i].getBoundingClientRect().top)), phones: ph.length === 2 ? [Math.abs(ph[0].top - ph[1].top), Math.abs(ph[0].height - ph[1].height)] : null,
+      log: document.querySelector('.cl').textContent.replace(/[\s\u00a0\u202f]+/g, ' '), notif: document.querySelector('.lk__notif').textContent.replace(/[\s\u00a0\u202f]+/g, ' ') };
+  });
+  ok(al.lines.length === 3 && Math.max(...al.lines) <= 1 && al.phones && Math.max(...al.phones) <= 1, 'avant/après : téléphones et lignes alignés face à face', JSON.stringify({ ...al, log: '', notif: '' }));
+  ok(['Appel manqué', 'Messagerie', 'Rappeler demain ?', 'Devis : sur place uniquement'].every((t) => al.log.includes(t)) && !/\d{1,2}[:h]\d{2}/.test(al.log), 'avant/après : journal d\'appels illustratif, sans heure ni nom');
+  ok(/Votre estimation est prête.*930 € à 1 070 €.*3 déménageurs vont vous rappeler/.test(al.notif), 'avant/après : notification « Votre estimation est prête »', al.notif);
+  // Combien ça coûte : tient dans un écran 1440 × 900 (sous l'en-tête fixe), 2 colonnes 35 / 65
+  const fit = await p.evaluate(() => { const h = (s) => document.querySelector(s).getBoundingClientRect(); return { prix: Math.round(h('#prix').height), header: Math.round(h('.site-header').height), side: Math.round(h('.ex__side').width), main: Math.round(h('.ex__compare').width), goIn: h('.ex__go').left >= h('.ex__compare').left }; });
+  ok(fit.prix + fit.header <= 900 && fit.side / (fit.side + fit.main) > .3 && fit.side / (fit.side + fit.main) < .4 && fit.goIn, 'prix : section entière dans 1440 × 900, colonnes 35 / 65, bouton à droite', JSON.stringify(fit));
+  await p.evaluate(() => document.querySelector('#prix').scrollIntoView());
+  await p.click('.ex__trip[data-ex-trip="2"]'); await wait(60);
+  const anim = await p.evaluate(() => getComputedStyle(document.querySelector('.offer')).animationName);
+  ok(anim === 'ex-in', 'prix : changement de trajet animé (fondu et glissement)', anim);
   const vsBtn = await p.evaluate(() => { const b = document.querySelector('.vs__cta .btn'); return b && b.classList.contains('btn--primary') && b.textContent.trim().startsWith('Estimer mon déménagement'); });
   ok(vsBtn, 'avant/après : bouton orange « Estimer mon déménagement »');
   // FAQ au clavier : flèches, Fin, Début
@@ -147,7 +177,7 @@ console.log('\nAccueil');
   const k1 = await p.evaluate(() => [document.activeElement.id, document.querySelector('#faq-panel-2').offsetParent !== null, document.querySelector('#faq-panel-1').offsetParent === null]);
   await p.keyboard.press('End'); const k2 = await p.evaluate(() => document.activeElement.id);
   await p.keyboard.press('ArrowRight'); const k3 = await p.evaluate(() => document.activeElement.id);
-  ok(k1.join() === 'faq-tab-2,true,true' && k2 === 'faq-tab-3' && k3 === 'faq-tab-1', 'FAQ : onglets au clavier', `${k1} ${k2} ${k3}`);
+  ok(k1.join() === 'faq-tab-2,true,true' && k2 === 'faq-tab-4' && k3 === 'faq-tab-1', 'FAQ : onglets au clavier', `${k1} ${k2} ${k3}`);
 
   // Scrollytelling ordinateur : l'écran du téléphone suit l'étape au centre
   const seen = [];
@@ -182,9 +212,22 @@ console.log('\nMobile');
   await p.tap('#faq-tab-3'); await wait(150);
   const tp = await p.evaluate(() => [document.querySelector('#faq-tab-3').getAttribute('aria-selected'), !!document.querySelector('#faq-panel-3').offsetParent, getComputedStyle(document.querySelector('.faqx__tabs')).overflowX]);
   ok(tp.join() === 'true,true,auto', 'mobile : onglets FAQ au toucher, défilants', tp.join());
-  const mo = await p.evaluate(() => { const a = document.querySelector('.vs__card--alone').getBoundingClientRect().top, w = document.querySelector('.vs__card--with').getBoundingClientRect().top; const d = document.querySelector('.deck').getBoundingClientRect(), f = document.querySelector('[data-lead-form]').getBoundingClientRect(); return [w > a, d.top >= f.bottom]; });
+  const mo = await p.evaluate(() => { const a = document.querySelector('.vs__col--alone').getBoundingClientRect().top, w = document.querySelector('.vs__col--with').getBoundingClientRect().top; const d = document.querySelector('.deck').getBoundingClientRect(), f = document.querySelector('[data-lead-form]').getBoundingClientRect(); return [w > a, d.top >= f.bottom]; });
   ok(mo[0], 'mobile : « Avec Moveocompare » en second');
-  ok(mo[1], 'mobile : pile sous le formulaire');
+  ok(mo[1], 'mobile : carrousel sous le formulaire');
+  const pills = await p.evaluate(() => { const t = document.querySelector('.ex__trips'); return [getComputedStyle(t).overflowX, t.scrollWidth > t.clientWidth, Math.round(t.getBoundingClientRect().height)]; });
+  ok(pills[0] === 'auto' && pills[1] && pills[2] < 140, 'mobile : trajets en pastilles défilantes', pills.join());
+  const fade = await p.evaluate(() => { const t = document.querySelector('.faqx__tabs'); t.scrollLeft = 0; t.dispatchEvent(new Event('scroll')); const a = getComputedStyle(t).maskImage || getComputedStyle(t).webkitMaskImage; t.scrollLeft = t.scrollWidth; t.dispatchEvent(new Event('scroll')); const b = getComputedStyle(t).maskImage || getComputedStyle(t).webkitMaskImage; return [a, b]; });
+  ok(/gradient/.test(fade[0]) && fade[1] === 'none', 'mobile : fondu à droite des onglets FAQ, retiré en fin de défilement', fade.join(' | '));
+  // Glissement au doigt sur le carrousel
+  await p.evaluate(() => window.scrollTo(0, 0));
+  await p.evaluate(() => document.querySelector('.deck').scrollIntoView({ block: 'center' })); await wait(200);
+  const before = await p.evaluate(() => document.querySelector('.dcard.is-current').getAttribute('data-deck-card'));
+  const bx = await p.evaluate(() => { const r = document.querySelector('.deck__cards').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  await p.touchscreen.touchStart(bx.x + 80, bx.y); await p.touchscreen.touchMove(bx.x, bx.y + 4); await p.touchscreen.touchMove(bx.x - 80, bx.y + 6); await p.touchscreen.touchEnd();
+  await wait(200);
+  const after = await p.evaluate(() => document.querySelector('.dcard.is-current').getAttribute('data-deck-card'));
+  ok(+after === (+before + 1) % 5, 'mobile : glissement au doigt vers la gauche → carte suivante', `${before} → ${after}`);
   await p.close();
 }
 
@@ -202,15 +245,17 @@ console.log('\nSans JavaScript · mouvement réduit · villes');
     offers: document.querySelectorAll('.offer').length,
   }));
   ok(r.empty.length === 0, 'sans JS : aucune section vide', r.empty.join(','));
-  ok(r.faqVisible === 9 && r.vsVisible && r.deckFront && r.offers === 3, 'sans JS : FAQ complète, avant/après, pile et exemples visibles', JSON.stringify(r));
+  ok(r.faqVisible === 16 && r.vsVisible && r.deckFront && r.offers === 3, 'sans JS : FAQ complète, avant/après, pile et exemples visibles', JSON.stringify(r));
   await p.close();
   const q = await page(390, true);
   await q.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
   await q.goto(BASE, { waitUntil: 'networkidle0' });
-  const vis = () => q.evaluate(() => [...document.querySelectorAll('.dcard')].filter((c) => getComputedStyle(c).display !== 'none').length);
-  const v0 = await vis(); const t0 = await q.evaluate(() => document.querySelector('.dcard').getAttribute('data-pos')); await wait(3400);
-  const t1 = await q.evaluate(() => document.querySelector('.dcard').getAttribute('data-pos'));
-  ok(v0 === 1 && t0 === t1, 'mouvement réduit : une seule carte fixe', `${v0} ${t0} ${t1}`);
+  const vis = () => q.evaluate(() => [...document.querySelectorAll('.dcard')].filter((c) => getComputedStyle(c).visibility === 'visible').length);
+  const rc = () => q.evaluate(() => document.querySelector('.dcard.is-current').getAttribute('data-deck-card'));
+  await q.evaluate(() => document.querySelector('.deck').scrollIntoView({ block: 'center' }));
+  const v0 = await vis(); const t0 = await rc(); await wait(6000); const t1 = await rc(); await wait(2600); const t2 = await rc();
+  const tr = await q.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.dcard.is-current')).transitionDuration));
+  ok(v0 === 1 && t0 === '0' && t1 === '0' && t2 === '1' && tr < .01, 'mouvement réduit : changement sans animation, toutes les 8 s', `${v0} ${t0} ${t1} ${t2} ${tr}`);
   for (const c of ['paris', 'lyon', 'marseille', 'bordeaux', 'toulouse', 'nice']) {
     await q.goto(`${BASE}villes/demenagement-${c}.html`, { waitUntil: 'networkidle0' });
     const f = await q.evaluate(() => {
