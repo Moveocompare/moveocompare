@@ -5,3 +5,7 @@
 
 [build.environment]
   NODE_VERSION = "22"
+
+# Module officiel Netlify pour Next.js (sert les pages, l'API et les redirections).
+[[plugins]]
+  package = "@netlify/plugin-nextjs"

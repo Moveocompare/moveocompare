@@ -9,3 +9,6 @@ next-env.d.ts
 .resend-outbox/
 tests/out/
 tools/photos-src/
+
+# Local Netlify folder
+.netlify
