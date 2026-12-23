@@ -574,8 +574,21 @@
   }
 
   // Grilles de cartes : jamais une carte seule sur la dernière ligne (même règle que tools/build.mjs)
+  // Grille à compléter (blog) : cartes toutes identiques ; on affiche « Voir mon prix » puis, si besoin, les outils pour remplir la dernière ligne
+  var fillMq = window.matchMedia ? [window.matchMedia('(min-width: 1024px)'), window.matchMedia('(min-width: 640px)')] : null;
+  function fillGrid(grid) {
+    var items = Array.prototype.filter.call(grid.children, function (li) { return !li.hasAttribute('data-fill'); });
+    var n = items.filter(function (li) { return !li.hidden; }).length;
+    var c = fillMq ? (fillMq[0].matches ? 3 : fillMq[1].matches ? 2 : 1) : 3, k = 1;
+    while ((n + k) % c) k++;
+    Array.prototype.forEach.call(grid.querySelectorAll('[data-fill]'), function (li) { li.hidden = +li.getAttribute('data-fill') >= k; });
+  }
+  var fillGrids = document.querySelectorAll('[data-fill-grid]');
+  Array.prototype.forEach.call(fillGrids, fillGrid);
+  if (fillMq) fillMq.forEach(function (m) { if (m.addEventListener) m.addEventListener('change', function () { Array.prototype.forEach.call(fillGrids, fillGrid); }); });
   function layoutGrid(grid) {
     if (!grid) return;
+    if (grid.hasAttribute('data-fill-grid')) { fillGrid(grid); return; }
     var vis = Array.prototype.filter.call(grid.children, function (li) { return !li.hidden; }), n = vis.length;
     var r = n % 3;
     grid.setAttribute('data-cols', '3');

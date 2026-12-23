@@ -472,13 +472,14 @@ console.log('\nMobile');
   const mo = await p.evaluate(() => { const d = document.querySelector('.deck__cards').getBoundingClientRect(), f = document.querySelector('[data-lead-form]').getBoundingClientRect(); return [true, d.bottom <= f.top]; });
   ok(mo[1], 'mobile : carte d\'exemple de prix entre la phrase et les 4 boutons');
   // Ce que vous évitez (mobile) : un seul téléphone, interrupteur au-dessus, bascule une fois tout seul ; les 3 lignes suivent
-  const vsState = () => p.evaluate(() => { const vs = document.querySelector('[data-vs]'); const shown = [...vs.querySelectorAll('.vs__col')].filter((c) => c.offsetParent); return { mode: vs.getAttribute('data-mode'), phones: shown.map((c) => c.querySelectorAll('.phone').length).join(), rows: shown[0] ? [...shown[0].querySelectorAll('.vs__list li')].map((li) => li.textContent.replace(/[\s ]+/g, ' ').replace(/^(Seul|Avec Moveocompare) : /, '').trim()).join('|') : '', sw: (() => { const s = vs.querySelector('.vs__switch').getBoundingClientRect(), ph = shown[0].querySelector('.phone').getBoundingClientRect(); return getComputedStyle(vs.querySelector('.vs__switch')).display === 'flex' && s.bottom <= ph.top; })() }; });
+  const vsState = () => p.evaluate(() => { const vs = document.querySelector('[data-vs]'); const shown = [...vs.querySelectorAll('.vs__col')].filter((c) => c.offsetParent); return { mode: vs.getAttribute('data-mode'), phones: shown.map((c) => [...c.querySelectorAll('.phone')].filter((x) => x.offsetParent).length).join(), rows: shown[0] ? [...shown[0].querySelectorAll('.vs__list li')].map((li) => li.textContent.replace(/[\s ]+/g, ' ').replace(/^(Seul|Avec Moveocompare) : /, '').trim()).join('|') : '', sw: (() => { const s = vs.querySelector('.vs__switch').getBoundingClientRect(), ph = ([...shown[0].querySelectorAll('.vs__list')].find((x) => x.offsetParent) || shown[0]).getBoundingClientRect(); return getComputedStyle(vs.querySelector('.vs__switch')).display === 'flex' && s.bottom <= ph.top; })() }; });
+  await p.goto(BASE, { waitUntil: 'networkidle0' }); // page neuve : la section n'a pas encore été vue
   const v0 = await vsState();
   await p.evaluate(() => document.querySelector('[data-vs]').scrollIntoView({ block: 'center' }));
   await p.waitForFunction(() => document.querySelector('[data-vs]').getAttribute('data-mode') === 'with', { timeout: 5000 }).catch(() => {});
   const v1 = await vsState(); await wait(3000); const v2 = await vsState();
-  ok(v0.mode === 'alone' && v0.phones === '1' && v0.sw && v0.rows === 'Appeler les déménageurs un par un|Répéter dix fois la même chose|Découvrir le prix à la fin' && v1.mode === 'with' && v1.phones === '1' && v1.rows === 'Une seule demande, en 2 minutes|Le prix avant votre numéro|Les déménageurs vous rappellent' && v2.mode === 'with',
-    'mobile : un téléphone, interrupteur au-dessus ; bascule une seule fois toute seule sur « Avec Moveocompare », les 3 lignes changent avec', JSON.stringify([v0, v1, v2]));
+  ok(v0.mode === 'alone' && v0.phones === '0' && v0.sw && v0.rows === 'Appeler les déménageurs un par un|Répéter dix fois la même chose|Découvrir le prix à la fin' && v1.mode === 'with' && v1.phones === '0' && v1.rows === 'Une seule demande, en 2 minutes|Le prix avant votre numéro|Les déménageurs vous rappellent' && v2.mode === 'with',
+    'mobile : sans téléphone (la section tient dans un écran), interrupteur au-dessus ; bascule une seule fois toute seule sur « Avec Moveocompare », les 3 lignes changent avec', JSON.stringify([v0, v1, v2]));
   await p.tap('[data-vs-set="alone"]'); await wait(100);
   ok((await vsState()).mode === 'alone', 'mobile : interrupteur au toucher');
   // Combien ça coûte (mobile) : onglets sur une ligne, liste « Trajet » en pleine largeur dessous, rien de coupé
@@ -491,7 +492,7 @@ console.log('\nMobile');
     const vis = cards.map((c) => { const r = c.getBoundingClientRect(); return Math.round(Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0)) / r.width * 100) / 100; });
     return { ox: getComputedStyle(row).overflowX, vis, best: cards[1].classList.contains('offer--best'), dots: [...document.querySelectorAll('[data-ex-dot]')].map((d) => d.classList.contains('is-on') ? 1 : 0).join(''), dotsShown: getComputedStyle(document.querySelector('.ex__dots')).display };
   });
-  ok(off.ox === 'auto' && off.best && off.vis[1] === 1 && off.vis[2] >= .05 && off.vis[2] <= .5 && off.dots === '010' && off.dotsShown === 'flex', 'mobile : offres défilantes, départ sur la mieux placée, la suivante dépasse à droite, points', JSON.stringify(off));
+  ok(off.ox === 'auto' && off.best && off.vis[1] === 1 && off.vis[0] >= .05 && off.vis[0] <= .5 && off.vis[2] === 0 && off.dots === '100' && off.dotsShown === 'flex', 'mobile : offres défilantes, la mieux placée en tête sur la marge, la suivante dépasse à droite, points', JSON.stringify(off));
   await p.evaluate(() => { const row = document.querySelector('[data-ex-offers]'); row.scrollLeft = row.scrollWidth; }); await wait(300);
   const dots2 = await p.evaluate(() => [...document.querySelectorAll('[data-ex-dot]')].map((d) => d.classList.contains('is-on') ? 1 : 0).join(''));
   ok(dots2 === '001', 'mobile : les points suivent le défilement des offres', dots2);
@@ -904,13 +905,12 @@ console.log('\nV10 : signature visuelle, blog, liens');
   await q.goto(BASE + 'blog.html', { waitUntil: 'networkidle0' });
   await q.evaluate(() => Promise.all([...document.images].map((i) => { i.loading = 'eager'; return i.decode().catch(() => {}); })));
   const bl = await q.evaluate(() => { const ratio = (i) => { const r = i.getBoundingClientRect(); return Math.abs(r.width / r.height - 16 / 9) < .03 && i.complete && i.naturalWidth > 0; };
-    return { h1: document.querySelector('h1').textContent.replace(/\u00a0/g, ' '), pills: [...document.querySelectorAll('.pill')].map((x) => x.textContent.trim()).join('|'), feat: document.querySelectorAll('.feature').length, featImg: ratio(document.querySelector('.feature img')),
-      featSide: (() => { const a = document.querySelector('.feature picture').getBoundingClientRect(), b = document.querySelector('.feature > div').getBoundingClientRect(); return b.left > a.right; })(),
-      cols: (() => { const t = [...document.querySelectorAll('.pgrid li')].map((li) => Math.round(li.getBoundingClientRect().top)); return t[0] === t[1] && t[2] === t[3] && t[2] > t[0]; })(),
-      list: [...document.querySelectorAll('.pgrid li')].map((li) => [li.querySelector('h3').textContent, !!li.querySelector('.pcard__cat').textContent, ratio(li.querySelector('img')), getComputedStyle(li.querySelector('p')).webkitLineClamp, /min de lecture/.test(li.textContent), parseFloat(getComputedStyle(li.querySelector('h3')).fontSize)]),
+    return { h1: document.querySelector('h1').textContent.replace(/\u00a0/g, ' '), pills: [...document.querySelectorAll('.pill')].map((x) => x.textContent.trim()).join('|'), feat: /^À la une/.test(document.querySelector('.pgrid li[data-cat] .pcard__cat').textContent) ? 1 : 0,
+      cols: (() => { const t = [...document.querySelectorAll('.pgrid li')].filter((li) => !li.hidden).map((li) => Math.round(li.getBoundingClientRect().top)); return t[0] === t[1] && t[1] === t[2] && t[3] > t[0] && t.length % 3 === 0; })(),
+      list: [...document.querySelectorAll('.pgrid li[data-cat]')].map((li) => [li.querySelector('h3').textContent, !!li.querySelector('.pcard__cat').textContent, ratio(li.querySelector('img')), getComputedStyle(li.querySelector('p')).webkitLineClamp, /min de lecture/.test(li.textContent), parseFloat(getComputedStyle(li.querySelector('h3')).fontSize)]),
       tools: document.querySelectorAll('.toolcards .toolcard').length }; });
-  ok(bl.h1 === 'Le blog du déménagement' && bl.pills === 'Tous|Prix|Préparer|Villes' && bl.feat === 1 && bl.featImg && bl.featSide && bl.list.length === 7 && bl.list.every((x) => x[1] && x[2] && x[3] === '2' && x[4] && x[5] === 20) && bl.tools === 2,
-    '/blog : titre, filtres, article à la une (image 16:9 à gauche), 7 cartes (image 16:9, catégorie, titre 20 px, extrait 2 lignes, temps de lecture), 2 outils', JSON.stringify({ bad: bl.list.filter((x) => !(x[1] && x[2] && x[3] === '2' && x[4] && x[5] === 20)), n: bl.list.length, tools: bl.tools }));
+  ok(bl.h1 === 'Le blog du déménagement' && bl.pills === 'Tous|Prix|Préparer|Villes' && bl.feat === 1 && bl.cols && bl.list.length === 8 && bl.list.every((x) => x[1] && x[2] && x[3] === '2' && x[4] && x[5] === 20) && bl.tools === 2,
+    '/blog : titre, filtres, grille régulière de 8 articles dont « À la une » en premier (image 16:9, catégorie, titre 20 px, extrait 2 lignes, temps de lecture), 2 outils', JSON.stringify({ bad: bl.list.filter((x) => !(x[1] && x[2] && x[3] === '2' && x[4] && x[5] === 20)), n: bl.list.length, tools: bl.tools }));
   await q.click('.pill[data-cat="Villes"]');
   const fl = await q.evaluate(() => [...document.querySelectorAll('[data-blog-posts] [data-cat]')].filter((e) => e.offsetParent).map((e) => e.getAttribute('data-cat')).join('|'));
   await q.click('.pill[data-cat="Prix"]');
@@ -1265,16 +1265,16 @@ for (const w of [375, 390]) {
 console.log('\nV14 : FAQ, avis, blog, articles');
 {
   // Règles communes : sections 96 / 64 px, texte 17 / 16 px (interligne 1,6), rayons 16 / 999, bordure #E3E7EE
-  for (const [w, mob, pad, fs] of [[1440, false, 96, 17], [390, true, 56, 16]]) {
+  for (const [w, mob, pad, fs] of [[1440, false, 96, 17], [390, true, 48, 16]]) {
     const p = await page(w, mob);
     await p.goto(BASE, { waitUntil: 'networkidle0' });
     const r = await p.evaluate(() => { const b = getComputedStyle(document.body); return { pad: parseFloat(getComputedStyle(document.querySelector('#faq')).paddingTop), fs: parseFloat(b.fontSize), lh: +(parseFloat(b.lineHeight) / parseFloat(b.fontSize)).toFixed(2), line: getComputedStyle(document.documentElement).getPropertyValue('--line').trim(), r: getComputedStyle(document.documentElement).getPropertyValue('--r').trim() }; });
     ok(r.pad === pad && r.fs === fs && r.lh === 1.6 && r.line === '#e3e7ee' && r.r === '16px', `règles communes ${w} px : sections ${pad} px, texte ${fs} px / 1,6, bordure #E3E7EE, rayon 16`, JSON.stringify(r));
     // FAQ : questions 20 px (18 mobile), + / − dans un cercle de 36 px, réponse 17 px ≤ 60ch ; mobile : numéro sous la liste
     const f = await p.evaluate(() => { const s = document.querySelector('#faq .acc summary'), sign = getComputedStyle(document.querySelector('#faq .acc__sign')), a = document.querySelector('#faq .acc[open] .acc__a p'), call = document.querySelector('#faq .faqx__call').getBoundingClientRect(), list = document.querySelector('#faq .faqx__main').getBoundingClientRect();
-      return { q: parseFloat(getComputedStyle(s).fontSize), qfont: /Jakarta/.test(getComputedStyle(s).fontFamily), pad: parseFloat(getComputedStyle(s).paddingTop), sign: [sign.width, sign.borderRadius, sign.borderTopWidth].join(), a: parseFloat(getComputedStyle(a).fontSize), aw: a.getBoundingClientRect().width / parseFloat(getComputedStyle(a).fontSize), below: call.top >= list.bottom, bg: getComputedStyle(document.querySelector('#faq')).backgroundColor }; });
-    ok(f.q === 18 && f.pad === (mob ? 18 : 24) && f.sign === '36px,999px,1px' && f.a === (mob ? 16 : 17) && f.aw <= 40 && f.below === mob && f.bg === 'rgb(255, 255, 255)',
-      `FAQ ${w} px : fond blanc, questions 18 px, cercle 36 px, réponse ≤ 60ch${mob ? ', numéro sous la liste' : ''}`, JSON.stringify(f));
+      return { q: parseFloat(getComputedStyle(s).fontSize), qfont: /Jakarta/.test(getComputedStyle(s).fontFamily), pad: parseFloat(getComputedStyle(s).paddingTop), sign: [sign.width, sign.borderRadius, sign.borderTopWidth].join(), a: parseFloat(getComputedStyle(a).fontSize), aw: a.getBoundingClientRect().width / parseFloat(getComputedStyle(a).fontSize), below: call.top >= list.bottom, callHidden: !document.querySelector('#faq .faqx__call').offsetParent, bg: getComputedStyle(document.querySelector('#faq')).backgroundColor }; });
+    ok(f.q === 18 && f.pad === (mob ? 18 : 24) && f.sign === '36px,999px,1px' && f.a === (mob ? 16 : 17) && f.aw <= 40 && (mob ? f.callHidden : !f.below) && f.bg === 'rgb(255, 255, 255)',
+      `FAQ ${w} px : fond blanc, questions 18 px, cercle 36 px, réponse ≤ 60ch${mob ? ', numéro dans l\'en-tête seulement' : ''}`, JSON.stringify(f));
     await p.close();
   }
   // Articles : colonne 680 px, texte 18 px / 1,7, H2 30 px à 64 px, sommaire collant (ordinateur) ou repliable (mobile),
@@ -1300,10 +1300,10 @@ console.log('\nV14.1 : grilles, photos, cartes, À lire aussi, calculateur');
   await p.goto(BASE + 'blog.html', { waitUntil: 'networkidle0' });
   const orphan = () => p.evaluate(() => { const li = [...document.querySelectorAll('.pgrid li')].filter((x) => x.offsetParent); const rows = {}; li.forEach((x) => { const t = Math.round(x.getBoundingClientRect().top); rows[t] = (rows[t] || 0) + 1; }); const r = Object.keys(rows).map(Number).sort((a, b) => a - b).map((k) => rows[k]); return { n: li.length, rows: r.join(','), cols: getComputedStyle(document.querySelector('.pgrid')).gridTemplateColumns.split(' ').length }; });
   const g = await orphan();
-  ok(g.n === 7 && g.rows.split(',').every((r) => +r > 1) && g.cols === 3, 'blog 1440 : 7 articles sur 3 colonnes, aucune carte seule sur une ligne', JSON.stringify(g));
+  ok(g.n === 9 && g.rows === '3,3,3' && g.cols === 3, 'blog 1440 : 8 articles + « Voir mon prix » sur 3 colonnes, 3 lignes pleines', JSON.stringify(g));
   await p.click('.pill[data-cat="Préparer"]'); const g2 = await orphan();
   await p.click('.pill[data-cat=""]'); const g3 = await orphan();
-  ok(g2.n === 3 && [g2, g3].every((x) => x.rows.split(',').every((r) => +r > 1)), 'blog : après filtrage, aucune carte seule sur une ligne', JSON.stringify([g2, g3]));
+  ok(g2.n === 6 && [g2, g3].every((x) => x.rows.split(',').every((r) => +r === 3)), 'blog : après filtrage, lignes toujours pleines (cartes de complément)', JSON.stringify([g2, g3]));
   await p.close();
   // Règle générale (n cartes) : même calcul que le site
   const layout = (n) => { const cols = n % 3 === 1 && n > 1 && n % 2 === 0 ? 2 : 3; const cells = n + (n % 3 === 1 && n > 1 && n % 2 === 1 ? 1 : 0); return cells % cols === 1 && n > 1 ? 'orpheline' : 'ok'; };

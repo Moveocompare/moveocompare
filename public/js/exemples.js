@@ -113,10 +113,9 @@
     var row = box.querySelector('[data-ex-offers]');
     if (!row || row.scrollWidth <= row.clientWidth + 4) return;
     var cards = row.children, dots = box.querySelectorAll('[data-ex-dot]');
-    var best = row.querySelector('.offer--best') || cards[0];
-    row.scrollLeft = best.offsetLeft - cards[0].offsetLeft; // départ sur l'offre la mieux placée, alignée sur la marge ; la suivante dépasse à droite
+    row.scrollLeft = 0; // départ aligné sur la marge de 20 px, rien à gauche ; l'offre la mieux placée est en tête (CSS order) et la suivante dépasse à droite
     var raf = null;
-    var step = cards[1].offsetLeft - cards[0].offsetLeft; // mesuré une fois : aucun calcul de mise en page au défilement
+    var step = Math.abs(cards[1].offsetLeft - cards[0].offsetLeft); // mesuré une fois : aucun calcul de mise en page au défilement
     var sync = function () {
       raf = null;
       var i = Math.max(0, Math.min(cards.length - 1, Math.round(row.scrollLeft / step)));

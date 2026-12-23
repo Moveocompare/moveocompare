@@ -36,6 +36,27 @@ for (const rel of PAGES) for (const w of [375, 390, 1440]) {
       const rc = e.getBoundingClientRect(); if (rc.width < 2 || rc.height < 2) return;
       if (rc.right > innerWidth + 0.5 || rc.left < -0.5) out.cut.push(nm(e) + ` ${Math.round(rc.left)}→${Math.round(rc.right)}`);
     });
+    // Chaque texte, ligne par ligne, tient dans chaque boîte qui le contient (carte, fond, bordure, overflow coupé) et dans l'écran.
+    // Seul un conteneur à défilement voulu (overflow auto / scroll : carrousels) arrête la remontée.
+    out.box = [];
+    const boxy = (a, st) => /hidden|clip/.test(st.overflowX) || (st.backgroundColor !== 'rgba(0, 0, 0, 0)' && st.backgroundColor !== 'transparent') || parseFloat(st.borderLeftWidth) > 0 || parseFloat(st.borderRightWidth) > 0;
+    const tw0 = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n; (n = tw0.nextNode());) {
+      const el = n.parentElement; if (!el || !n.textContent.trim() || el.closest('script, style, noscript, .marquee, [aria-hidden="true"] .marquee') || !vis(el)) continue;
+      const rg = document.createRange(); rg.selectNodeContents(n);
+      const rs = [...rg.getClientRects()].filter((x) => x.width > 0.5 && x.height > 0.5); if (!rs.length) continue;
+      let bad = null;
+      for (let a = el; a && a !== document.body && !bad; a = a.parentElement) {
+        const st = getComputedStyle(a), ar = a.getBoundingClientRect();
+        if (ar.width <= 2 || st.clipPath !== 'none' || st.clip !== 'auto') { bad = 'skip'; break; } // texte masqué pour l'accessibilité
+        if (/auto|scroll/.test(st.overflowX)) break;
+        if (st.position === 'fixed' && a !== el && !boxy(a, st)) break;
+        if (!boxy(a, st)) continue;
+        for (const x of rs) if (x.right > ar.right + 1 || x.left < ar.left - 1) { bad = nm(el) + ` ${Math.round(x.left)}→${Math.round(x.right)} hors de ${nm(a).split(' « ')[0]} ${Math.round(ar.left)}→${Math.round(ar.right)}`; break; }
+      }
+      if (!bad && !el.closest(CAROUSEL)) for (const x of rs) if (x.right > innerWidth + 0.5 || x.left < -0.5) { bad = nm(el) + ` ${Math.round(x.left)}→${Math.round(x.right)} hors écran`; break; }
+      if (bad && bad !== 'skip') out.box.push(bad);
+    }
     // Bords : texte hors boîte aligné sur la marge du conteneur (gauche), jamais au-delà (droite)
     document.querySelectorAll('main h1, main h2, main h3, main p, main ul, main ol, main .btn, main .kicker, main table, main figure, main .lead-mount').forEach((e) => {
       if (!vis(e) || e.closest(CAROUSEL) || e.parentElement.closest(BOX)) return;
@@ -75,6 +96,7 @@ for (const rel of PAGES) for (const w of [375, 390, 1440]) {
   const tag = `${rel || 'accueil'} ${w}`;
   ok(r.over <= 0, `${tag} : rien ne déborde`, r.over);
   ok(!r.cut.length, `${tag} : aucun élément coupé`, r.cut.slice(0, 6).join(' | '));
+  ok(!r.box.length, `${tag} : chaque texte tient dans sa carte et dans l'écran`, r.box.slice(0, 6).join(' | '));
   ok(!r.edge.length, `${tag} : bords alignés sur la grille`, r.edge.slice(0, 6).join(' | '));
   ok(!r.dash.length, `${tag} : aucun tiret long`, r.dash.slice(0, 4).join(' | '));
   ok(!r.widow.length, `${tag} : aucun titre terminé par un mot seul`, r.widow.slice(0, 4).join(' | '));

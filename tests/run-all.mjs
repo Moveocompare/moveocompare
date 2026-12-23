@@ -1,6 +1,6 @@
 // npm test : construit le site si besoin, démarre Next.js en mode test (aucun e-mail réel),
 // prépare une copie des pages servies, puis lance tous les tests.
-//   node tests/run-all.mjs [--build] [--only=tarifs,api,urls,seo,site,visual]
+//   node tests/run-all.mjs [--build] [--only=tarifs,api,urls,seo,site,demandes,visual]
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn, execSync } from 'node:child_process';
@@ -54,6 +54,7 @@ if (want('api')) results.api = await run('tests/api.test.mjs');
 if (want('urls')) results.urls = await run('tests/urls.test.mjs');
 if (want('seo')) results.seo = await run('tests/seo.test.mjs');
 if (want('site')) results.site = await run('tests/test.mjs');
+if (want('demandes')) results.demandes = await run('tests/demandes.test.mjs');
 if (want('visual')) results.visual = await run('tests/visual.test.mjs');
 stop();
 if (/Error|error/.test(log)) console.log('\nJournal du serveur (extraits) :\n' + log.split('\n').filter((l) => /rror/.test(l)).slice(0, 10).join('\n'));

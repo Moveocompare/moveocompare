@@ -46,6 +46,6 @@ Vos propres photos (vraie équipe, vrais clients avec leur accord) seront toujou
 | `ville-strasbourg-*` | Page Strasbourg | [Pexels 22591531](https://www.pexels.com/photo/22591531/) | licence Pexels |
 | `ville-rennes-*` | Page Rennes | [Pexels 30504816](https://www.pexels.com/photo/30504816/) | licence Pexels |
 | `ville-montpellier-*` | Page Montpellier | [Pexels 20350451](https://www.pexels.com/photo/20350451/) | licence Pexels |
-| `blog/demenagement-longue-distance-*` | Article « Longue distance » | [Pexels 14091245](https://www.pexels.com/photo/a-truck-moving-on-the-road-14091245/) | licence Pexels |
+| `blog/demenagement-longue-distance-*` | Article « Longue distance » | [Pexels 7464401](https://www.pexels.com/photo/men-working-for-a-moving-company-7464401/) | licence Pexels |
 | `blog/comparer-devis-demenagement-*` | Article « Comparer des devis » | [Pexels 4506260](https://www.pexels.com/photo/happy-male-taking-notes-with-carton-boxes-4506260/) | licence Pexels |
-| `blog/stationnement-demenagement-*` | Article « Stationnement » | [Pexels 7464401](https://www.pexels.com/photo/men-working-for-a-moving-company-7464401/) | licence Pexels |
+| `blog/stationnement-demenagement-*` | Article « Stationnement » | [Pexels 7464403](https://www.pexels.com/photo/7464403/) | licence Pexels |

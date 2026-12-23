@@ -345,7 +345,7 @@ var LEAD_CONFIG = {
           screen('date', 'Quand souhaitez-vous déménager ?', 'Une date approximative suffit. Les prix varient selon la saison.',
             textField('date', 'Date souhaitée', 'type="date" name="date" min="' + iso(today) + '" max="' + iso(maxDate) + '"') +
             '<fieldset class="group"><legend class="field__label">Vos dates sont-elles flexibles ?</legend>' +
-            tiles('flex', 'radio', [{ value: 'fixe', label: 'Date fixe', checked: true }, { value: 'semaine', label: '± 1 semaine' }, { value: 'mois', label: '± 1 mois' }], 'tiles--3') + '</fieldset>') +
+            tiles('flex', 'radio', [{ value: 'fixe', label: 'Date fixe', checked: true }, { value: 'semaine', label: '±\u00a01\u00a0semaine' }, { value: 'mois', label: '±\u00a01\u00a0mois' }], 'tiles--3') + '</fieldset>') +
           screen('acces', 'Quels étages ?', 'Sans ascenseur, il faut plus de temps : le prix en tient compte.',
             floorBlock('dep', 'Au départ') + floorBlock('arr', 'À l\'arrivée')) +
           screen('volume', 'Vous avez beaucoup d\'affaires ?', 'Nous en déduisons le volume. Vous pouvez le corriger si vous le connaissez.',
@@ -389,7 +389,7 @@ var LEAD_CONFIG = {
 
     var panel = root.querySelector('.flow__panel');
     var form = root.querySelector('form');
-    var scroller = root.querySelector('.flow__screens');
+    var scroller = root.querySelector('.flow__body');
     var $ = function (s) { return root.querySelector(s); };
     var $$ = function (s) { return Array.prototype.slice.call(root.querySelectorAll(s)); };
     var checked = function (n) { var el = form.querySelector('input[name="' + n + '"]:checked'); return el ? el.value : ''; };

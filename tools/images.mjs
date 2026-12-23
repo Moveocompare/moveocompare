@@ -49,13 +49,14 @@ const partners = JSON.parse(fs.readFileSync(out('data/partenaires.json'), 'utf8'
 async function prepare(p) {
   const t = p.traitement;
   let img = sharp(out(p.source)).ensureAlpha();
+  if (t === 'blanc-sur-couleur') img = sharp(await img.resize({ width: 436, kernel: 'lanczos3' }).png().toBuffer()); // icône d'appli de 109 px : agrandie avant le détourage pour des bords nets
   if (t && t.zone) { const [left, top, width, height] = t.zone; img = sharp(await img.extract({ left, top, width, height }).png().toBuffer()); }
   if (t === 'fond-blanc' || t === 'blanc-sur-couleur') {
     const { data, info } = await img.raw().toBuffer({ resolveWithObject: true });
     for (let i = 0; i < data.length; i += 4) {
       const m = Math.min(data[i], data[i + 1], data[i + 2]);
       if (t === 'fond-blanc') { data[i + 3] = m > 235 ? 0 : m > 200 ? Math.min(data[i + 3], Math.round((235 - m) / 35 * 255)) : data[i + 3]; }
-      else { const a = Math.max(0, Math.min(255, (m - 150) * 255 / 105)); data[i] = 40; data[i + 1] = 48; data[i + 2] = 60; data[i + 3] = Math.round(a * data[i + 3] / 255); }
+      else { const a = Math.max(0, Math.min(255, (data[i] - 170) * 255 / 70)); /* rouge < 170 : fond bleu et son motif, transparents */ data[i] = 40; data[i + 1] = 48; data[i + 2] = 60; data[i + 3] = Math.round(a * data[i + 3] / 255); }
     }
     img = sharp(await sharp(data, { raw: info }).png().toBuffer());
   }
