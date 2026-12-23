@@ -119,8 +119,8 @@ for (const url of PAGES) for (const [w, mob] of [[375, true], [390, true], [1440
     }).slice(0, 5).map((e) => (e.className || e.tagName) + ':' + Math.round(e.getBoundingClientRect().left) + '→' + Math.round(e.getBoundingClientRect().right)),
     headers: document.querySelectorAll('header.header, .header').length,
     footers: document.querySelectorAll('[data-footer]').length,
-    logo: document.querySelectorAll('.logo .logo__o').length,
-    oldLogo: document.querySelectorAll('.brand__icon, .brand__name').length,
+    logo: [...document.querySelectorAll('img.logo')].filter((i) => /brand\/logo(-fond-nuit)?\.svg$/.test(i.getAttribute('src'))).length + (document.querySelector('.site-header img.logo')?.naturalWidth > 0 ? 0 : -9),
+    oldLogo: document.querySelectorAll('.logo__o, .logo__c, .brand__icon, .brand__name, img[src*="assets/logo/"], link[href*="assets/logo/"]').length,
     h1: document.querySelectorAll('h1').length,
     ids: (() => { const s = {}; let d = 0; document.querySelectorAll('[id]').forEach((e) => { if (s[e.id]) d++; s[e.id] = 1; }); return d; })(),
   }));
@@ -730,7 +730,7 @@ console.log('\nParcours complet (exemple → formulaire prérempli, cookies refu
   const mails = outbox().slice(m0), mi = mails.find((m) => m.to[0] === 'contact@moveocompare.fr'), mc = mails.find((m) => m.to[0] !== 'contact@moveocompare.fr');
   const fi = mailFields(mi);
   ok(sent.length === n0 + 1 && mails.length === 2 && fi['Type de logement'] === 'T3' && (fi['Adresse de départ'] || '').includes(st.dep) && fi['Moment d\'appel préféré'] === 'Soir', 'demande envoyée au serveur (mode test, aucun e-mail réel) : e-mail interne avec trajet, logement et moment d\'appel « Soir »', JSON.stringify(fi).slice(0, 300));
-  ok(mc && /Merci .*votre demande est bien reçue/.test(mc.text) && /Prix habituel pour ce déménagement : .*€/.test(mc.text) && mc.reply_to === 'contact@moveocompare.fr' && mc.from === 'Moveocompare <bonjour@mail.moveocompare.fr>', 'e-mail au client : récapitulatif et estimation, expéditeur et réponse à contact@', mc ? mc.text.slice(0, 200) : 'absent');
+  ok(mc && /Merci .*, c'est bien reçu\./.test(mc.text) && /Votre estimation : .*€ à .*€/.test(mc.text) && mc.reply_to === 'contact@moveocompare.fr' && mc.from === 'Moveocompare <bonjour@mail.moveocompare.fr>', 'e-mail au client : récapitulatif et estimation, expéditeur et réponse à contact@', mc ? mc.text.slice(0, 200) : 'absent');
   const ev = await p.evaluate(() => JSON.parse(sessionStorage.getItem('__ev') || '[]'));
   ok(ev.some((e) => e[0] === 'conversion' && e[1] === 'AW-18203640088') && !ev.some((e) => e[1] === 'G-2BC8LJBT5D'), 'cookies refusés : conversion Google Ads au chargement de merci (mode consentement, script Google non chargé), aucun événement GA4', JSON.stringify(ev));
   await merciCheck(p, 'exemple', st.dep);

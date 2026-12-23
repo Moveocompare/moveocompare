@@ -36,15 +36,40 @@ console.log('\nRoute /api/devis');
   const m = mails().slice(n), mi = m.find((x) => x.to[0] === 'contact@moveocompare.fr'), mc = m.find((x) => x.to[0] === 'camille@exemple.fr');
   const f = fields(mi);
   ok(r.status === 200 && r.data.ok === true && m.length === 2, 'demande valide : 200, 2 e-mails préparés (aucun envoi réel en mode test)', JSON.stringify(r));
-  ok(mi && mi.from === 'Moveocompare <bonjour@mail.moveocompare.fr>' && mi.reply_to === 'camille@exemple.fr' && /^Nouvelle demande de devis : Lyon → Paris \(T3\)$/.test(mi.subject) && mi.html.includes('<html') && mi.text.length > 200,
+  ok(mi && mi.from === 'Moveocompare <bonjour@mail.moveocompare.fr>' && mi.reply_to === 'camille@exemple.fr' && /^Nouvelle demande · Lyon → Paris · T3 · \d\d\/\d\d\/\d{4} · SEO$/.test(mi.subject) && mi.html.includes('<html') && mi.text.length > 200,
     'e-mail interne : à contact@, expéditeur Moveocompare <bonjour@mail.moveocompare.fr>, version HTML et version texte', mi && mi.subject);
   ok(f['Page d\'arrivée sur le site'] === '/villes/demenagement-lyon' && f['Site référent'] === 'https://www.google.fr/' && f['GCLID'] === '—' && f['Source (utm_source)'] === '—' && /^seo /.test(f['Source calculée']),
     'e-mail interne : origine complète (page d\'arrivée, référent, gclid, utm) et source calculée « seo »', JSON.stringify(f).slice(0, 300));
   ok(f['Étage au départ'] === '3e ou 4e étage' && f['Ascenseur au départ'] === 'Non' && f['Ascenseur à l\'arrivée'] === 'Sans objet' && f['Services souhaités'] === 'Emballage des cartons' && f['Téléphone'] === '06 12 34 56 78' && /€/.test(f['Estimation (calcul serveur)']),
     'e-mail interne : champs de la demande et estimation recalculée par le serveur', JSON.stringify(f).slice(0, 300));
-  ok(mc && mc.reply_to === 'contact@moveocompare.fr' && /Merci Camille/.test(mc.text) && /Lyon → Paris/.test(mc.text) && /Prix habituel pour ce déménagement : [\d\s\u00a0]+€ – [\d\s\u00a0]+€/.test(mc.text) && /01 89 62 92 42/.test(mc.text),
+  ok(mc && mc.reply_to === 'contact@moveocompare.fr' && /Merci Camille, c'est bien reçu\./.test(mc.text) && /Lyon → Paris/.test(mc.text) && /Votre estimation : [\d\s\u00a0]+€ à [\d\s\u00a0]+€/.test(mc.text) && /01 89 62 92 42/.test(mc.text),
     'e-mail client : récapitulatif, estimation, téléphone ; réponse à contact@', mc && mc.text.slice(0, 160));
   ok(mc && /prefers-color-scheme: dark/.test(mc.html) && /color-scheme" content="light dark"/.test(mc.html), 'e-mails lisibles en mode sombre (couleurs adaptées)');
+  // Refonte des modèles : objet, aperçu, logo, contenu, honnêteté
+  ok(mc && /^Lyon → Paris : votre estimation, [\d\s ]+€ à [\d\s ]+€$/.test(mc.subject), 'e-mail client : objet « Départ → Arrivée : votre estimation, min à max »', mc && mc.subject);
+  ok(mc && mc.html.includes('Les déménageurs de votre trajet vous appellent sous 24 à 48 h. Voici comment ça se passe.') && /display:none[^>]*>Les déménageurs de votre trajet/.test(mc.html), 'e-mail client : texte d\'aperçu caché en tête');
+  const logoOk = (h) => /<img class="em-logo-l" src="https:\/\/moveocompare\.fr\/brand\/logo-email@2x\.png" width="160" height="28" alt="Moveocompare"/.test(h) && !/<svg/i.test(h);
+  ok(mi && mc && logoOk(mi.html) && logoOk(mc.html), 'en-tête : logo PNG 2x hébergé sur moveocompare.fr, 160 px, alt « Moveocompare », aucun SVG');
+  ok(mc && /jusqu'à 5/.test(mc.text) && !/\b(5|cinq) déménageurs\b/.test(mc.text) && /Sous 24 à 48 h : Ils vous appellent[^\n]*Créneau préféré : le soir\./.test(mc.text) && /sans obligation/.test(mc.text),
+    'e-mail client : 3 étapes, « jusqu\'à 5 » (aucun nombre garanti), créneau repris', mc && mc.text.slice(0, 400));
+  ok(mc && /Pensez à répondre aux numéros inconnus/.test(mc.text) && /Estimation indicative : le devis définitif dépend du déménageur\./.test(mc.text) && /checklist-demenagement\.html/.test(mc.html) && /calcul-volume-demenagement\.html/.test(mc.html),
+    'e-mail client : encadré numéros inconnus, mention indicative, liens checklist et calculateur');
+  const foot = 'Vous recevez cet e-mail suite à votre demande de devis sur moveocompare.fr.';
+  ok(mc && mc.html.includes(foot) && mc.text.includes(foot) && /href="tel:\+33189629242"/.test(mc.html) && mc.html.includes('mailto:contact@moveocompare.fr'), 'pied de page : téléphone cliquable, e-mail, site, raison de l\'envoi');
+  ok(mi && new RegExp('href="tel:\\+33612345678"').test(mi.html) && mi.html.includes('mailto:camille@exemple.fr') && /Moment d'appel : Soir/.test(mi.text), 'e-mail interne : téléphone et e-mail cliquables, créneau en haut');
+  const copie = (mi?.text || '').split(/À COPIER POUR LE DÉMÉNAGEUR\n-+\n/)[1]?.split('\n--\n')[0] || '';
+  ok(/Départ : 12 Rue de la République/.test(copie) && /Logement : T3/.test(copie) && /06 12 34 56 78/.test(copie) && !/GCLID|utm|Source|référent|Estimation|€/i.test(copie), 'e-mail interne : bloc « À copier pour le déménageur » complet, sans l\'origine ni l\'estimation', copie.slice(0, 300));
+  const SPAM = /gratuit|urgent|offre|promo|garanti|100 ?%|gagn|cadeau|félicitations|cliquez|argent|crédit|!!|\$\$|€€/i;
+  ok(mc && mi && !SPAM.test(mc.subject) && !SPAM.test(mi.subject) && !SPAM.test('Les déménageurs de votre trajet vous appellent sous 24 à 48 h. Voici comment ça se passe.') && mc.subject === mc.subject.normalize() && !/[A-Z]{6,}/.test(mc.subject),
+    'objets et texte d\'aperçu : aucun mot déclencheur d\'anti-spam, pas de majuscules criardes', [mc?.subject, mi?.subject].join(' | '));
+}
+{
+  const n = mails().length;
+  const corse = { ...LEAD(), arr: { label: 'Cours Napoléon 20000 Ajaccio', cp: '20000', city: 'Ajaccio', citycode: '2A004', lat: 41.9192, lon: 8.7386 } };
+  const r = await post(corse);
+  const m = mails().slice(n), mi = m.find((x) => x.to[0] === 'contact@moveocompare.fr'), mc = m.find((x) => x.to[0] === 'camille@exemple.fr');
+  ok(r.status === 200 && mi && /^HORS ZONE · Nouvelle demande · Lyon → Ajaccio · T3 · /.test(mi.subject) && mc && /^Lyon → Ajaccio : votre demande de devis est bien reçue$/.test(mc.subject) && /Devis sur mesure/.test(mc.html),
+    'hors zone (Corse) : « HORS ZONE » en tête de l\'objet interne ; client : devis sur mesure, sans prix inventé', [mi?.subject, mc?.subject].join(' | '));
 }
 {
   const n = mails().length;
