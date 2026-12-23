@@ -308,7 +308,7 @@ var LEAD_CONFIG = {
     }
     function screen(key, title, sub, body) {
       return '<section class="screen" data-screen="' + key + '" aria-labelledby="ms-' + key + '" hidden>' +
-        '<h2 class="screen__title" id="ms-' + key + '" tabindex="-1">' + title + '</h2>' +
+        '<h2 class="screen__title" id="ms-' + key + '" tabindex="-1">' + title.replace(/([0-9A-Za-zÀ-ÿ'’]+(?:-[0-9A-Za-zÀ-ÿ'’]+)+)/g, '<span class="nw">$1</span>') + '</h2>' + // jamais de coupure après un trait d'union
         (sub ? '<p class="screen__sub">' + sub + '</p>' : '') + body + '</section>';
     }
 

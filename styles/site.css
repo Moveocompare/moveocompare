@@ -952,14 +952,14 @@ input[type="date"].input + .input-ok { right: 46px; }
   .js .vs[data-mode="alone"] .vs__col--with, .js .vs[data-mode="with"] .vs__col--alone { display: none; }
   .js .vs[data-mode] .vs__col { animation: vs-swap .35s var(--ease); }
   .vs__phone { margin-bottom: var(--s1); }
-  .phone--vs { zoom: .54; }
+  .phone--vs { zoom: .44; } /* version compacte : la bascule Seul / Avec reste visible */
   .js .vs__col .vs__list { display: none; }
   .js .vs__pairs { display: grid; }
   .vs__pairs li { display: grid; gap: 6px; padding: 12px 0; border-top: 1px solid var(--on-navy-line); }
   .vs__pairs p { font-size: 1rem; gap: 10px; }
 }
-@media (max-width: 859.98px) and (max-height: 760px) { .phone--vs { zoom: .46; } }
-@media (max-width: 859.98px) and (min-height: 761px) and (max-height: 830px) { .phone--vs { zoom: .5; } }
+@media (max-width: 859.98px) and (max-height: 760px) { .phone--vs { zoom: .4; } }
+@media (max-width: 859.98px) and (min-height: 761px) and (max-height: 830px) { .phone--vs { zoom: .42; } }
 @keyframes vs-swap { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
 /* ── Avis : 3 cartes de même hauteur (mobile : carrousel, carte suivante visible) ── */
@@ -1214,7 +1214,6 @@ input[type="date"].input + .input-ok { right: 46px; }
 }
 
 /* Mobile : chaque section de l'accueil tient dans un écran de téléphone (375 × 812, 390 × 844) */
-@media (max-width: 859.98px) { .vs__phone { display: none; } }
 @media (max-width: 1023.98px) {
   .faqx__intro { display: none; }
   .ex__trip-k { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

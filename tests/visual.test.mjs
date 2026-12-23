@@ -23,7 +23,7 @@ for (const rel of PAGES) for (const w of [375, 390, 1440]) {
   await p.goto(BASE + rel, { waitUntil: 'networkidle0' });
   await p.evaluate(() => document.fonts.ready);
   const r = await p.evaluate((mob) => {
-    const out = { cut: [], edge: [], dash: [], widow: [], split: [], fill: [], over: document.documentElement.scrollWidth - innerWidth };
+    const out = { hyph: [], cut: [], edge: [], dash: [], widow: [], split: [], fill: [], over: document.documentElement.scrollWidth - innerWidth };
     const CAROUSEL = '.marquee, .quotes, .ex__offers, .pgrid--row, .faqx__tabs, .ex__tabs, .phone, .deck__view, .deck, .story__tabs, .sticky-cta, .vbar, .cookie, .flow, .mobile-menu';
     const BOX = '.card, .pcard, .citycard, .route-card, .pricecard, .toolcard, .callout, .table-wrap, .quote, .offer, .dcard, .room, .ctaband__card, .final__card, .status__aside, .status__recap, .vtotal, .summary, .toc--top, .acc, .ds-frame, .ds-sw, .feature, .stats, .chips, .pills, .quick, .ex__bar, .callbox, .phase, .task, .next, .vs, .founder__main, .ds-row, .ds-space, .estimate, .plan-date, .progress, .notice, .hub-jump, .breadcrumb, .article-meta, .trust__inner, .steps3, .story, .footer__grid, .faqx__aside';
     const vis = (e) => { const s = getComputedStyle(e); return e.offsetParent !== null && s.visibility !== 'hidden' && +s.opacity > 0.01; };
@@ -84,8 +84,14 @@ for (const rel of PAGES) for (const w of [375, 390, 1440]) {
       }
     }
     // Titres : jamais un mot seul sur la dernière ligne
-    document.querySelectorAll('main h1, main h2, main h3, footer h2').forEach((h) => {
+    document.querySelectorAll('main h1, main h2, main h3, main h4, footer h2').forEach((h) => {
       if (!vis(h)) return;
+      // Jamais de retour à la ligne juste après un trait d'union (« souhaitez- / vous »)
+      const twh = document.createTreeWalker(h, NodeFilter.SHOW_TEXT);
+      for (let n; (n = twh.nextNode());) for (const m of n.textContent.matchAll(/[0-9A-Za-zÀ-ÿ]-(?=[0-9A-Za-zÀ-ÿ])/g)) {
+        const a = lineOf(n, m.index + 1, m.index + 2), b = lineOf(n, m.index + 2, m.index + 3);
+        if (a.length && b.length && Math.round(b[0].top) > Math.round(a[0].top) + 2) out.hyph.push(h.textContent.trim().replace(/\s+/g, ' ').slice(0, 70));
+      }
       const words = []; const tw = document.createTreeWalker(h, NodeFilter.SHOW_TEXT);
       for (let n; (n = tw.nextNode());) { if (!vis(n.parentElement)) continue; for (const m of n.textContent.matchAll(/[^\s\u00a0]+/g)) { const rs = lineOf(n, m.index, m.index + m[0].length); if (rs.length) words.push([m[0], Math.round(rs[rs.length - 1].top)]); } }
       const lines = [...new Set(words.map((x) => x[1]))].sort((a, b) => a - b);
@@ -99,6 +105,7 @@ for (const rel of PAGES) for (const w of [375, 390, 1440]) {
   ok(!r.box.length, `${tag} : chaque texte tient dans sa carte et dans l'écran`, r.box.slice(0, 6).join(' | '));
   ok(!r.edge.length, `${tag} : bords alignés sur la grille`, r.edge.slice(0, 6).join(' | '));
   ok(!r.dash.length, `${tag} : aucun tiret long`, r.dash.slice(0, 4).join(' | '));
+  ok(!r.hyph.length, `${tag} : aucun titre coupé juste après un trait d'union`, r.hyph.slice(0, 4).join(' | '));
   ok(!r.widow.length, `${tag} : aucun titre terminé par un mot seul`, r.widow.slice(0, 4).join(' | '));
   ok(!r.split.length, `${tag} : aucune fourchette de prix sur deux lignes`, r.split.slice(0, 4).join(' | '));
   ok(!r.fill.length, `${tag} : aucun texte à remplir`, r.fill.join(' | '));
