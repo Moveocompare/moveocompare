@@ -232,7 +232,12 @@
   });
 
   /* ── 5. Liens « Mon estimation » et barre d'action mobile ──────────── */
-  function formTarget() { return document.getElementById('estimation'); }
+  function formTarget() { // #estimation s'il est affiché, sinon le premier formulaire visible (cartes masquées sur mobile)
+    var t = document.getElementById('estimation');
+    if (t && t.offsetParent) return t;
+    var m = Array.prototype.filter.call(document.querySelectorAll('[data-lead-form]'), function (x) { return x.offsetParent; })[0];
+    return m ? (m.closest('.pricecard, .ctaband__card') || m) : t;
+  }
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* Bandeau des partenaires : défilement en pause dès qu'il sort de l'écran */
@@ -497,7 +502,8 @@
       });
       if (list.length < 2) return;
       statsEl.innerHTML = list.map(function (s) {
-        var lab = esc(s.libelle) + (s.id === 'note' ? ' sur ' + esc(s.nbAvis) + ' avis' : '');
+        // Libellé court sur mobile (une seule ligne), complet sur ordinateur
+        var lab = (filled(s.libelleCourt) && s.libelle.indexOf(s.libelleCourt) === 0 ? esc(s.libelleCourt) + '<span class="m-hide">' + esc(s.libelle.slice(s.libelleCourt.length)) + '</span>' : esc(s.libelle)) + (s.id === 'note' ? ' sur ' + esc(s.nbAvis) + ' avis' : '');
         var link = s.id === 'note' ? '<a class="stats__link" href="' + esc(s.lien) + '" target="_blank" rel="noopener">Voir les avis</a>' : '';
         return '<li><strong>' + esc((s.valeur + (s.suffixe || '')).replace(/ /g, '\u00a0')) + '</strong><span>' + lab + '</span>' + link + '</li>';
       }).join('');
@@ -513,7 +519,7 @@
       var list = validReviews(data).sort(function (a, b) { return (b.date || '') > (a.date || '') ? 1 : (b.date || '') < (a.date || '') ? -1 : 0; });
       if (list.length < 3) return;
       var dateFr = function (d) { try { return new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return d; } };
-      // Un grand « décoratif ouvre chaque carte : on retire les guillemets déjà présents dans le texte pour ne jamais les doubler
+      // On retire les guillemets déjà présents dans le texte pour ne jamais les doubler
       var bare = function (t) { return t.trim().replace(/^[«"“\s ]+/, '').replace(/[»"”\s ]+$/, ''); };
       // Typographie française, texte inchangé : espace insécable entre un nombre et son unité, et avant ! ? : ;
       var fr = function (t) { return t.replace(/(\d) (?=(?:h|€|%|km|m³|min|minutes?|ans?|devis|offres|enfants)(?![\wÀ-ÿ])|€)/g, '$1 ').replace(/ ([!?:;])/g, ' $1'); };
@@ -524,7 +530,6 @@
         var route = esc(a.trajet) + (filled(a.logement) ? ', ' + esc(a.logement) : '');
         var ini = String(a.prenom).trim().split(/\s+/).map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase();
         return '<figure class="quote">' +
-          '<span class="quote__mark" aria-hidden="true">«</span>' +
           '<p class="quote__stars" role="img" aria-label="Note : ' + n + ' sur 5">' + stars + '</p>' +
           '<blockquote><p>' + esc(fr(bare(a.texte))) + '</p></blockquote>' +
           '<figcaption><span class="quote__avatar" aria-hidden="true">' + esc(ini) + '</span><span class="quote__who"><strong>' + esc(a.prenom) + '</strong><span>' + route + '</span>' + (filled(a.date) ? '<time datetime="' + esc(a.date) + '">' + dateFr(a.date) + '</time>' : '') + '</span></figcaption></figure>';
@@ -539,6 +544,14 @@
       var more = reviewsSection.querySelector('[data-reviews-link]');
       if (more && filled(data.lienLaisserAvis)) { more.href = data.lienLaisserAvis; more.parentNode.hidden = false; }
       reviewsSection.hidden = false;
+      // Mobile : un avis long est coupé à 7 lignes ; toucher la carte l'affiche en entier
+      var qTrack = reviewsSection.querySelector('[data-quotes]');
+      Array.prototype.forEach.call(qTrack.querySelectorAll('.quote'), function (q) {
+        var t = q.querySelector('blockquote p');
+        if (t && t.scrollHeight > t.clientHeight + 2) { q.classList.add('is-clamped'); q.setAttribute('tabindex', '0'); q.setAttribute('aria-expanded', 'false'); }
+      });
+      var qToggle = function (e) { var q = e.target.closest('.quote.is-clamped'); if (!q) return; if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return; if (e.type === 'keydown') e.preventDefault(); var o = q.classList.toggle('is-open'); q.setAttribute('aria-expanded', o ? 'true' : 'false'); };
+      qTrack.addEventListener('click', qToggle); qTrack.addEventListener('keydown', qToggle);
       // Mobile : points de pagination sous le défilement horizontal
       var track = reviewsSection.querySelector('[data-quotes]'), dots = reviewsSection.querySelector('[data-quotes-dots]');
       if (dots) {
@@ -564,10 +577,20 @@
   function layoutGrid(grid) {
     if (!grid) return;
     var vis = Array.prototype.filter.call(grid.children, function (li) { return !li.hidden; }), n = vis.length;
-    grid.setAttribute('data-cols', n % 3 === 1 && n > 1 && n % 2 === 0 ? '2' : '3');
+    var r = n % 3;
+    grid.setAttribute('data-cols', '3');
     Array.prototype.forEach.call(grid.children, function (li) { li.classList.remove('wide-2', 'wide-3'); });
-    if (n % 3 === 1 && n > 1 && n % 2 === 1) vis[0].classList.add('wide-3');
+    if (n > 1 && r) { vis[0].classList.add('wide-3'); if (r === 1) vis[n - 1].classList.add('wide-3'); }
     if (n % 2 === 1 && n > 1) vis[n - 1].classList.add('wide-2');
+  }
+
+  // Pied de page : sections repliables sur mobile, toujours ouvertes sur ordinateur
+  var fcols = document.querySelectorAll('[data-fcol]');
+  if (fcols.length && window.matchMedia) {
+    var fmq = window.matchMedia('(max-width: 1023.98px)');
+    var fset = function () { Array.prototype.forEach.call(fcols, function (d) { d.open = !fmq.matches; }); };
+    if (fmq.addEventListener) fmq.addEventListener('change', fset);
+    Array.prototype.forEach.call(fcols, function (d) { d.querySelector('summary').addEventListener('click', function (e) { if (!fmq.matches) e.preventDefault(); }); });
   }
 
   // Blog : filtre par catégorie (Tous · Prix · Préparer · Villes) ; sans JS, tout reste affiché
@@ -590,7 +613,7 @@
   var founderEl = document.querySelector('[data-founder]');
   if (legalEl || founderEl) {
     getJSON('entreprise').then(function (e) {
-      if (legalEl) {
+      if (legalEl && !legalEl.innerHTML.trim()) { // rempli au rendu de la page : rien à faire
         var parts = [];
         if (filled(e.raisonSociale)) parts.push('Moveocompare est un service édité par ' + esc(e.raisonSociale) + (filled(e.formeJuridique) ? ' (' + esc(e.formeJuridique) + ')' : ''));
         if (filled(e.siret)) parts.push('SIRET ' + esc(e.siret));
@@ -638,7 +661,7 @@
         // Recalcul en direct : les montants suivent toujours js/tarifs.js
         var est = P.estimate({ dep: dep, arr: arr, type: type, volume: P.autoVolume(type, 'normal'), etage: 0, mois: 3, services: [] });
         var out = row.querySelector('[data-example-price]');
-        if (out && !est.surMesure) out.textContent = P.euros(est.bas) + ' – ' + P.euros(est.haut);
+        if (out && !est.surMesure) out.textContent = P.num(est.bas) + '\u00a0à\u00a0' + P.euros(est.haut);
       }
       var go = function () {
         if (!window.MC_FORM) return;

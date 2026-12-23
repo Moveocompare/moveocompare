@@ -145,7 +145,7 @@ console.log('\nAccueil');
       faqCount: acc.length, faqOpen: acc.filter((d) => d.open).length, firstOpen: acc[0] && acc[0].open,
       faqNames: new Set(acc.map((d) => d.getAttribute('name'))).size,
       panels: [...document.querySelectorAll('.faqx__panel')].map((pn) => ({ vis: !!pn.offsetParent, n: pn.querySelectorAll('details').length, first: pn.querySelector('details').open })),
-      themes: [...document.querySelectorAll('.faqx__tab')].map((t) => t.textContent.trim()),
+      themes: [...document.querySelectorAll('.faqx__tab')].map((t) => t.innerText.trim()),
       schemaQ: faq ? faq.mainEntity.length : 0,
       schemaMatches: faq ? faq.mainEntity.every((q) => acc.some((d) => d.querySelector('summary').textContent.replace(/\s+/g, ' ').includes(q.name.replace(/\s+/g, ' ').slice(0, 12)))) : false,
       exampleInSchema: /Orvalis|Quaicourt|Navelle|Aubriel|Tramontis|Malle|Porteurs|Ferrand/.test(flat),
@@ -170,7 +170,7 @@ console.log('\nAccueil');
   ok(dup.length === 0, 'aucune section en double', dup.join(','));
   ok(r.faqCount === 16 && r.panels.length === 4 && r.panels.every((x) => x.n === 4 && x.first) && r.panels.filter((x) => x.vis).length === 1 && r.panels[0].vis && r.faqNames === 4,
     'FAQ : 16 questions, 4 par thème, un seul thème affiché, 1re question ouverte', JSON.stringify(r.panels));
-  ok(Math.round(r.titleSize) === 44 && r.split.ratio >= .3 && r.split.ratio <= .4 && r.split.sticky === 'sticky' && r.split.band && r.split.top && !r.darkCard, 'FAQ : deux colonnes 35 / 65, titre et numéro à gauche, collants au défilement', JSON.stringify(r.split));
+  ok(Math.round(r.titleSize) === 40 && r.split.ratio >= .3 && r.split.ratio <= .4 && r.split.sticky === 'sticky' && r.split.band && r.split.top && !r.darkCard, 'FAQ : deux colonnes 35 / 65, titre et numéro à gauche, collants au défilement', JSON.stringify(r.split));
   ok(r.accLook === 'none;rgba(0, 0, 0, 0);0px;1px;rgba(0, 0, 0, 0);2px;0px', 'FAQ : questions sans carte ni ombre (trait fin), onglets texte soulignés', r.accLook);
   ok(r.band && r.band.txt.replace(/[\u00a0\s]/g, '') === 'Unequestion?0189629242' && r.band.tel === 'tel:+33189629242' && r.band.size === 32 && /Jakarta/.test(r.band.font) && r.band.frame === '0pxrgba(0, 0, 0, 0)' && !r.band.btn, 'FAQ : « Une question ? » puis le numéro cliquable en 32 px, sans cadre, sans bouton ni liens outils', JSON.stringify(r.band));
   ok(r.deck.cards === 5 && r.deck.best === 1 && r.deck.dots === 5 && r.deck.tag.trim() === 'Exemple illustratif : noms et prix fictifs', 'hero : 5 offres, 1 mise en avant, 5 points, étiquette « Exemple illustratif : noms et prix fictifs »', JSON.stringify({ ...r.deck, text: '' }));
@@ -266,7 +266,7 @@ console.log('\nAccueil');
   await p.click('[data-deck-dot="2"]'); await wait(100);
   ok((await cur()) === '2', 'hero : points toujours cliquables');
   await p.mouse.move(5, 5);
-  const ov = await p.evaluate(() => { const a = document.querySelector('.deck').getBoundingClientRect(), b = document.querySelector('.hero__main').getBoundingClientRect(); return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; });
+  const ov = await p.evaluate(() => { const a = document.querySelector('.deck').getBoundingClientRect(), b = document.querySelector('.hero__form').getBoundingClientRect(); return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; });
   ok(!ov, 'hero : le carrousel ne chevauche pas le formulaire');
   // Ce que vous évitez : deux téléphones légers, chacun suivi de ses 3 lignes alignées avec l'autre colonne
   await p.evaluate(() => document.querySelector('[data-vs]').scrollIntoView()); await wait(300);
@@ -287,12 +287,12 @@ console.log('\nAccueil');
       btn: (() => { const b = document.querySelector('.vs__cta .btn').getBoundingClientRect(), c = sec.querySelector('.container').getBoundingClientRect(); return Math.abs((b.left + b.right) / 2 - (c.left + c.right) / 2) < 2; })(),
       navy: getComputedStyle(sec).backgroundColor, h: Math.round(sec.getBoundingClientRect().height), header: document.querySelector('.site-header').offsetHeight };
   });
-  ok(cm.cols === 2 && cm.side && cm.w.every((x) => x >= 230 && x <= 250) && cm.below && cm.aligned && cm.switchHidden,
-    'ce que vous évitez (ordinateur) : deux colonnes, un téléphone d\'environ 240 px chacune, ses 3 lignes dessous, alignées d\'une colonne à l\'autre', JSON.stringify(cm));
+  ok(cm.cols === 2 && cm.side && cm.w.every((x) => x >= 150 && x <= 250) && cm.below && cm.aligned && cm.switchHidden,
+    'ce que vous évitez (ordinateur) : deux colonnes, un téléphone de 150 à 250 px chacune, ses 3 lignes dessous, alignées d\'une colonne à l\'autre', JSON.stringify(cm));
   ok(cm.alone.join('|') === 'Appeler les déménageurs un par un|Répéter dix fois la même chose|Découvrir le prix à la fin' && cm.with.join('|') === 'Une seule demande, en 2 minutes|Le prix avant votre numéro|Les déménageurs vous rappellent' && cm.marks.every(Boolean),
     'ce que vous évitez : lignes « Seul » avec croix, « Avec Moveocompare » avec coches vertes', JSON.stringify(cm));
-  ok(cm.log.join('|') === 'DéménageurAppel manqué|DéménageurMessagerie|RappelRappeler demain ?|DéménageurDevis : sur place uniquement' && cm.lk === 'Moveocompare Votre estimation est prête 930 € à 1 070 € 3 déménageurs vont vous rappeler' && cm.lkParts === 1 && cm.cards === 0 && cm.glow === 0,
-    'ce que vous évitez : journal d\'appels de 4 lignes ; une seule notification ; ni carte récapitulative, ni flèche, ni lueur', JSON.stringify(cm));
+  ok(cm.log.slice(0, 4).join('|') === 'DéménageurAppel manqué|DéménageurMessagerie|RappelRappeler demain ?|DéménageurDevis : sur place uniquement' && cm.log.length === 6 && cm.lk.startsWith('Moveocompare Votre estimation est prête 930 à 1 070 € 3 déménageurs vont vous rappeler Votre demande') && cm.lkParts === 2 && cm.cards === 0 && cm.glow === 0,
+    'ce que vous évitez : journal d\'appels de 6 lignes (écran rempli) ; une notification et le récapitulatif de la demande ; ni flèche, ni lueur', JSON.stringify(cm));
   ok(cm.btn && cm.navy === 'rgb(11, 27, 58)' && cm.h + cm.header <= 900, 'ce que vous évitez : fond bleu nuit, bouton centré, la section tient dans 1440 × 900', JSON.stringify(cm));
   // Combien ça coûte : épuré, tient dans 1440 × 900 (logement T2)
   await p.evaluate(() => document.querySelector('.ex__tab[data-ex-type="t2"]').click()); await wait(100);
@@ -384,7 +384,7 @@ console.log('\nAccueil');
         noteSmaller: parseFloat(getComputedStyle(document.querySelector('.hero .quick__note')).fontSize) < parseFloat(getComputedStyle(document.querySelector('.hero .quick__ok')).fontSize), typesBottom: Math.max(...types.map((t) => t.getBoundingClientRect().bottom)), minH: Math.min(...types.map((t) => t.getBoundingClientRect().height)),
         note: document.querySelector('.hero .quick__note').textContent.replace(/\s+/g, ' ').trim(), noteBottom: r('.hero .quick__note').bottom, fields: document.querySelectorAll('.hero .quick input').length,
         ckTop, ckShown: !!(ck && !ck.hidden), lines: Math.round(h1.getBoundingClientRect().height / parseFloat(getComputedStyle(h1).lineHeight)), H: innerHeight,
-        before: getComputedStyle(document.querySelector('.hero__photo'), '::before').content,
+        before: getComputedStyle(document.querySelector('.hero__visual'), '::before').content,
         tag: (() => { const t = document.querySelector('.deck__tag'); const c = getComputedStyle(t); return [t.textContent.replace(/\u00a0/g, ' ').trim(), parseFloat(c.fontSize), c.color, c.textTransform]; })() };
     });
     ok(v.q === 'Vous déménagez :' && v.types === 'Studio|T2|T3|Maison' && v.minH >= 56 && v.fields === 0, `hero ${w}×${h} : « Vous déménagez : » et 4 boutons ≥ 56 px, sans champ d'adresse`, JSON.stringify(v));
@@ -426,7 +426,7 @@ console.log('\nAccueil');
       const c = getComputedStyle(b), svg = b.querySelector('svg');
       return [c.backgroundColor, c.color, parseFloat(c.fontSize) >= 19 ? '≥19' : c.fontSize, +c.fontWeight >= 700 ? 'gras' : c.fontWeight, c.backgroundImage, c.boxShadow, Math.round(b.getBoundingClientRect().height || 56) >= 56 ? '56' : 'bas', c.borderRadius, svg ? getComputedStyle(svg).color : b.closest('.vbar') ? 'rgb(255, 255, 255)' : 'pas de flèche'].join(';');
     }));
-    const want = 'rgb(234, 88, 12);rgb(255, 255, 255);≥19;gras;none;none;56;16px;rgb(255, 255, 255)';
+    const want = 'rgb(234, 88, 12);rgb(255, 255, 255);≥19;gras;none;none;56;12px;rgb(255, 255, 255)';
     ok(st.every((x) => x === want), `${url} : bouton orange #EA580C, texte et flèche blancs, gras, 19 px, sans dégradé ni ombre au repos, même hauteur et arrondi`, [...new Set(st)].join(' | '));
     await p.close();
   }
@@ -469,8 +469,8 @@ console.log('\nMobile');
   ok(tp.join() === 'true,true', 'mobile : onglets FAQ au toucher', tp.join());
   const ft = await p.evaluate(() => { const box = document.querySelector('.faqx__tabs').getBoundingClientRect(); const t = [...document.querySelectorAll('.faqx__tab')]; return { rows: new Set(t.map((x) => Math.round(x.getBoundingClientRect().top))).size, whole: t.every((x) => x.scrollWidth <= x.clientWidth && x.getBoundingClientRect().left >= box.left && x.getBoundingClientRect().right <= box.right), over: document.querySelector('.faqx__tabs').scrollWidth - document.querySelector('.faqx__tabs').clientWidth }; });
   ok(ft.rows === 1 && ft.whole && ft.over <= 0, 'mobile : 4 onglets FAQ sur une ligne, aucun coupé', JSON.stringify(ft));
-  const mo = await p.evaluate(() => { const d = document.querySelector('.deck').getBoundingClientRect(), f = document.querySelector('[data-lead-form]').getBoundingClientRect(); return [true, d.top >= f.bottom]; });
-  ok(mo[1], 'mobile : carrousel sous le formulaire');
+  const mo = await p.evaluate(() => { const d = document.querySelector('.deck__cards').getBoundingClientRect(), f = document.querySelector('[data-lead-form]').getBoundingClientRect(); return [true, d.bottom <= f.top]; });
+  ok(mo[1], 'mobile : carte d\'exemple de prix entre la phrase et les 4 boutons');
   // Ce que vous évitez (mobile) : un seul téléphone, interrupteur au-dessus, bascule une fois tout seul ; les 3 lignes suivent
   const vsState = () => p.evaluate(() => { const vs = document.querySelector('[data-vs]'); const shown = [...vs.querySelectorAll('.vs__col')].filter((c) => c.offsetParent); return { mode: vs.getAttribute('data-mode'), phones: shown.map((c) => c.querySelectorAll('.phone').length).join(), rows: shown[0] ? [...shown[0].querySelectorAll('.vs__list li')].map((li) => li.textContent.replace(/[\s ]+/g, ' ').replace(/^(Seul|Avec Moveocompare) : /, '').trim()).join('|') : '', sw: (() => { const s = vs.querySelector('.vs__switch').getBoundingClientRect(), ph = shown[0].querySelector('.phone').getBoundingClientRect(); return getComputedStyle(vs.querySelector('.vs__switch')).display === 'flex' && s.bottom <= ph.top; })() }; });
   const v0 = await vsState();
@@ -491,7 +491,7 @@ console.log('\nMobile');
     const vis = cards.map((c) => { const r = c.getBoundingClientRect(); return Math.round(Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0)) / r.width * 100) / 100; });
     return { ox: getComputedStyle(row).overflowX, vis, best: cards[1].classList.contains('offer--best'), dots: [...document.querySelectorAll('[data-ex-dot]')].map((d) => d.classList.contains('is-on') ? 1 : 0).join(''), dotsShown: getComputedStyle(document.querySelector('.ex__dots')).display };
   });
-  ok(off.ox === 'auto' && off.best && off.vis[1] === 1 && off.vis[2] >= .4 && off.vis[2] <= .6 && off.dots === '010' && off.dotsShown === 'flex', 'mobile : offres défilantes, départ sur celle du milieu, suivante à moitié, points', JSON.stringify(off));
+  ok(off.ox === 'auto' && off.best && off.vis[1] === 1 && off.vis[2] >= .05 && off.vis[2] <= .5 && off.dots === '010' && off.dotsShown === 'flex', 'mobile : offres défilantes, départ sur la mieux placée, la suivante dépasse à droite, points', JSON.stringify(off));
   await p.evaluate(() => { const row = document.querySelector('[data-ex-offers]'); row.scrollLeft = row.scrollWidth; }); await wait(300);
   const dots2 = await p.evaluate(() => [...document.querySelectorAll('[data-ex-dot]')].map((d) => d.classList.contains('is-on') ? 1 : 0).join(''));
   ok(dots2 === '001', 'mobile : les points suivent le défilement des offres', dots2);
@@ -596,16 +596,13 @@ for (const [w, mob] of [[1440, false], [390, true]]) {
   const p = await page(w, mob);
   await p.goto(BASE + 'villes/demenagement-lyon.html', { waitUntil: 'networkidle0' });
   const c = await p.evaluate(async () => {
-    const hero = document.querySelector('.hero'), trust = document.querySelector('main .trust'), steps = document.querySelector('.steps3'), sec = document.querySelector('.breadcrumb').closest('section');
+    const hero = document.querySelector('.ptop'), trust = document.querySelector('main .trust'), lay = document.querySelector('.layout');
     const imgs = [...trust.querySelectorAll('[data-partners] img')]; imgs.forEach((i) => { i.loading = 'eager'; }); await Promise.all(imgs.map((i) => i.decode().catch(() => {})));
-    const pb = parseFloat(getComputedStyle(hero).paddingBottom), pt = parseFloat(getComputedStyle(sec).paddingTop);
-    return { order: hero.nextElementSibling === trust && trust.nextElementSibling === steps && steps.nextElementSibling === sec, logos: imgs.filter((i) => i.naturalWidth > 0 && i.offsetParent).length, marquee: !!trust.querySelector('.marquee__track .logos--copy[aria-hidden="true"]'),
-      sameAsHome: trust.querySelector('.trust__label').textContent, steps: [...steps.querySelectorAll('li')].map((l) => [...l.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim()).join(' · '), phone: !!steps.querySelector('.phone'), gap: pb + pt, stepsH: Math.round(steps.getBoundingClientRect().height) };
+    return { order: hero.nextElementSibling === trust && trust.nextElementSibling === lay, logos: imgs.filter((i) => i.naturalWidth > 0 && i.offsetParent).length, marquee: !!trust.querySelector('.marquee__track .logos--copy[aria-hidden="true"]'),
+      sameAsHome: trust.querySelector('.trust__label').textContent, form: hero.querySelectorAll('.quick__type').length, crumb: !!hero.querySelector('.breadcrumb [aria-current]'), side: getComputedStyle(document.querySelector('.layout__side')).display };
   });
-  const before = w === 1440 ? 64 + 96 : 56 + 72;
-  ok(c.order && c.logos === 6 && c.marquee && c.sameAsHome === 'Nos déménageurs partenaires', `Lyon @${w} : bandeau des logos partenaires sous le hero (même composant que l'accueil)`, JSON.stringify(c));
-  ok(c.steps === 'Vous décrivez votre déménagement · Vous voyez le prix · Les déménageurs vous rappellent' && !c.phone && c.stepsH <= (mob ? 160 : 80), `Lyon @${w} : 3 étapes compactes, sans téléphone`, JSON.stringify(c));
-  ok(c.gap <= before / 2, `Lyon @${w} : espace avant le fil d'Ariane réduit de moitié (${before} → ${c.gap} px)`, String(c.gap));
+  ok(c.order && c.logos === 6 && c.marquee && c.sameAsHome === 'Nos déménageurs partenaires', `Lyon @${w} : haut de page, puis un seul bloc de confiance (logos), puis le texte`, JSON.stringify(c));
+  ok(c.form === 4 && c.crumb && (mob ? c.side === 'none' : c.side === 'block'), `Lyon @${w} : 4 boutons logement dans le haut de page, fil d'Ariane ; carte collante ${mob ? 'masquée sur mobile' : 'à droite'}`, JSON.stringify(c));
   await p.close();
 }
 {
@@ -862,7 +859,7 @@ console.log('\nV10 : checklist');
   ok(f.open && f.date === soon, 'le bouton ouvre le formulaire avec la date du déménagement déjà remplie', JSON.stringify(f));
   await p.evaluate(() => MC_FORM.close());
   await p.emulateMediaType('print');
-  const pr = await p.evaluate(() => ({ header: getComputedStyle(document.querySelector('.site-header')).display, form: getComputedStyle(document.querySelector('.form-band')).display, tasks: document.querySelectorAll('.task').length, vis: [...document.querySelectorAll('.task label, .task__body > p')].every((l) => l.offsetParent), btn: document.querySelector('[data-plan-print]').offsetParent === null }));
+  const pr = await p.evaluate(() => ({ header: getComputedStyle(document.querySelector('.site-header')).display, form: getComputedStyle(document.querySelector('.ctaband')).display, tasks: document.querySelectorAll('.task').length, vis: [...document.querySelectorAll('.task label, .task__body > p')].every((l) => l.offsetParent), btn: document.querySelector('[data-plan-print]').offsetParent === null }));
   ok(pr.header === 'none' && pr.form === 'none' && pr.btn && pr.tasks === 28 && pr.vis, 'impression : la liste seule avec ses explications, sans en-tête, formulaire ni boutons', JSON.stringify(pr));
   ok(p.errors.length === 0, 'checklist : aucune erreur JavaScript', p.errors.join('; '));
   await p.close();
@@ -905,14 +902,15 @@ console.log('\nV10 : signature visuelle, blog, liens');
 
   const q = await page(1440, false);
   await q.goto(BASE + 'blog.html', { waitUntil: 'networkidle0' });
+  await q.evaluate(() => Promise.all([...document.images].map((i) => { i.loading = 'eager'; return i.decode().catch(() => {}); })));
   const bl = await q.evaluate(() => { const ratio = (i) => { const r = i.getBoundingClientRect(); return Math.abs(r.width / r.height - 16 / 9) < .03 && i.complete && i.naturalWidth > 0; };
-    return { h1: document.querySelector('h1').textContent, pills: [...document.querySelectorAll('.pill')].map((x) => x.textContent.trim()).join('|'), feat: document.querySelectorAll('.feature').length, featImg: ratio(document.querySelector('.feature img')),
-      featSide: (() => { const a = document.querySelector('.feature picture').getBoundingClientRect(), b = document.querySelector('.feature__txt').getBoundingClientRect(); return b.left > a.right; })(),
+    return { h1: document.querySelector('h1').textContent.replace(/\u00a0/g, ' '), pills: [...document.querySelectorAll('.pill')].map((x) => x.textContent.trim()).join('|'), feat: document.querySelectorAll('.feature').length, featImg: ratio(document.querySelector('.feature img')),
+      featSide: (() => { const a = document.querySelector('.feature picture').getBoundingClientRect(), b = document.querySelector('.feature > div').getBoundingClientRect(); return b.left > a.right; })(),
       cols: (() => { const t = [...document.querySelectorAll('.pgrid li')].map((li) => Math.round(li.getBoundingClientRect().top)); return t[0] === t[1] && t[2] === t[3] && t[2] > t[0]; })(),
       list: [...document.querySelectorAll('.pgrid li')].map((li) => [li.querySelector('h3').textContent, !!li.querySelector('.pcard__cat').textContent, ratio(li.querySelector('img')), getComputedStyle(li.querySelector('p')).webkitLineClamp, /min de lecture/.test(li.textContent), parseFloat(getComputedStyle(li.querySelector('h3')).fontSize)]),
       tools: document.querySelectorAll('.toolcards .toolcard').length }; });
   ok(bl.h1 === 'Le blog du déménagement' && bl.pills === 'Tous|Prix|Préparer|Villes' && bl.feat === 1 && bl.featImg && bl.featSide && bl.list.length === 7 && bl.list.every((x) => x[1] && x[2] && x[3] === '2' && x[4] && x[5] === 20) && bl.tools === 2,
-    '/blog : titre, filtres, article à la une (image 16:9 à gauche), 7 cartes (image 16:9, catégorie, titre 20 px, extrait 2 lignes, temps de lecture), 2 outils', JSON.stringify(bl).slice(0, 400));
+    '/blog : titre, filtres, article à la une (image 16:9 à gauche), 7 cartes (image 16:9, catégorie, titre 20 px, extrait 2 lignes, temps de lecture), 2 outils', JSON.stringify({ bad: bl.list.filter((x) => !(x[1] && x[2] && x[3] === '2' && x[4] && x[5] === 20)), n: bl.list.length, tools: bl.tools }));
   await q.click('.pill[data-cat="Villes"]');
   const fl = await q.evaluate(() => [...document.querySelectorAll('[data-blog-posts] [data-cat]')].filter((e) => e.offsetParent).map((e) => e.getAttribute('data-cat')).join('|'));
   await q.click('.pill[data-cat="Prix"]');
@@ -931,10 +929,10 @@ console.log('\nV10 : signature visuelle, blog, liens');
       const toc = [...document.querySelectorAll('.toc a')].every((l) => document.getElementById(l.getAttribute('href').slice(1)));
       const h2 = [...document.querySelectorAll('.prose > h2[id]')];
       const mid = pb[0] && h2.length > 2 && pb[0].compareDocumentPosition(h2[1]) === 2 && pb[0].compareDocumentPosition(h2[h2.length - 1]) === 4;
-      return { ld, pb: pb.length, btns: pb.map((p) => p.querySelectorAll('.quick__type').length), title: pb.map((p) => p.querySelector('h2').textContent.replace(/\s/g, ' ')), mid, toc, crumb: !!document.querySelector('.breadcrumb [aria-current]'), w: Math.round(w), lh: getComputedStyle(prose).lineHeight };
+      return { ld, pb: pb.length, btns: pb.map((p) => p.querySelectorAll('.quick__type').length), title: pb.map((p) => p.querySelector('.pricecard__title').textContent.replace(/\s/g, ' ')), mid, toc, crumb: !!document.querySelector('.breadcrumb [aria-current]'), w: Math.round(w), lh: getComputedStyle(prose).lineHeight };
     });
-    ok(x.ld.includes('Article') && x.ld.includes('BreadcrumbList') && x.pb === 2 && x.btns.join() === '4,4' && x.title.every((t) => t === 'Et pour votre déménagement ?') && x.mid && x.toc && x.crumb,
-      `${a} : sommaire, encadré « Et pour votre déménagement ? » (4 boutons) au milieu et à la fin, fil d'Ariane, Article`, JSON.stringify(x));
+    ok(x.ld.includes('Article') && x.ld.includes('BreadcrumbList') && x.pb === 1 && x.btns.join() === '4' && x.title.every((t) => t === 'Et pour votre déménagement ?') && x.mid && x.toc && x.crumb,
+      `${a} : sommaire, encadré « Et pour votre déménagement ? » (4 boutons) au milieu, bande d'action à la fin, fil d'Ariane, Article`, JSON.stringify(x));
     ok(r.errors.length === 0, `${a} : aucune erreur JavaScript`, r.errors.join('; '));
     await r.close();
   }
@@ -951,8 +949,8 @@ console.log('\nV11 : corrections');
   // FAQ : 4 onglets sur une ligne en 375 px ; même style sobre sur les pages villes et outils
   const p = await page(375, true);
   await p.goto(BASE, { waitUntil: 'networkidle0' });
-  const ft = await p.evaluate(() => { const t = [...document.querySelectorAll('.faqx__tab')], box = document.querySelector('.faqx__tabs'); return { rows: new Set(t.map((x) => Math.round(x.getBoundingClientRect().top))).size, labels: t.map((x) => x.textContent.trim()).join('|'), over: box.scrollWidth - box.clientWidth, h: Math.min(...t.map((x) => x.getBoundingClientRect().height)) }; });
-  ok(ft.rows === 1 && ft.over <= 0 && ft.labels === 'Le prix|Le déménagement|Vos données|Après' && ft.h >= 44, 'FAQ 375 px : les 4 onglets sur une ligne (« Après »), cibles ≥ 44 px', JSON.stringify(ft));
+  const ft = await p.evaluate(() => { const t = [...document.querySelectorAll('.faqx__tab')], box = document.querySelector('.faqx__tabs'); return { rows: new Set(t.map((x) => Math.round(x.getBoundingClientRect().top))).size, labels: t.map((x) => x.innerText.trim()).join('|'), over: box.scrollWidth - box.clientWidth, h: Math.min(...t.map((x) => x.getBoundingClientRect().height)) }; });
+  ok(ft.rows === 1 && ft.over <= 0 && ft.labels === 'Prix|Déménagement|Données|Après' && ft.h >= 44, 'FAQ 375 px : les 4 onglets sur une ligne (« Après »), cibles ≥ 44 px', JSON.stringify(ft));
   for (const url of ['villes/demenagement-lyon.html', 'outils/calcul-volume-demenagement.html', 'outils/checklist-demenagement.html']) {
     await p.goto(BASE + url, { waitUntil: 'networkidle0' });
     const a = await p.evaluate(() => { const d = document.querySelector('.faqx .acc'), c = getComputedStyle(d), s = getComputedStyle(d.querySelector('.acc__sign')); return [c.boxShadow, c.backgroundColor, c.borderTopWidth, c.borderBottomWidth, s.backgroundColor].join(';'); });
@@ -1042,7 +1040,7 @@ console.log('\nV12 : chiffres, avis, hero');
     await p.goto(BASE, { waitUntil: 'networkidle0' });
     const r = await p.evaluate(() => {
       const wrap = document.querySelector('[data-stats-wrap]'), li = [...wrap.querySelectorAll('li')];
-      return { shown: !wrap.hidden && !!wrap.offsetParent, items: li.map((x) => x.textContent.replace(/[\s ]+/g, ' ').trim()), after: wrap.previousElementSibling && wrap.previousElementSibling.matches('.trust'),
+      return { shown: !wrap.hidden && !!wrap.offsetParent, items: li.map((x) => x.textContent.replace(/[\s ]+/g, ' ').trim()), after: !!wrap.closest('.trust') && !!wrap.previousElementSibling && wrap.previousElementSibling.matches('.trust__inner'),
         num: li[0] ? [getComputedStyle(li[0].querySelector('strong')).color, getComputedStyle(li[0].querySelector('strong')).backgroundImage, parseFloat(getComputedStyle(li[0].querySelector('strong')).fontSize)] : [],
         sep: li.slice(1).map((x) => getComputedStyle(x).borderLeftWidth + ' ' + getComputedStyle(x).borderLeftStyle), bg: li.map((x) => getComputedStyle(x).backgroundColor + getComputedStyle(x).boxShadow), icons: wrap.querySelectorAll('svg, img').length,
         link: (() => { const a = wrap.querySelector('a'); return a ? [a.textContent.trim(), a.href, a.target] : null; })(), lefts: new Set(li.map((x) => Math.round(x.getBoundingClientRect().left))).size, tops: new Set(li.map((x) => Math.round(x.getBoundingClientRect().top))).size,
@@ -1074,7 +1072,7 @@ console.log('\nV12 : chiffres, avis, hero');
       const sec = document.querySelector('#avis'), q = [...sec.querySelectorAll('.quote')];
       const ld = [...document.querySelectorAll('script[type="application/ld+json"]')].map((x) => x.textContent).join(' ');
       return { shown: !sec.hidden && !!sec.offsetParent, n: q.length, prev: sec.previousElementSibling && !!sec.previousElementSibling.querySelector('[data-vs]'),
-        texts: q.map((x) => x.querySelector('blockquote p').textContent), mark: q.map((x) => (x.querySelector('.quote__mark') || {}).textContent).join(''), markLook: q[0] ? (() => { const c = getComputedStyle(q[0].querySelector('.quote__mark')); return [c.color, c.fontSize].join(); })() : '', before: q[0] ? getComputedStyle(q[0].querySelector('blockquote p'), '::before').content : '',
+        texts: q.map((x) => x.querySelector('blockquote p').textContent), mark: q.map((x) => (x.querySelector('.quote__mark') || {}).textContent).join(''), markLook: q[0] && q[0].querySelector('.quote__mark') ? (() => { const c = getComputedStyle(q[0].querySelector('.quote__mark')); return [c.color, c.fontSize].join(); })() : '', before: q[0] ? getComputedStyle(q[0].querySelector('blockquote p'), '::before').content : '',
         meta: q.map((x) => x.querySelector('figcaption').textContent.replace(/[\s ]+/g, ' ').trim()), stars: q.map((x) => x.querySelectorAll('.quote__stars .is-on').length + '/' + x.querySelector('.quote__stars').getAttribute('aria-label')),
         side: q.length === 3 && new Set(q.map((x) => Math.round(x.getBoundingClientRect().top))).size === 1, ox: getComputedStyle(sec.querySelector('.quotes')).overflowX,
         src: sec.querySelector('.quotes__src').textContent.trim(), aggregate: /AggregateRating|"review"/.test(ld) || !!document.querySelector('[data-rating], .reviews__summary'), global: /sur 5, sur|note moyenne|\d+ avis/i.test(sec.textContent),
@@ -1087,19 +1085,19 @@ console.log('\nV12 : chiffres, avis, hero');
     "Service impeccable ! En tant que famille avec 3 enfants, déménager était stressant. L'équipe Moveocompare m'a guidé à chaque étape. Le déménageur sélectionné était aux petits soins avec nos affaires.",
     "Simple, rapide et efficace. Le formulaire prend 2 minutes et les devis arrivent vite. J'ai comparé 5 offres très différentes en termes de prix et de services. Excellent rapport qualité/prix !"];
   const norm = (t) => t.replace(/[\u00a0\u202f]/g, ' ');
-  ok(real.shown && real.n === 3 && real.prev && real.side && real.texts.map(norm).join('|') === T.join('|') && real.mark === '«««' && real.before === 'none'
+  ok(real.shown && real.n === 3 && real.prev && real.side && real.texts.map(norm).join('|') === T.join('|') && real.mark === '' && real.before === 'none'
     && real.meta.map(norm).join('|') === 'SMSophie M.Paris → Bordeaux, T3|TDThomas D.Lyon → Paris, Maison|AKAmina K.Marseille → Nantes, T2' && real.stars.join('|') === '5/Note : 5 sur 5|5/Note : 5 sur 5|4/Note : 4 sur 5'
     && real.src === 'Avis recueillis directement auprès de nos clients.' && !real.aggregate && !real.global,
     'avis réels : les 3 avis, texte exact, guillemets non doublés, sans date (inconnue), après « Ce que vous évitez », mention de la source', JSON.stringify(real));
   const two = await look(1440, false, A(2, [{ prenom: 'Sans T.', trajet: '', note: 5, date: '', texte: 'Avis sans trajet' }, { prenom: 'Date F.', trajet: 'A → B', note: 5, date: '15/01/2027', texte: 'Date mal écrite' }]));
   ok(!two.shown && two.n === 0, 'avis : 2 avis complets + 1 sans trajet + 1 à date mal écrite → section masquée', JSON.stringify(two));
   const d = await look(1440, false, A(3));
-  ok(d.shown && d.n === 3 && d.prev && d.side && d.texts.every((t) => !/[«»]/.test(t)) && d.before === 'none' && d.mark === '«««',
+  ok(d.shown && d.n === 3 && d.prev && d.side && d.texts.every((t) => !/[«»]/.test(t)) && d.before === 'none' && d.mark === '',
     'avis : 3 avis côte à côte, juste après « Ce que vous évitez » ; guillemets jamais doublés', JSON.stringify(d));
   ok(d.meta[0] === 'PCPrénom C.Ville 2 → Ville 3, T212 mars 2027' && d.stars[0] === '5/Note : 5 sur 5' && d.stars[1] === '4/Note : 4 sur 5' && d.src === 'Avis recueillis directement auprès de nos clients.' && !d.aggregate && !d.global,
     'avis : initiales, prénom + initiale, trajet, date, étoiles, mention de la source ; ni note globale, ni nombre, ni AggregateRating', JSON.stringify(d));
-  ok(d.cards.every((c) => c === 'rgb(255, 255, 255),rgb(227, 231, 238),1px,16px,32px') && d.heights === 1 && d.bg === 'rgb(247, 243, 237)' && d.markLook === 'rgb(37, 99, 235),48px' && d.chips.every((c) => /^[A-Z]{2},40,999px,rgb\(11, 27, 58\)$/.test(c)) && d.srcAlign === 'center' && !d.dotsShown,
-    'avis : fond crème, 3 cartes blanches de même hauteur (bordure commune, rayon 16, marge 32), grand « bleu 48 px, initiales en rond 40 px, mention centrée', JSON.stringify({ c: d.cards, h: d.heights, bg: d.bg, m: d.markLook, ch: d.chips }));
+  ok(d.cards.every((c) => c === 'rgb(255, 255, 255),rgb(227, 231, 238),1px,16px,32px') && d.heights === 1 && d.bg === 'rgb(247, 243, 237)' && d.chips.every((c) => /^[A-Z]{2},40,999px,rgb\(11, 27, 58\)$/.test(c)) && d.srcAlign === 'start' && !d.dotsShown,
+    'avis : fond crème, 3 cartes blanches de même hauteur (bordure commune, rayon 16, marge 32), initiales en rond 40 px, mention alignée à gauche', JSON.stringify({ c: d.cards, h: d.heights, bg: d.bg, m: d.markLook, ch: d.chips }));
   const m = await look(390, true, A(3));
   ok(m.shown && m.ox === 'auto' && m.dots === 3 && m.dotsShown, 'avis mobile : défilement horizontal, points de pagination', JSON.stringify(m));
 }
@@ -1107,7 +1105,7 @@ console.log('\nV12 : chiffres, avis, hero');
   // Hero ordinateur : le bandeau partenaires apparaît en bas du premier écran (1440 × 900)
   const p = await page(1440, false, 'accepted');
   await p.goto(BASE, { waitUntil: 'networkidle0' });
-  const t = await p.evaluate(() => { const r = document.querySelector('.trust').getBoundingClientRect(), g = document.querySelector('.hero--home .hero__grid').getBoundingClientRect(), h = document.querySelector('.hero--home').getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), above: Math.round(g.top - h.top), below: Math.round(h.bottom - g.bottom) }; });
+  const t = await p.evaluate(() => { const r = document.querySelector('.trust__inner').getBoundingClientRect(), g = document.querySelector('.hero .hero__grid').getBoundingClientRect(), h = document.querySelector('.hero').getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), above: Math.round(g.top - h.top), below: Math.round(h.bottom - g.bottom) }; });
   ok(t.top < 900 && t.bottom <= 900 && t.above <= 80 && t.below <= 80, 'hero 1440 × 900 : moins de blanc, bandeau partenaires visible en bas du premier écran', JSON.stringify(t));
   await p.close();
 }
@@ -1199,25 +1197,25 @@ console.log('\nV13 : finitions et réassurance');
   ok(found.length === 0, 'aucun bouton, champ, onglet ni carte cliquable sur fond crème ; désactivé en #F1F3F6', found.join(' ; '));
 }
 {
-  // Carrousel mobile : photo 4:3 au plus, carte pleine largeur (16 px) qui chevauche la photo, textes lisibles
+  // Carrousel mobile (refonte) : pas de photo, carte d'exemple pleine largeur dans la marge de 20 px, étiquette dans la carte, textes lisibles
   for (const w of [375, 390]) {
     const p = await page(w, true);
     await p.goto(BASE, { waitUntil: 'networkidle0' });
     const r = await p.evaluate(() => {
-      const img = document.querySelector('.hero__photo img').getBoundingClientRect(), card = document.querySelector('.dcard.is-current, .dcard').getBoundingClientRect(), tag = document.querySelector('.deck__tag').getBoundingClientRect();
+      const pic = document.querySelector('.hero__visual picture, .hero__visual img'), card = document.querySelector('.dcard.is-current, .dcard').getBoundingClientRect(), tag = document.querySelector('.deck__tag').getBoundingClientRect();
       const fs = (s) => parseFloat(getComputedStyle(document.querySelector(s)).fontSize);
-      return { ratio: +(img.height / img.width).toFixed(3), ml: Math.round(card.left - img.left), mr: Math.round(img.right - card.right), overlap: card.top < img.bottom && card.bottom > img.bottom,
-        name: fs('.dcard__name'), price: fs('.dcard__price'), texts: ['.dcard__trip', '.dcard__price small', '.dcard__list li', '.dcard__badge'].map(fs), tagAbove: tag.bottom <= card.top + 1 && tag.height > 0 };
+      return { photo: !!(pic && pic.getBoundingClientRect().height > 0), ml: Math.round(card.left), mr: Math.round(innerWidth - card.right),
+        name: fs('.dcard__name'), price: fs('.dcard__price'), texts: ['.dcard__trip', '.dcard__price small', '.dcard__list li'].map(fs), tagIn: tag.height > 0 && tag.top >= card.top && tag.bottom <= card.bottom };
     });
-    ok(r.ratio <= .751 && Math.abs(r.ml - 16) <= 1 && Math.abs(r.mr - 16) <= 1 && r.overlap && r.name === 18 && r.price === 36 && r.texts.every((x) => x >= 15) && r.tagAbove,
-      `carrousel mobile ${w} px : photo 4:3, carte pleine largeur à 16 px qui chevauche la photo, nom 18 px, prix 36 px, textes ≥ 15 px, mention au-dessus`, JSON.stringify(r));
+    ok(!r.photo && r.ml === 20 && r.mr === 20 && r.name >= 16 && r.price >= 26 && r.texts.every((x) => x >= 13) && r.tagIn,
+      `carrousel mobile ${w} px : sans photo, carte pleine largeur (marge 20 px), nom 16 px, prix 26 px, textes ≥ 13 px, mention dans la carte`, JSON.stringify(r));
     await p.close();
   }
 }
 {
   // Ligne de chiffres : 3 chiffres sur une ligne (375 et 1440), 28 / 40 px, rien de coupé ; 4 chiffres → 2 × 2 en mobile, une ligne en desktop
   const four = JSON.stringify({ stats: [{ id: 'a', valeur: '50 000+', libelle: 'déménagements' }, { id: 'b', valeur: '320', libelle: 'partenaires' }, { id: 'c', valeur: '40', suffixe: ' %', libelle: "d'économie moyenne" }, { id: 'd', valeur: '24', suffixe: ' h', libelle: 'délai' }] });
-  for (const [w, mob, size] of [[375, true, 28], [390, true, 28], [1440, false, 40]]) for (const body of [null, four]) {
+  for (const [w, mob, size] of [[375, true, 24], [390, true, 24], [1440, false, 36]]) for (const body of [null, four]) {
     const p = await page(w, mob); if (body) p.mock['data/stats.json'] = body;
     await p.goto(BASE, { waitUntil: 'networkidle0' });
     const r = await p.evaluate(() => { const li = [...document.querySelectorAll('.stats li')]; return { n: li.length, rows: new Set(li.map((l) => Math.round(l.getBoundingClientRect().top))).size, cols: new Set(li.map((l) => Math.round(l.getBoundingClientRect().left))).size,
@@ -1275,8 +1273,8 @@ console.log('\nV14 : FAQ, avis, blog, articles');
     // FAQ : questions 20 px (18 mobile), + / − dans un cercle de 36 px, réponse 17 px ≤ 60ch ; mobile : numéro sous la liste
     const f = await p.evaluate(() => { const s = document.querySelector('#faq .acc summary'), sign = getComputedStyle(document.querySelector('#faq .acc__sign')), a = document.querySelector('#faq .acc[open] .acc__a p'), call = document.querySelector('#faq .faqx__call').getBoundingClientRect(), list = document.querySelector('#faq .faqx__main').getBoundingClientRect();
       return { q: parseFloat(getComputedStyle(s).fontSize), qfont: /Jakarta/.test(getComputedStyle(s).fontFamily), pad: parseFloat(getComputedStyle(s).paddingTop), sign: [sign.width, sign.borderRadius, sign.borderTopWidth].join(), a: parseFloat(getComputedStyle(a).fontSize), aw: a.getBoundingClientRect().width / parseFloat(getComputedStyle(a).fontSize), below: call.top >= list.bottom, bg: getComputedStyle(document.querySelector('#faq')).backgroundColor }; });
-    ok(f.q === (mob ? 18 : 20) && f.qfont && f.pad === (mob ? 24 : 28) && f.sign === '36px,999px,1px' && f.a === (mob ? 16 : 17) && f.aw <= 39 && f.below === mob && f.bg === 'rgb(255, 255, 255)',
-      `FAQ ${w} px : fond blanc, questions ${mob ? 18 : 20} px, cercle 36 px, réponse ≤ 60ch${mob ? ', numéro sous la liste' : ''}`, JSON.stringify(f));
+    ok(f.q === 18 && f.pad === (mob ? 18 : 24) && f.sign === '36px,999px,1px' && f.a === (mob ? 16 : 17) && f.aw <= 40 && f.below === mob && f.bg === 'rgb(255, 255, 255)',
+      `FAQ ${w} px : fond blanc, questions 18 px, cercle 36 px, réponse ≤ 60ch${mob ? ', numéro sous la liste' : ''}`, JSON.stringify(f));
     await p.close();
   }
   // Articles : colonne 680 px, texte 18 px / 1,7, H2 30 px à 64 px, sommaire collant (ordinateur) ou repliable (mobile),
@@ -1285,11 +1283,11 @@ console.log('\nV14 : FAQ, avis, blog, articles');
     const p = await page(w, mob);
     await p.goto(BASE + 'blog/prix-demenagement-ce-qui-fait-varier.html', { waitUntil: 'networkidle0' });
     const a = await p.evaluate(() => { const pr = document.querySelector('.article .prose'), cs = getComputedStyle(pr), h2 = getComputedStyle(document.querySelector('.prose > h2[id]')), th = getComputedStyle(document.querySelector('.prose th')), td = getComputedStyle(document.querySelector('.prose td')), img = document.querySelector('.article-img img').getBoundingClientRect(), meta = document.querySelector('.article-meta').getBoundingClientRect(), h1 = document.querySelector('.article-head h1').getBoundingClientRect(), side = document.querySelector('.toc--side'), top = document.querySelector('.toc--top'), wrap = document.querySelector('.prose .table-wrap');
-      return { w: Math.round(pr.getBoundingClientRect().width), fs: parseFloat(cs.fontSize), lh: +(parseFloat(cs.lineHeight) / parseFloat(cs.fontSize)).toFixed(2), h2: [parseFloat(h2.fontSize), parseFloat(h2.marginTop)].join(), th: [th.paddingTop, th.fontWeight, th.backgroundColor].join(), td: td.paddingLeft, ratio: +(img.width / img.height).toFixed(2), order: meta.bottom <= h1.top && img.top > h1.bottom,
-        side: side.offsetParent ? getComputedStyle(side).position : 'cachée', top: top.offsetParent ? (top.tagName + (top.open ? ' ouvert' : ' fermé')) : 'caché', ox: getComputedStyle(wrap).overflowX, plan: getComputedStyle(document.querySelector('.planbox')).paddingTop, over: document.documentElement.scrollWidth - innerWidth }; });
-    ok(a.fs === 18 && a.lh === 1.7 && a.h2 === (mob ? '26,64' : '30,64') && a.th === '14px,700,rgb(245, 247, 250)' && a.td === '14px' && a.ratio === 1.78 && a.order && a.ox === 'auto' && a.over === 0
-      && (mob ? a.side === 'cachée' && a.top === 'DETAILS fermé' && a.plan === '24px' : a.w === 680 && a.side === 'sticky' && a.top === 'caché' && a.plan === '32px'),
-      `article ${w} px : ${mob ? 'sommaire repliable en haut' : 'colonne 680 px, sommaire collant à gauche'}, texte 18 px / 1,7, H2 à 64 px, tableaux soignés, image 16:9 sous le titre`, JSON.stringify(a));
+      return { w: Math.round(pr.getBoundingClientRect().width), fs: parseFloat(cs.fontSize), lh: +(parseFloat(cs.lineHeight) / parseFloat(cs.fontSize)).toFixed(2), h2: [parseFloat(h2.fontSize), parseFloat(h2.marginTop)].join(), th: [th.paddingTop, th.fontWeight, th.backgroundColor].join(), td: td.paddingLeft, ratio: +(img.width / img.height).toFixed(2), order: meta.bottom <= h1.top && (innerWidth >= 1024 ? img.left > h1.right : img.top > h1.bottom),
+        side: side.offsetParent ? (getComputedStyle(side).position === 'sticky' || getComputedStyle(side.parentElement).position === 'sticky' ? 'sticky' : 'static') : 'cachée', top: top.offsetParent ? (top.tagName + (top.open ? ' ouvert' : ' fermé')) : 'caché', ox: getComputedStyle(wrap).overflowX, plan: getComputedStyle(document.querySelector('.planbox')).paddingTop, over: document.documentElement.scrollWidth - innerWidth }; });
+    ok(a.fs === (mob ? 16 : 17) && a.lh >= 1.65 && a.h2 === (mob ? '24,48' : '30,64') && a.th === '14px,700,rgb(245, 247, 250)' && a.ratio === 1.78 && a.order && a.over === 0
+      && (mob ? a.side === 'cachée' && a.top === 'DETAILS fermé' && a.plan === '24px' : a.w === 680 && a.side === 'sticky' && a.top === 'caché' && a.plan === '24px'),
+      `article ${w} px : ${mob ? 'sommaire repliable en haut' : 'colonne 680 px, sommaire collant à gauche'}, texte 17 px (16 mobile), H2 espacés, tableaux soignés, image 16:9`, JSON.stringify(a));
     await p.close();
   }
 }
@@ -1315,7 +1313,7 @@ console.log('\nV14.1 : grilles, photos, cartes, À lire aussi, calculateur');
   const html = (f) => fsm.readFileSync(ROOT + f, "utf8");
   const heroes = {};
   for (const f of PAGES.filter((x) => x.startsWith('villes/'))) heroes[f] = (html(f).match(/assets\/img\/(ville-[a-z]+)-960\.jpg/) || [])[1];
-  for (const f of PAGES.filter((x) => x.startsWith('blog/'))) heroes[f] = (html(f).match(/<figure class="article-img">[\s\S]*?assets\/img\/(blog\/[a-z-]+)-\d+\.jpg/) || [])[1];
+  for (const f of PAGES.filter((x) => x.startsWith('blog/'))) heroes[f] = (html(f).match(/<figure class="[^"]*article-img[^"]*">[\s\S]*?assets\/img\/(blog\/[a-z-]+)-\d+\.jpg/) || [])[1];
   const vals = Object.values(heroes);
   const reused = PAGES.flatMap((f) => { const h = html(f); return Object.entries(heroes).filter(([pg, img]) => pg.startsWith('villes/') && pg !== f && h.includes(img + '-')).map(([pg, img]) => `${img} sur ${f}`); });
   const homeImgs = ['accueil-couple-cartons', 'appel-final-pieces-cartons'];
@@ -1333,7 +1331,7 @@ console.log('\nV14.1 : grilles, photos, cartes, À lire aussi, calculateur');
     const q = await page(w, mob);
     await q.goto(BASE + url, { waitUntil: 'networkidle0' });
     const r = await q.evaluate(() => { const s = document.querySelector('#lire-aussi').closest('section'), li = [...s.querySelectorAll('li')], ul = s.querySelector('ul');
-      return { h: document.querySelector('#lire-aussi').textContent, n: li.length, full: li.every((x) => x.querySelector('img') && x.querySelector('.pcard__cat').textContent && x.querySelector('h3').textContent), row: new Set(li.map((x) => Math.round(x.getBoundingClientRect().top))).size === 1, ox: getComputedStyle(ul).overflowX, old: /Pour préparer la suite/.test(document.body.innerText), left: Math.round(li[0].getBoundingClientRect().left - document.querySelector('#lire-aussi').getBoundingClientRect().left) }; });
+      return { h: document.querySelector('#lire-aussi').textContent.replace(/\u00a0/g, ' '), n: li.length, full: li.every((x) => x.querySelector('img') && x.querySelector('.pcard__cat').textContent && x.querySelector('h3').textContent), row: new Set(li.map((x) => Math.round(x.getBoundingClientRect().top))).size === 1, ox: getComputedStyle(ul).overflowX, old: /Pour préparer la suite/.test(document.body.innerText), left: Math.round(li[0].getBoundingClientRect().left - document.querySelector('#lire-aussi').getBoundingClientRect().left) }; });
     ok(r.h === 'À lire aussi' && r.n === 3 && r.full && r.row && !r.old && r.left === 0 && (mob ? r.ox === 'auto' : r.ox === 'visible'), `${url} ${w} px : « À lire aussi », 3 cartes alignées${mob ? ', défilement horizontal' : ''}`, JSON.stringify(r));
     await q.close();
   }

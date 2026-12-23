@@ -1,12 +1,22 @@
 {
-  "_aide": "Identité légale affichée en pied de page sur tout le site, et bloc « Qui est derrière Moveocompare ». Tant qu'un champ est vide, il n'est pas affiché. Le bloc fondateur n'apparaît qu'avec un prénom et au moins une phrase. Photo : chemin relatif à la racine du site (ex. assets/equipe/photo.jpg), format carré, 600 × 600 px conseillé. Photo et prénom s'affichent chacun dès qu'ils sont renseignés (à gauche du texte sur ordinateur, au-dessus sur mobile) ; vides, rien n'apparaît.",
-  "raisonSociale": "",
-  "formeJuridique": "",
-  "siret": "",
-  "adresse": "",
+  "_aide": "Identité légale : source unique du pied de page du site, des pages mentions légales, confidentialité et CGU, et du pied des e-mails. Ne jamais y mettre de date de naissance ni d'ancienne adresse. Médiateur : renseigner nom et url dès la désignation (statut affiché tant que le nom est vide). Bloc fondateur : affiché seulement avec un prénom et au moins une phrase.",
+  "marque": "Moveocompare",
+  "raisonSociale": "Abdel Telilani EI",
+  "editeur": "Abdel Telilani",
+  "formeJuridique": "Entrepreneur individuel (EI)",
+  "adresse": "67 rue Saint-Jacques, 75005 Paris",
+  "adresseNote": "domiciliation",
+  "siren": "924 869 936",
+  "siret": "924 869 936 00022",
+  "registre": "Immatriculé au Registre national des entreprises",
+  "tva": "FR92924869936",
+  "directeurPublication": "Abdel Telilani",
+  "email": "contact@moveocompare.fr",
+  "telephone": "01 89 62 92 42",
   "mediateur": {
     "nom": "",
-    "url": ""
+    "url": "",
+    "statut": "en cours de désignation"
   },
   "fondateur": {
     "photo": "",

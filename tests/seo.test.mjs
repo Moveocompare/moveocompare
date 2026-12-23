@@ -85,7 +85,7 @@ const home = html['index.html'];
 ok(VILLES.every((v) => home.includes(`href="${cityRel(v)}"`)) && home.includes(`href="${HUB}"`), 'accueil : liens vers les 11 villes et la page des trajets (pied de page)');
 const cityToRoutes = VILLES.filter((v) => TRAJETS.some((t) => t.a === v || t.b === v)).every((v) => TRAJETS.filter((t) => t.a === v || t.b === v).every((t) => html[cityRel(v)].includes(`href="../${t.rel}"`)));
 ok(cityToRoutes, 'chaque page ville renvoie vers tous ses trajets');
-const routeLinks = TRAJETS.every((t) => { const h = html[t.rel]; return h.includes(`href="../${cityRel(t.a)}"`) && h.includes(`href="../${cityRel(t.b)}"`) && (h.match(/<h2>Trajets proches<\/h2>\s*<ul class="city-links">([\s\S]*?)<\/ul>/) || ['', ''])[1].split('href="../demenagement/').length - 1 === 3 && /href="\.\.\/blog\/[a-z-]+\.html"/.test(h) && h.includes('href="../outils/calcul-volume-demenagement.html"'); });
+const routeLinks = TRAJETS.every((t) => { const h = html[t.rel]; return h.includes(`href="../${cityRel(t.a)}"`) && h.includes(`href="../${cityRel(t.b)}"`) && (h.match(/<h2[^>]*>Trajets(?:&nbsp;| )proches<\/h2>\s*<ul class="(?:city-links|chips)">([\s\S]*?)<\/ul>/) || ['', ''])[1].split('href="../demenagement/').length - 1 === 3 && /href="\.\.\/blog\/[a-z-]+\.html"/.test(h) && h.includes('href="../outils/calcul-volume-demenagement.html"'); });
 ok(routeLinks, 'chaque trajet renvoie vers ses 2 villes, 3 trajets proches, des articles et les outils');
 const hubAll = TRAJETS.every((t) => html[HUB].includes(`href="${t.rel}"`)) && VILLES.every((v) => html[HUB].includes(`href="${cityRel(v)}"`));
 ok(hubAll, 'page des trajets : tous les trajets et toutes les villes');
@@ -117,7 +117,7 @@ const browser = await puppeteer.launch({ executablePath: '/Applications/Google C
   p.on('request', (r) => (/google|doubleclick|resend|geopf/.test(r.url()) ? r.abort() : r.continue()));
   await p.evaluateOnNewDocument(() => localStorage.setItem('cookieConsent', 'refused'));
   await p.goto(BASE + 'demenagement/paris-lyon.html', { waitUntil: 'networkidle0' });
-  await p.tap('.hero [data-quick-type="t2"]');
+  await p.tap('[data-hero] [data-quick-type="t2"]');
   await p.waitForFunction(() => window.MC_FORM && window.MC_FORM.isOpen(), { timeout: 5000 });
   const st = await p.evaluate(() => ({ dep: MC_FORM.state.dep && MC_FORM.state.dep.label, arr: MC_FORM.state.arr && MC_FORM.state.arr.label, type: MC_FORM.state.type }));
   ok(st.dep === 'Paris' && st.arr === 'Lyon' && st.type === 't2', 'Paris – Lyon : formulaire prérempli (départ Paris, arrivée Lyon, T2)', JSON.stringify(st));

@@ -17,7 +17,7 @@
     var est = P.estimate({ dep: dep, arr: arr, type: type, volume: P.autoVolume(type, 'normal'), etage: 0, mois: 3, services: [] });
     return { dep: dep, arr: arr, est: est, distance: t.distance };
   }
-  var range = function (P, est) { return est.surMesure ? 'Devis sur mesure' : P.euros(est.bas) + ' – ' + P.euros(est.haut); };
+  var range = function (P, est) { return est.surMesure ? 'Devis sur mesure' : P.num(est.bas) + '\u00a0à\u00a0' + P.euros(est.haut); };
   // Trois déménageurs différents par trajet, toujours les mêmes pour un trajet donné
   function movers(data, key) {
     var h = 0, n = data.demenageurs.length, out = [];
@@ -41,7 +41,9 @@
     }).join('');
     var names = movers(data, log.type + cur.dep.label + cur.arr.label);
     // Offres compactes : nom, formule, prix, puis 3 lignes au plus (ce qui est inclus, le plus distinctif d'abord)
-    var offers = data.formules.map(function (f, i) {
+    // Mobile : l'offre la mieux placée en premier, calée sur la marge (rien de coupé à gauche)
+    var order = data.formules.map(function (f, i) { return i; });
+    var offers = order.map(function (i) { var f = data.formules[i];
       var price = cur.est.surMesure ? null : Math.round((cur.est.bas + f.position * (cur.est.haut - cur.est.bas)) / 10) * 10;
       var incl = Object.keys(f.services).filter(function (s) { return f.services[s]; }).reverse().slice(0, 3)
         .map(function (s) { return '<li>' + CHECK + '<span>' + esc(s) + '</span></li>'; }).join('');
@@ -61,7 +63,7 @@
       '<div class="ex__compare" aria-live="polite">' +
         '<p class="sr-only">' + esc(cur.dep.label) + ' → ' + esc(cur.arr.label) + ', ' + esc(lab) + ' : trois devis comparés</p>' +
         '<div class="ex__offers" data-ex-offers>' + offers + '</div>' +
-        '<div class="ex__dots" aria-hidden="true">' + data.formules.map(function (f, i) { return '<span class="ex__dot' + (f.meilleur ? ' is-on' : '') + '" data-ex-dot="' + i + '"></span>'; }).join('') + '</div>' +
+        '<div class="ex__dots" aria-hidden="true">' + order.map(function (i, k) { var f = data.formules[i]; return '<span class="ex__dot' + (f.meilleur ? ' is-on' : '') + '" data-ex-dot="' + k + '"></span>'; }).join('') + '</div>' +
         '<p class="ex__go"><button type="button" class="btn btn--primary btn--lg" data-ex-go>Voir mon prix ' + ARROW + '</button></p>' +
       '</div>';
   }
@@ -111,8 +113,8 @@
     var row = box.querySelector('[data-ex-offers]');
     if (!row || row.scrollWidth <= row.clientWidth + 4) return;
     var cards = row.children, dots = box.querySelectorAll('[data-ex-dot]');
-    var mid = cards[Math.floor(cards.length / 2)];
-    row.scrollLeft = mid.offsetLeft - cards[0].offsetLeft;
+    var best = row.querySelector('.offer--best') || cards[0];
+    row.scrollLeft = best.offsetLeft - cards[0].offsetLeft; // départ sur l'offre la mieux placée, alignée sur la marge ; la suivante dépasse à droite
     var raf = null;
     var step = cards[1].offsetLeft - cards[0].offsetLeft; // mesuré une fois : aucun calcul de mise en page au défilement
     var sync = function () {

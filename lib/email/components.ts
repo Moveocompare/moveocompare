@@ -8,6 +8,9 @@ export const SITE = 'https://moveocompare.fr';
 export const PHONE = '01 89 62 92 42';
 export const PHONE_INTL = '+33189629242';
 export const CONTACT = 'contact@moveocompare.fr';
+import ENT from '../../content/data/entreprise.json';
+/** Identité légale (même source que le site : content/data/entreprise.json) */
+export const LEGAL_LINE = `${ENT.marque} est une marque exploitée par ${ENT.raisonSociale}, ${ENT.adresse} · SIRET ${ENT.siret}`;
 
 /** Couleurs du site. L'orange est réservé au bouton d'action. */
 export const C = {
@@ -91,7 +94,8 @@ export function footer(reason: string): string {
   const s = `font-family:${FONT};font-size:13px;line-height:20px;color:${C.muted}`;
   return `<tr><td class="em-pad" style="padding:24px 40px 8px;${s}">
 <p class="em-m" style="margin:0 0 6px;${s}"><strong class="em-h" style="color:${C.navy}">Moveocompare</strong> · <a class="em-a" href="${telHref(PHONE)}" style="color:${C.blueDark};white-space:nowrap">${PHONE}</a> · <a class="em-a" href="mailto:${CONTACT}" style="color:${C.blueDark}">${CONTACT}</a> · <a class="em-a" href="${SITE}/" style="color:${C.blueDark}">moveocompare.fr</a></p>
-<p class="em-m" style="margin:0;${s}">${frenchSpaces(esc(reason))}</p>
+<p class="em-m" style="margin:0 0 6px;${s}">${frenchSpaces(esc(reason))}</p>
+<p class="em-m" style="margin:0;${s}">${frenchSpaces(esc(LEGAL_LINE))}</p>
 </td></tr>`;
 }
 
@@ -195,4 +199,4 @@ export const divider = () => `<table role="presentation" width="100%" cellpaddin
 
 export const textTitle = (t: string) => `${t.toUpperCase()}\n${'-'.repeat(Math.min(t.length, 60))}`;
 export const textRows = (fields: [string, string][]) => fields.map(([k, v]) => `${k} : ${v}`).join('\n');
-export const textFooter = (reason: string) => `--\nMoveocompare · ${PHONE} · ${CONTACT} · ${SITE}/\n${reason}`;
+export const textFooter = (reason: string) => `--\nMoveocompare · ${PHONE} · ${CONTACT} · ${SITE}/\n${reason}\n${frenchText(LEGAL_LINE)}`;

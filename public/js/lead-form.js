@@ -511,13 +511,13 @@ var LEAD_CONFIG = {
         state.estimation = 'Devis sur mesure';
         state.distance = est.raison === 'adresse' ? 'non calculée (adresse non localisée)' : 'non calculée';
       } else {
-        var range = P.euros(est.bas) + ' – ' + P.euros(est.haut);
+        var range = P.num(est.bas) + '\u00a0à\u00a0' + P.euros(est.haut);
         html = '<p class="estimate__label">Prix habituel pour votre déménagement</p>' +
           '<p class="estimate__value">' + range + '</p>' +
           '<p class="estimate__meta">' + trajet + ' · ' + (est.court ? 'trajet court' : P.num(est.km) + ' km') + ' · environ ' + P.vol(est.volume) + ' m³</p>' +
           '<button type="button" class="estimate__why" aria-expanded="false" aria-controls="mf-why" data-why>Pourquoi ce prix ?</button>' +
           '<div class="estimate__detail" id="mf-why" hidden><dl>' +
-            est.detail.map(function (d) { return '<div><dt>' + esc(d.libelle) + '</dt><dd>' + (d.montant ? P.euros(d.montant) : '—') + '</dd></div>'; }).join('') +
+            est.detail.map(function (d) { return '<div><dt>' + esc(d.libelle) + '</dt><dd>' + (d.montant ? P.euros(d.montant) : 'inclus') + '</dd></div>'; }).join('') +
             '<div class="estimate__total"><dt>Calcul central</dt><dd>' + P.euros(est.total) + '</dd></div>' +
           '</dl><p>La fourchette va de ' + Math.round((1 - P.TARIFS.fourchette.bas) * 100) + ' % en dessous à ' + Math.round((P.TARIFS.fourchette.haut - 1) * 100) + ' % au-dessus, pour tenir compte des écarts entre déménageurs.</p></div>' +
           '<p class="estimate__note">Estimation indicative. Le devis définitif dépend du déménageur.</p>';
