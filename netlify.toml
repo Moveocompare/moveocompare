@@ -1,0 +1,7 @@
+# Réglages Netlify pour la version Next.js (remplacent ceux de l'interface).
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
