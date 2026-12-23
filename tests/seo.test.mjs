@@ -23,6 +23,11 @@ for (const rel of pages) {
   const r = await fetch(BASE + rel, { redirect: 'manual' });
   html[rel] = r.status === 200 ? await r.text() : '';
 }
+// Aucun texte « à vérifier » entre crochets ne doit être en ligne (pages et 404)
+html['__404'] = await (await fetch(BASE + 'cette-page-n-existe-pas')).text();
+const brackets = Object.entries(html).filter(([, h]) => h.includes('[À')).map(([rel, h]) => rel + ' : ' + h.slice(Math.max(0, h.indexOf('[À') - 40), h.indexOf('[À') + 60).replace(/\s+/g, ' '));
+ok(!brackets.length, `aucune page ne contient « [À » (${Object.keys(html).length} pages)`, brackets.join(' | '));
+delete html['__404'];
 const missing = NEW.filter((rel) => !html[rel]);
 ok(!missing.length, `${NEW.length} nouvelles pages servies (200)`, missing.join(', '));
 const cleanBad = [];

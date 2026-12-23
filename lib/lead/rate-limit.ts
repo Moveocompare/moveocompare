@@ -1,5 +1,5 @@
 // Anti-spam : 5 demandes par heure et par adresse IP.
-// Compteur en mémoire du serveur : sur Vercel, chaque instance a le sien (suffisant contre un robot
+// Compteur en mémoire du serveur : sur Netlify, chaque instance a le sien (suffisant contre un robot
 // qui insiste ; pour une limite stricte partagée, brancher plus tard un stockage type Upstash Redis).
 const WINDOW = 60 * 60 * 1000;
 export const LIMIT = 5;
