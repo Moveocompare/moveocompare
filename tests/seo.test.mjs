@@ -27,6 +27,10 @@ for (const rel of pages) {
 html['__404'] = await (await fetch(BASE + 'cette-page-n-existe-pas')).text();
 const brackets = Object.entries(html).filter(([, h]) => h.includes('[À')).map(([rel, h]) => rel + ' : ' + h.slice(Math.max(0, h.indexOf('[À') - 40), h.indexOf('[À') + 60).replace(/\s+/g, ' '));
 ok(!brackets.length, `aucune page ne contient « [À » (${Object.keys(html).length} pages)`, brackets.join(' | '));
+const delai = Object.entries(html).filter(([, h]) => /24\s*(?:à|-|–)\s*48\s*h|48\s*h\s*ouvr/i.test(h.replace(/&nbsp;|\u00a0/g, " "))).map(([rel]) => rel);
+ok(!delai.length, `délai d'appel : « en général sous 24 h » partout, aucune mention « 24 à 48 h » (${Object.keys(html).length} pages)`, delai.join(" | "));
+const homeHtml = await (await fetch(BASE)).text();
+ok(/en général sous 24\s*(?:&nbsp;|\u00a0| )h/.test(homeHtml), "accueil : « en général sous 24 h » présent");
 delete html['__404'];
 const missing = NEW.filter((rel) => !html[rel]);
 ok(!missing.length, `${NEW.length} nouvelles pages servies (200)`, missing.join(', '));

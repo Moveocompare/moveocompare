@@ -161,7 +161,7 @@ ${textFooter(REASON_INTERNAL)}
 export function clientEmail(l: Lead, e: Estimation, o: MailOptions = {}): Mail {
   const trajet = `${placeName(l.dep)} → ${placeName(l.arr)}`;
   const subject = e.surMesure ? `${trajet} : votre demande de devis est bien reçue` : `${trajet} : votre estimation, ${euros(e.bas)} à ${euros(e.haut)}`;
-  const preheader = 'Les déménageurs de votre trajet vous appellent sous 24 à 48 h. Voici comment ça se passe.';
+  const preheader = 'Les déménageurs de votre trajet vous appellent en général sous 24 h. Voici comment ça se passe.';
   const v = leadVolume(l);
   const contexte = `${trajet} · ${cap(TYPE_LABEL[l.type])}, environ ${vol(v)} m³`;
   const NOTE = 'Estimation indicative : le devis définitif dépend du déménageur.';
@@ -172,7 +172,7 @@ export function clientEmail(l: Lead, e: Estimation, o: MailOptions = {}): Mail {
   const creneau = l.moment ? ` Créneau préféré : ${MOMENT_PHRASE[l.moment]}.` : '';
   const stepsList = [
     { when: 'Aujourd\'hui', text: 'Votre demande part chez les déménageurs qui couvrent votre trajet (jusqu\'à 5).' },
-    { when: 'Sous 24 à 48 h', text: `Ils vous appellent pour préciser le volume et les accès.${creneau}` },
+    { when: 'En général sous 24 h', text: `Ils vous appellent pour préciser le volume et les accès.${creneau}` },
     { when: 'Ensuite', text: 'Vous recevez leurs devis écrits et vous choisissez librement, sans obligation.' },
   ];
   const recap: [string, string][] = [

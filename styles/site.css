@@ -176,12 +176,12 @@ strong { color: var(--ink); }
 @media (min-width: 1000px) {
   .hero { padding: 40px 0 64px; }
   /* Le bandeau partenaires (environ 110 px) apparaît en bas du premier écran */
-  .hero--home { padding: 24px 0; min-height: calc(100vh - var(--header-h) - 112px); display: flex; align-items: center; }
+  .hero--home { padding: 24px 0; min-height: calc(100vh - var(--header-h) - 112px); min-height: calc(100svh - var(--header-h) - 112px); display: flex; align-items: center; }
   .hero > .container { width: 100%; }
   .hero__grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); gap: 64px; }
   .hero h1 { font-size: clamp(3.5rem, 1.2rem + 3.2vw, 4.25rem); }
   .hero--home h1 { font-size: clamp(3rem, 1.1rem + 2.9vw, 4rem); }
-  .hero__photo img { aspect-ratio: 4 / 5; max-height: calc(100vh - var(--header-h) - 64px); }
+  .hero__photo img { aspect-ratio: 4 / 5; max-height: calc(100vh - var(--header-h) - 64px); max-height: calc(100svh - var(--header-h) - 64px); }
 }
 
 
@@ -413,6 +413,7 @@ input[type="date"].input + .input-ok { right: 46px; }
 /* --s : échelle propre à chaque logo (partenaires.json), pour que les noms se lisent à la même taille */
 .logos__item img { display: block; height: calc(39px * var(--s, 1)); width: auto; object-fit: contain; filter: grayscale(1) contrast(1.15); opacity: .92; }
 @keyframes marquee { to { transform: translateX(-50%); } }
+.marquee.is-off .marquee__track { animation-play-state: paused; }
 @media (min-width: 640px) { .logos__item img { height: calc(47px * var(--s, 1)); } }
 @media (min-width: 1000px) {
   .trust__inner { grid-template-columns: auto minmax(0, 1fr) auto; }
@@ -581,7 +582,6 @@ input[type="date"].input + .input-ok { right: 46px; }
 .sticky-cta.is-visible { transform: none; visibility: visible; }
 .sticky-cta .btn { width: 100%; min-height: 56px; }
 @media (min-width: 1000px) { .sticky-cta { display: none; } }
-@media (max-width: 999px) { body.has-sticky { padding-bottom: calc(80px + env(safe-area-inset-bottom)); } }
 
 /* ── Bandeau cookies ─────────────────────────────────────────────────── */
 .cookie { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 60; max-width: 540px; padding: 20px; background: var(--white); border: 1px solid var(--line-cool); border-radius: 16px; box-shadow: var(--shadow); font-size: .9375rem; }
@@ -1259,3 +1259,55 @@ input[type="date"].input + .input-ok { right: 46px; }
 /* Tableaux de prix (trajets, villes) : tiennent dans l'écran du téléphone, sans défilement */
 .prose td small { display: block; color: var(--muted); font-size: .8125rem; }
 @media (max-width: 639px) { .prose .table--fit { min-width: 0; font-size: .875rem; } .prose .table--fit th, .prose .table--fit td { padding: 12px 10px; } .prose .table--fit th:first-child, .prose .table--fit td:first-child { position: static; } }
+
+
+/* ══ Mobile et tablette (< 1024 px) : une idée par écran, défilement fluide ══════════════════════
+   Rien ne change à partir de 1024 px. */
+@media (max-width: 1023.98px) {
+  /* Fluidité : plus aucune largeur animée (points du carrousel et des avis) ; seuls transform et opacity bougent */
+  .deck__dot, .deck__dot::before, .quotes__dots button::before { transition: background-color .3s; }
+  .story__n { transition: none; }
+
+  /* Rythme : 56 px entre les sections, titres de 28 px (3 lignes au plus) */
+  .home .section, .home .section--fit, .home .final { padding: 56px 0; }
+  .home .section__head, #prix .section__head { margin-bottom: 24px; }
+  .home .section h2, .home .final h2 { font-size: 1.75rem; line-height: 1.12; letter-spacing: -.025em; }
+  .home .kicker { margin-bottom: 10px; }
+
+  /* Fonds alternés nets : blanc, crème, bleu nuit */
+  .home .trust, .home .figures { background: var(--warm); border-color: rgba(11, 27, 58, .08); }
+  .home .trust { border-top: 0; }
+  #comment-ca-marche { background: var(--white); }
+  #prix { background: var(--white); }
+  #faq { background: var(--white); }
+
+  /* Un seul « Voir mon prix » à la fois : la barre fixe suffit, les boutons des sections se masquent */
+  .has-consent .story__cta, .has-consent .vs__cta { display: none; }
+  /* (le bouton de « Combien ça coûte » reste : il préremplit l'exemple choisi ; la barre fixe s'efface devant lui) */
+
+  /* Qui est derrière : deux phrases, puis le numéro */
+  .m-hide { display: none; }
+  .founder__text p { font-size: 1.0625rem; margin-bottom: 0; }
+  .founder__text p + p { margin-top: 4px; }
+  .callbox { padding-top: 20px; margin-top: 4px; }
+}
+@media (max-width: 899px) {
+  /* Comment ça marche : titre, onglets, téléphone et texte de l'étape dans un seul écran (390 × 844) */
+  .story { gap: 16px; }
+  .story__stage { gap: 14px; }
+  .story .phone { zoom: .68; }
+  .story__step h3 { font-size: 1.1875rem; margin-bottom: 4px; }
+  .story__step p { font-size: 1rem; line-height: 1.45; }
+}
+@media (max-width: 899px) and (min-height: 761px) and (max-height: 830px) { .story .phone { zoom: .62; } }
+@media (max-width: 899px) and (max-height: 760px) { .story .phone { zoom: .58; } }
+@media (max-width: 899px) and (min-height: 900px) { .story .phone { zoom: .78; } }
+@media (max-width: 859px) {
+  /* Ce que vous évitez : téléphone entier (jamais coupé par un dégradé), plus petit ; les 3 lignes juste dessous */
+  .vs { gap: 16px; }
+  .vs__phone { height: auto; overflow: visible; -webkit-mask-image: none; mask-image: none; margin-bottom: 16px; }
+  .phone--vs { zoom: .56; }
+  .vs__list li { min-height: 48px; font-size: 1rem; }
+}
+@media (max-width: 859px) and (min-height: 761px) and (max-height: 830px) { .phone--vs { zoom: .5; } }
+@media (max-width: 859px) and (max-height: 760px) { .phone--vs { zoom: .48; } }

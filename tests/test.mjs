@@ -241,7 +241,7 @@ console.log('\nAccueil');
   }
 
   // Carrousel du hero : 4 s par carte, glissement gauche, boucle sans retour en arrière
-  const cur = () => p.evaluate(() => document.querySelector('.dcard.is-current').getAttribute('data-deck-card'));
+  const cur = () => p.evaluate(() => document.querySelector('.dcard[aria-hidden="false"]').getAttribute('data-deck-card'));
   const deckH = () => p.evaluate(() => Math.round(document.querySelector('.deck').getBoundingClientRect().height));
   await p.evaluate(() => window.scrollTo(0, 0));
   const hs = [await deckH()];
@@ -450,7 +450,15 @@ console.log('\nMobile');
   ok(!(await vis()), 'barre fixe cachée tant que le formulaire du haut est visible');
   await p.evaluate(() => { const f = document.querySelector('.hero [data-lead-form]'); window.scrollTo(0, f.getBoundingClientRect().bottom + scrollY + 10); }); await wait(300);
   const sb = await p.evaluate(() => { const s = document.querySelector('[data-sticky-cta]'), b = s.querySelector('.btn'); return { v: s.classList.contains('is-visible'), pad: parseFloat(getComputedStyle(document.body).paddingBottom), h: s.offsetHeight, orange: getComputedStyle(b).backgroundColor, txt: b.textContent.trim(), safe: [...document.styleSheets].some((ss) => [...ss.cssRules].some((r) => r.cssText && r.cssText.includes('.sticky-cta') && r.cssText.includes('safe-area-inset-bottom'))), fit: document.querySelector('meta[name=viewport]').content.includes('viewport-fit=cover') }; });
-  ok(sb.v && sb.pad >= sb.h && sb.orange === 'rgb(234, 88, 12)' && sb.txt === 'Voir mon prix' && sb.safe && sb.fit, 'barre fixe : visible dès que le formulaire du haut sort, orange, espace en bas de page, zone de sécurité iPhone', JSON.stringify(sb));
+  ok(sb.v && sb.pad === 0 && sb.orange === 'rgb(234, 88, 12)' && sb.txt === 'Voir mon prix' && sb.safe && sb.fit, 'barre fixe : visible dès que le formulaire du haut sort, orange, sans décaler la page (aucun espace ajouté au body), zone de sécurité iPhone', JSON.stringify(sb));
+  const mob1 = await p.evaluate(() => { const vp = document.querySelector('.vs__phone'), cs = vp && getComputedStyle(vp); const lz = [...document.querySelectorAll('[data-partners] img')]; return { oneCta: ['.story__cta', '.vs__cta'].every((s) => [...document.querySelectorAll(s)].every((e) => !e.offsetParent)), cls: document.documentElement.classList.contains('has-consent'), mask: cs ? (cs.maskImage || cs.webkitMaskImage) : 'none', lazy: lz.length > 0 && lz.every((i) => i.decoding === 'async' && i.getAttribute('fetchpriority') === 'low' && i.getAttribute('width') && i.getAttribute('height')), wc: [...document.querySelectorAll('body *')].filter((e) => { const s = getComputedStyle(e); return (s.willChange && s.willChange !== 'auto') || (s.backdropFilter && s.backdropFilter !== 'none'); }).length }; });
+  ok(mob1.cls && mob1.oneCta, 'mobile : un seul « Voir mon prix » à la fois (boutons de section masqués quand la barre fixe existe)', JSON.stringify(mob1));
+  await p.evaluate(() => { const g = document.querySelector('.ex__go'); g.scrollIntoView({ block: 'center' }); }); await wait(400);
+  const exg = await p.evaluate(() => [!!document.querySelector('.ex__go').offsetParent, document.querySelector('[data-sticky-cta]').classList.contains('is-visible')]);
+  await p.evaluate(() => { const g = document.querySelector('.ex__go'); window.scrollTo(0, g.getBoundingClientRect().top + scrollY - innerHeight - 300); }); await wait(400);
+  const exg2 = await p.evaluate(() => [document.querySelector('.ex__go').getBoundingClientRect().top > innerHeight, document.querySelector('[data-sticky-cta]').classList.contains('is-visible')]);
+  ok(exg.join() === 'true,false' && exg2.join() === 'true,true', 'combien ça coûte : son bouton (qui préremplit l\'exemple) reste ; la barre fixe s\'efface tant qu\'il est à l\'écran', JSON.stringify([exg, exg2]));
+  ok(mob1.mask === 'none' && mob1.lazy && mob1.wc === 0, 'mobile : téléphone « ce que vous évitez » jamais coupé par un dégradé ; logos partenaires en priorité basse, décodés en asynchrone, dimensions fixes ; aucun will-change ni backdrop-filter', JSON.stringify(mob1));
   await p.evaluate(() => { const f = document.querySelector('.final [data-lead-form]'); window.scrollTo(0, f.getBoundingClientRect().top + scrollY - innerHeight + 40); }); await wait(300);
   ok(!(await vis()), 'barre fixe cachée dès que le formulaire final est visible');
   await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await wait(400);
@@ -589,7 +597,7 @@ for (const [w, mob] of [[1440, false], [390, true]]) {
   await p.goto(BASE + 'villes/demenagement-lyon.html', { waitUntil: 'networkidle0' });
   const c = await p.evaluate(async () => {
     const hero = document.querySelector('.hero'), trust = document.querySelector('main .trust'), steps = document.querySelector('.steps3'), sec = document.querySelector('.breadcrumb').closest('section');
-    const imgs = [...trust.querySelectorAll('[data-partners] img')]; await Promise.all(imgs.map((i) => i.decode().catch(() => {})));
+    const imgs = [...trust.querySelectorAll('[data-partners] img')]; imgs.forEach((i) => { i.loading = 'eager'; }); await Promise.all(imgs.map((i) => i.decode().catch(() => {})));
     const pb = parseFloat(getComputedStyle(hero).paddingBottom), pt = parseFloat(getComputedStyle(sec).paddingTop);
     return { order: hero.nextElementSibling === trust && trust.nextElementSibling === steps && steps.nextElementSibling === sec, logos: imgs.filter((i) => i.naturalWidth > 0 && i.offsetParent).length, marquee: !!trust.querySelector('.marquee__track .logos--copy[aria-hidden="true"]'),
       sameAsHome: trust.querySelector('.trust__label').textContent, steps: [...steps.querySelectorAll('li')].map((l) => [...l.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim()).join(' · '), phone: !!steps.querySelector('.phone'), gap: pb + pt, stepsH: Math.round(steps.getBoundingClientRect().height) };
@@ -1259,7 +1267,7 @@ for (const w of [375, 390]) {
 console.log('\nV14 : FAQ, avis, blog, articles');
 {
   // Règles communes : sections 96 / 64 px, texte 17 / 16 px (interligne 1,6), rayons 16 / 999, bordure #E3E7EE
-  for (const [w, mob, pad, fs] of [[1440, false, 96, 17], [390, true, 64, 16]]) {
+  for (const [w, mob, pad, fs] of [[1440, false, 96, 17], [390, true, 56, 16]]) {
     const p = await page(w, mob);
     await p.goto(BASE, { waitUntil: 'networkidle0' });
     const r = await p.evaluate(() => { const b = getComputedStyle(document.body); return { pad: parseFloat(getComputedStyle(document.querySelector('#faq')).paddingTop), fs: parseFloat(b.fontSize), lh: +(parseFloat(b.lineHeight) / parseFloat(b.fontSize)).toFixed(2), line: getComputedStyle(document.documentElement).getPropertyValue('--line').trim(), r: getComputedStyle(document.documentElement).getPropertyValue('--r').trim() }; });

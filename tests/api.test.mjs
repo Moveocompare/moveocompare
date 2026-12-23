@@ -50,10 +50,10 @@ console.log('\nRoute /api/devis');
   ok(mc && /prefers-color-scheme: dark/.test(mc.html) && /color-scheme" content="light dark"/.test(mc.html), 'e-mails lisibles en mode sombre (couleurs adaptées)');
   // Refonte des modèles : objet, aperçu, logo, contenu, honnêteté
   ok(mc && /^Lyon → Paris : votre estimation, [\d\s ]+€ à [\d\s ]+€$/.test(mc.subject), 'e-mail client : objet « Départ → Arrivée : votre estimation, min à max »', mc && mc.subject);
-  ok(mc && mc.html.includes('Les déménageurs de votre trajet vous appellent sous 24 à 48 h. Voici comment ça se passe.') && /display:none[^>]*>Les déménageurs de votre trajet/.test(mc.html), 'e-mail client : texte d\'aperçu caché en tête');
+  ok(mc && mc.html.includes('Les déménageurs de votre trajet vous appellent en général sous 24 h. Voici comment ça se passe.') && /display:none[^>]*>Les déménageurs de votre trajet/.test(mc.html), 'e-mail client : texte d\'aperçu caché en tête');
   const logoOk = (h) => /<td class="em-pill" bgcolor="#ffffff" style="background-color:#ffffff;background-image:linear-gradient\(#ffffff,#ffffff\);border-radius:12px;padding:12px 16px"><a [^>]+><img src="https:\/\/moveocompare\.fr\/brand\/logo-email@2x\.png" width="160" height="28" alt="Moveocompare"/.test(h) && !/<svg/i.test(h) && !/logo-email-sombre/.test(h);
   ok(mi && mc && logoOk(mi.html) && logoOk(mc.html), 'en-tête : logo PNG 2x (160 px, alt « Moveocompare ») dans une pastille blanche arrondie (rayon 12 px, marges 12 × 16 px), aucun SVG');
-  ok(mc && /jusqu'à 5/.test(mc.text) && !/\b(5|cinq) déménageurs\b/.test(mc.text) && /Sous 24 à 48 h : Ils vous appellent[^\n]*Créneau préféré : le soir\./.test(mc.text) && /sans obligation/.test(mc.text),
+  ok(mc && /jusqu'à 5/.test(mc.text) && !/\b(5|cinq) déménageurs\b/.test(mc.text) && /En général sous 24 h : Ils vous appellent[^\n]*Créneau préféré : le soir\./.test(mc.text) && /sans obligation/.test(mc.text),
     'e-mail client : 3 étapes, « jusqu\'à 5 » (aucun nombre garanti), créneau repris', mc && mc.text.slice(0, 400));
   ok(mc && /Pensez à répondre aux numéros inconnus/.test(mc.text) && /Estimation indicative : le devis définitif dépend du déménageur\./.test(mc.text) && /checklist-demenagement\.html/.test(mc.html) && /calcul-volume-demenagement\.html/.test(mc.html),
     'e-mail client : encadré numéros inconnus, mention indicative, liens checklist et calculateur');
@@ -67,11 +67,11 @@ console.log('\nRoute /api/devis');
   const typoBad = (t) => [/\d (m³|km|h|€)(?![\p{L}\d])/u, /\d \d{3}(?!\d)/, /€ à \d/, /\d € ?à/, / [:;!?]/].filter((r) => r.test(t)).map((r) => (t.match(r) || [''])[0]);
   const typo = [mc, mi].flatMap((m) => [m.raw.subject, m.raw.text, visible(m.raw.html)]).flatMap(typoBad);
   const nb = ' ';
-  ok(mc && typo.length === 0 && mc.raw.text.includes(`30${nb}m³`) && new RegExp(`\\d${nb}km`).test(mc.raw.text) && mc.raw.html.includes(`48${nb}h`) && new RegExp(`\\d${nb}\\d{3}${nb}€${nb}à${nb}\\d${nb}\\d{3}${nb}€`).test(mc.raw.html) && mc.raw.subject.includes(`€${nb}à${nb}`),
+  ok(mc && typo.length === 0 && mc.raw.text.includes(`30${nb}m³`) && new RegExp(`\\d${nb}km`).test(mc.raw.text) && mc.raw.html.includes(`24${nb}h`) && new RegExp(`\\d${nb}\\d{3}${nb}€${nb}à${nb}\\d${nb}\\d{3}${nb}€`).test(mc.raw.html) && mc.raw.subject.includes(`€${nb}à${nb}`),
     'espaces insécables dans les 2 modèles (objet, HTML, texte) : 30 m³, 489 km, 24 h, 3 220 €, « à » entre deux prix, avant : ; ! ?', typo.slice(0, 6).map((x) => JSON.stringify(x)).join(' '));
   ok(mc && !/<span[^>]*font-size:20px[^>]*>à<\/span>/.test(mc.raw.html) && /€ à \d/.test(visible(mc.raw.html)), 'bloc prix : le « à » entre les prix a la taille du reste de la ligne');
   const SPAM = /gratuit|urgent|offre|promo|garanti|100 ?%|gagn|cadeau|félicitations|cliquez|argent|crédit|!!|\$\$|€€/i;
-  ok(mc && mi && !SPAM.test(mc.subject) && !SPAM.test(mi.subject) && !SPAM.test('Les déménageurs de votre trajet vous appellent sous 24 à 48 h. Voici comment ça se passe.') && mc.subject === mc.subject.normalize() && !/[A-Z]{6,}/.test(mc.subject),
+  ok(mc && mi && !SPAM.test(mc.subject) && !SPAM.test(mi.subject) && !SPAM.test('Les déménageurs de votre trajet vous appellent en général sous 24 h. Voici comment ça se passe.') && mc.subject === mc.subject.normalize() && !/[A-Z]{6,}/.test(mc.subject),
     'objets et texte d\'aperçu : aucun mot déclencheur d\'anti-spam, pas de majuscules criardes', [mc?.subject, mi?.subject].join(' | '));
 }
 {

@@ -114,9 +114,9 @@
     var mid = cards[Math.floor(cards.length / 2)];
     row.scrollLeft = mid.offsetLeft - cards[0].offsetLeft;
     var raf = null;
+    var step = cards[1].offsetLeft - cards[0].offsetLeft; // mesuré une fois : aucun calcul de mise en page au défilement
     var sync = function () {
       raf = null;
-      var step = cards[1].offsetLeft - cards[0].offsetLeft;
       var i = Math.max(0, Math.min(cards.length - 1, Math.round(row.scrollLeft / step)));
       dots.forEach(function (d, k) { d.classList.toggle('is-on', k === i); });
     };

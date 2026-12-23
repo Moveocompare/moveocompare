@@ -32,6 +32,10 @@
   var ss = store('sessionStorage');
 
   /* ── 1. Mesure ─────────────────────────────────────────────────────── */
+  // Cookies déjà choisis : la barre fixe « Voir mon prix » peut s'afficher, les boutons des sections se masquent (mobile)
+  var markConsent = function () { document.documentElement.classList.toggle('has-consent', !!consent()); };
+  document.addEventListener('mc:consent', function () { markConsent(); });
+  markConsent();
   function consent() {
     try { return ls ? ls.getItem(CONSENT_KEY) : null; } catch (e) { return null; }
   }
@@ -151,7 +155,10 @@
   /* ── 3. En-tête et menu mobile ─────────────────────────────────────── */
   var header = document.querySelector('.site-header');
   if (header) {
-    var onScroll = function () { header.classList.toggle('is-scrolled', window.scrollY > 4); };
+    // Écrit seulement quand l'état change (rien à recalculer pendant le défilement)
+    var scrolled = null, lastScroll = 0;
+    var onScroll = function () { lastScroll = Date.now(); var s = window.scrollY > 4; if (s !== scrolled) { scrolled = s; header.classList.toggle('is-scrolled', s); } };
+    window.MC_LAST_SCROLL = function () { return lastScroll; };
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
   }
@@ -228,6 +235,12 @@
   function formTarget() { return document.getElementById('estimation'); }
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  /* Bandeau des partenaires : défilement en pause dès qu'il sort de l'écran */
+  var marquee = document.querySelector('.marquee');
+  if (marquee && 'IntersectionObserver' in window) {
+    new IntersectionObserver(function (en) { marquee.classList.toggle('is-off', !en[0].isIntersecting); }).observe(marquee);
+  }
+
   document.addEventListener('click', function (e) {
     var link = e.target.closest('[data-goto-form]');
     if (!link) return;
@@ -251,12 +264,11 @@
   var firstForm = mounts[0] || hero;
   var lastForm = mounts.length > 1 ? mounts[mounts.length - 1] : null;
   if (sticky && firstForm && 'IntersectionObserver' in window) {
-    var pastFirst = false, nearLast = false, flowOpen = false, footerVisible = false;
+    var pastFirst = false, nearLast = false, flowOpen = false, footerVisible = false, exGo = false;
     var update = function () {
       // Pas avant le choix des cookies : le bandeau occupe déjà le bas de l'écran
-      var show = pastFirst && !nearLast && !flowOpen && !footerVisible && !!consent();
+      var show = pastFirst && !nearLast && !flowOpen && !footerVisible && !exGo && !!consent();
       sticky.classList.toggle('is-visible', show);
-      document.body.classList.toggle('has-sticky', show);
       sticky.setAttribute('aria-hidden', show ? 'false' : 'true');
       sticky.querySelectorAll('a, button').forEach(function (el) { el.tabIndex = show ? 0 : -1; });
     };
@@ -270,6 +282,16 @@
     }).observe(lastForm);
     var foot = document.querySelector('[data-footer]');
     if (foot) new IntersectionObserver(function (en) { footerVisible = en[0].isIntersecting; update(); }).observe(foot);
+    // « Combien ça coûte » : son bouton préremplit le formulaire avec l'exemple choisi ; tant qu'il est
+    // à l'écran, la barre fixe s'efface (un seul « Voir mon prix » à la fois). Le bouton est redessiné
+    // à chaque changement d'exemple : on observe le nouveau.
+    var exBox = document.querySelector('[data-ex]');
+    if (exBox) {
+      var exIO = new IntersectionObserver(function (en) { exGo = en[en.length - 1].isIntersecting; update(); });
+      var watchGo = function () { var b = exBox.querySelector('.ex__go'); exIO.disconnect(); if (b) exIO.observe(b); else { exGo = false; update(); } };
+      new MutationObserver(watchGo).observe(exBox, { childList: true });
+      watchGo();
+    }
     document.addEventListener('mc:flow', function (e) { flowOpen = !!(e.detail && e.detail.open); update(); });
     document.addEventListener('mc:consent', update);
     document.addEventListener('mc:form-started', function () {
@@ -330,10 +352,12 @@
     var dRun = function () {
       var bar = dDots[dCur].querySelector('.deck__fill');
       deck.querySelectorAll('.deck__fill.is-run').forEach(function (x) { x.classList.remove('is-run'); });
-      void bar.offsetWidth; bar.classList.add('is-run');
+      // Relance de l'animation sans recalcul de mise en page : deux images plus tard
+      requestAnimationFrame(function () { requestAnimationFrame(function () { bar.classList.add('is-run'); }); });
     };
     // En pause seulement pendant un glissement au doigt et quand l'onglet est caché
-    var dPauseState = function () { deck.classList.toggle('is-paused', dSwipe || document.hidden); };
+    var dVisible = true;
+    var dPauseState = function () { deck.classList.toggle('is-paused', dSwipe || document.hidden || !dVisible); };
     // Glissement : la carte sortante part d'un côté, l'entrante arrive de l'autre (boucle sans retour visible)
     var dGo = function (to, dir) {
       to = (to + dN) % dN;
@@ -342,11 +366,13 @@
       dCards.forEach(function (c) { if (c !== out && c !== inn) c.className = c.className.replace(/ ?is-(out|in)-(left|right)/g, ''); });
       inn.classList.remove('is-current', 'is-out-left', 'is-out-right');
       inn.classList.add(dir > 0 ? 'is-in-right' : 'is-in-left');
-      void inn.offsetWidth;
-      inn.classList.remove('is-in-right', 'is-in-left');
-      inn.classList.add('is-current');
       out.classList.remove('is-current');
       out.classList.add(dir > 0 ? 'is-out-left' : 'is-out-right');
+      // La carte entrante part de sa position de départ à l'image suivante (pas de mise en page forcée)
+      requestAnimationFrame(function () { requestAnimationFrame(function () {
+        inn.classList.remove('is-in-right', 'is-in-left');
+        inn.classList.add('is-current');
+      }); });
       clearTimeout(dBusy);
       dBusy = setTimeout(function () { out.classList.remove('is-out-left', 'is-out-right'); }, 650);
       dCur = to; dPaint(); dRun();
@@ -355,7 +381,9 @@
     dPaint();
     // Démarre à l'approche (sur mobile, le carrousel est sous le formulaire)
     var dStart = function () { if (deck.classList.contains('is-live')) return; deck.classList.add('is-live'); dRun(); dPauseState(); };
-    deck.addEventListener('animationend', function (e) { if (e.target.classList.contains('deck__fill') && e.target.classList.contains('is-run')) dGo(dCur + 1, 1); });
+    // Changement de carte jamais en plein défilement : on attend que le doigt s'arrête (150 ms)
+    var dNext = function () { var t = window.MC_LAST_SCROLL ? Date.now() - window.MC_LAST_SCROLL() : 1e9; if (t < 150) setTimeout(dNext, 150 - t); else dGo(dCur + 1, 1); };
+    deck.addEventListener('animationend', function (e) { if (e.target.classList.contains('deck__fill') && e.target.classList.contains('is-run')) dNext(); });
     // Glissement du doigt vers la gauche ou la droite (pause le temps du geste)
     var dX = null, dY = null;
     var view = deck.querySelector('.deck__cards');
@@ -377,6 +405,8 @@
     document.addEventListener('visibilitychange', dPauseState);
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(function (en) { if (en[0].isIntersecting) dStart(); }, { rootMargin: '200px 0px' }).observe(deck);
+      // En pause hors de l'écran : aucune animation ni changement de carte qu'on ne voit pas
+      new IntersectionObserver(function (en) { dVisible = en[0].isIntersecting; dPauseState(); }).observe(deck);
     } else dStart();
   }
 
@@ -516,7 +546,15 @@
         var cards = track.children, btns = dots.children;
         var current = function () { var best = 0, d = Infinity, x = track.getBoundingClientRect().left; for (var i = 0; i < cards.length; i++) { var g = Math.abs(cards[i].getBoundingClientRect().left - x); if (g < d) { d = g; best = i; } } return best; };
         var sync = function () { var c = current(); for (var i = 0; i < btns.length; i++) { if (i === c) btns[i].setAttribute('aria-current', 'true'); else btns[i].removeAttribute('aria-current'); } };
-        track.addEventListener('scroll', function () { window.requestAnimationFrame(sync); }, { passive: true });
+        if ('IntersectionObserver' in window) {
+          var seen = [];
+          var qIO = new IntersectionObserver(function (en) {
+            en.forEach(function (e) { seen[Array.prototype.indexOf.call(cards, e.target)] = e.intersectionRatio; });
+            var best = 0; for (var k = 1; k < cards.length; k++) if ((seen[k] || 0) > (seen[best] || 0)) best = k;
+            for (var j = 0; j < btns.length; j++) { if (j === best) btns[j].setAttribute('aria-current', 'true'); else btns[j].removeAttribute('aria-current'); }
+          }, { root: track, threshold: [0, .25, .5, .75, 1] });
+          Array.prototype.forEach.call(cards, function (c) { qIO.observe(c); });
+        } else track.addEventListener('scroll', function () { window.requestAnimationFrame(sync); }, { passive: true });
         Array.prototype.forEach.call(btns, function (b, i) { b.addEventListener('click', function () { track.scrollTo({ left: cards[i].offsetLeft - track.offsetLeft - parseFloat(getComputedStyle(track).paddingLeft || 0), behavior: 'smooth' }); }); });
       }
     }).catch(function () {});
