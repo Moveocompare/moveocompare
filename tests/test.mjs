@@ -8,7 +8,7 @@ import pathTop from 'node:path';
 const SITE_ROOT = process.env.SITE_ROOT || new URL('./out/site/', import.meta.url).pathname;
 const OUTBOX = process.env.OUTBOX || new URL('../.resend-outbox/', import.meta.url).pathname;
 /* E-mails écrits par le serveur en mode test, du plus ancien au plus récent */
-const outbox = () => { try { return fsTop.readdirSync(OUTBOX).filter((f) => f.endsWith('.json')).sort().map((f) => JSON.parse(fsTop.readFileSync(pathTop.join(OUTBOX, f), 'utf8'))); } catch (e) { return []; } };
+const outbox = () => { try { return fsTop.readdirSync(OUTBOX).filter((f) => f.endsWith('.json')).sort().map((f) => JSON.parse(fsTop.readFileSync(pathTop.join(OUTBOX, f), 'utf8').replace(/\\u00a0/g, ' ').replace(/\u00a0/g, ' '))); } catch (e) { return []; } };
 /* Champs « Libellé : valeur » de la version texte d'un e-mail */
 const mailFields = (m) => Object.fromEntries((m && m.text || '').split('\n').map((l) => l.match(/^([^:]+?) : (.*)$/)).filter(Boolean).map((x) => [x[1], x[2]]));
 let ipSeq = 0;

@@ -95,10 +95,9 @@ await png('apple-touch-icon.png', 180, 180, squareIcon(KRAFT, 12, WHITE));
 await png('icon-192.png', 192, 192, squareIcon(KRAFT, 4));
 await png('icon-512.png', 512, 512, squareIcon(KRAFT, 4));
 await png('icon-maskable-512.png', 512, 512, squareIcon(KRAFT, 22, WHITE));
-// En-tête des e-mails : 160 px affichés, fond opaque (blanc ; carte sombre pour le mode sombre)
+// En-tête des e-mails : 160 px affichés, fond blanc (posé dans une pastille blanche, en clair comme en sombre)
 const EW = 160, EH = Math.round(EW * H / W);
 await png('logo-email@2x.png', EW, EH, fit(LIGHT), { bg: WHITE, scale: 2 });
-await png('logo-email-sombre@2x.png', EW, EH, fit(DARK), { bg: '#182033', scale: 2 });
 
 /* ── Image de partage 1200 × 630 ── */
 const font = (w) => `@font-face{font-family:"Plus Jakarta Sans";font-weight:${w};src:url(data:font/woff2;base64,${fs.readFileSync(path.join(ROOT, `public/assets/fonts/jakarta-${w}.woff2`)).toString('base64')}) format("woff2")}`;

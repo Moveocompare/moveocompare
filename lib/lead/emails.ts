@@ -7,7 +7,7 @@ import { formatPhone, type Lead } from './validate';
 import { SOURCE_LABEL, type Source } from './source';
 import {
   SITE, PHONE, PHONE_INTL, CONTACT, esc, telHref, layout, row, h1, h2, p, small, link, button,
-  priceBlock, summaryTable, callout, steps, copyBlock, textTitle, textRows, textFooter, C, FONT,
+  priceBlock, summaryTable, callout, steps, copyBlock, textTitle, textRows, textFooter, C, FONT, frenchText,
 } from '../email/components';
 
 export { PHONE, PHONE_INTL, CONTACT };
@@ -153,7 +153,7 @@ ${mover}
 
 ${textFooter(REASON_INTERNAL)}
 `;
-  return { to: CONTACT, subject, html, text, replyTo: l.email };
+  return { to: CONTACT, subject: frenchText(subject), html, text: frenchText(text), replyTo: l.email };
 }
 
 /* ───────────────────────── E-mail au client ───────────────────────── */
@@ -187,7 +187,7 @@ export function clientEmail(l: Lead, e: Estimation, o: MailOptions = {}): Mail {
   const IMPORTANT = 'Important : les déménageurs vous appellent depuis leur propre numéro. Pensez à répondre aux numéros inconnus ces prochains jours.';
   const checklist = `${SITE}/outils/checklist-demenagement.html`, volume = `${SITE}/outils/calcul-volume-demenagement.html`;
   const amount = e.surMesure ? 'Devis sur mesure'
-    : `${nb(euros(e.bas))} <span style="font-size:20px;font-weight:700">à</span> ${nb(euros(e.haut))}`;
+    : `${euros(e.bas)} à ${euros(e.haut)}`;
   const body = [
     row(h1(`Merci ${esc(l.prenom)}, c'est bien reçu.`), '20px 40px 20px'),
     row(priceBlock({ label: 'Votre estimation', amount, context: `${contexte}${e.surMesure || e.court ? '' : ` · ${num(e.km)} km`}`, note: e.surMesure ? surMesureNote : NOTE })),
@@ -222,5 +222,5 @@ Une question ? Appelez-nous au ${PHONE}.
 
 ${textFooter(REASON_CLIENT)}
 `;
-  return { to: l.email, subject, html, text, replyTo: CONTACT };
+  return { to: l.email, subject: frenchText(subject), html, text: frenchText(text), replyTo: CONTACT };
 }

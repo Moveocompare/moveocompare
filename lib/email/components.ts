@@ -66,8 +66,6 @@ const CSS = `
     .em-warn { background:${C.dWarnBg} !important; border-color:${C.dWarnLine} !important; }
     .em-warn-t { color:${C.dWarnText} !important; }
     .em-num { background:${C.dLink} !important; color:${C.dCard} !important; }
-    .em-logo-l { display:none !important; }
-    .em-logo-d { display:block !important; max-height:none !important; overflow:visible !important; }
   }
   [data-ogsc] .em-h { color:${C.dHead} !important; }
   [data-ogsc] .em-t { color:${C.dText} !important; }
@@ -81,12 +79,12 @@ const CSS = `
 `;
 
 /** Texte d'aperçu caché, suivi d'espaces invisibles pour que le début de l'e-mail ne s'y ajoute pas. */
-const preheaderHtml = (t: string) => `<div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all">${esc(t)}${'&#8199;&#65279;&#847; '.repeat(60)}</div>`;
+const preheaderHtml = (t: string) => `<div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all">${esc(frenchText(t))}${'&#8199;&#65279;&#847; '.repeat(60)}</div>`;
 
+/** En-tête : logo PNG 2x (160 px affichés) dans une pastille blanche arrondie, voulue en clair comme en sombre.
+ *  Le dégradé blanc-blanc en image de fond empêche Gmail (mode sombre) de foncer la pastille. */
 export function header(assets = SITE): string {
-  const img = (file: string, cls: string, hidden: boolean) =>
-    `<img class="${cls}" src="${assets}/brand/${file}" width="160" height="28" alt="Moveocompare" style="display:${hidden ? 'none' : 'block'};width:160px;height:28px;border:0;${hidden ? 'max-height:0;overflow:hidden;mso-hide:all;' : ''}font-family:${FONT};font-size:18px;font-weight:700;color:${C.navy}">`;
-  return `<tr><td class="em-pad" style="padding:28px 40px 4px"><a href="${SITE}/" style="text-decoration:none">${img('logo-email@2x.png', 'em-logo-l', false)}<!--[if !mso]><!-->${img('logo-email-sombre@2x.png', 'em-logo-d', true)}<!--<![endif]--></a></td></tr>`;
+  return `<tr><td class="em-pad" style="padding:24px 40px 4px"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td class="em-pill" bgcolor="#ffffff" style="background-color:#ffffff;background-image:linear-gradient(#ffffff,#ffffff);border-radius:12px;padding:12px 16px"><a href="${SITE}/" style="text-decoration:none"><img src="${assets}/brand/logo-email@2x.png" width="160" height="28" alt="Moveocompare" style="display:block;width:160px;height:28px;border:0;font-family:${FONT};font-size:18px;font-weight:700;color:${C.navy}"></a></td></tr></table></td></tr>`;
 }
 
 export function footer(reason: string): string {
@@ -97,8 +95,17 @@ export function footer(reason: string): string {
 </td></tr>`;
 }
 
-/** Typographie française : espace insécable avant « : ; ? ! » (jamais de deux-points seul en début de ligne). */
-const frenchSpaces = (html: string) => html.split(/(<[^>]+>)/).map((part) => (part.startsWith('<') ? part : part.replace(/ ([:;?!])/g, '\u00a0$1'))).join('');
+/** Typographie française (texte brut) : espaces insécables dans les nombres (3 220), entre un nombre et son
+ *  unité (30 m³, 489 km, 24 h, 3 220 €), autour du « à » entre deux prix, et avant « : ; ! ? ». */
+export function frenchText(t: string): string {
+  return t
+    .replace(/(\d) (?=\d{3}(?!\d))/g, '$1\u00a0').replace(/(\d) (?=\d{3}(?!\d))/g, '$1\u00a0')
+    .replace(/(\d) (m³|m²|km|h|€|%|min)(?![\p{L}\d])/gu, '$1\u00a0$2')
+    .replace(/€ à (?=\d)/g, '€\u00a0à\u00a0')
+    .replace(/ ([:;!?])/g, '\u00a0$1');
+}
+/** Même chose dans du HTML : uniquement dans le texte, jamais dans les balises. */
+export const frenchSpaces = (html: string) => html.split(/(<[^>]+>)/).map((part) => (part.startsWith('<') ? part : frenchText(part))).join('');
 
 export function layout(o: LayoutOptions): string {
   return `<!DOCTYPE html>
@@ -106,7 +113,7 @@ export function layout(o: LayoutOptions): string {
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="x-apple-disable-message-reformatting"><meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
 <meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">
-<title>${esc(o.title)}</title>
+<title>${esc(frenchText(o.title))}</title>
 <!--[if mso]><noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript><style>td,p,a,span,h1,h2,strong{font-family:Arial,Helvetica,sans-serif !important}</style><![endif]-->
 <style>${CSS}</style>
 </head>
