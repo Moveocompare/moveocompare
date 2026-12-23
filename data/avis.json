@@ -1,6 +1,0 @@
-{
-  "_aide": "Avis clients réels uniquement (voir AIDE-AVIS.md). La section « Avis » et les données structurées (étoiles Google) n'apparaissent qu'à partir de 3 avis complets. Copiez le bloc _modele dans la liste « avis » et remplissez-le. Note : nombre entier de 1 à 5. Date : AAAA-MM-JJ.",
-  "lienLaisserAvis": "",
-  "_modele": { "prenom": "", "ville": "", "note": 5, "texte": "", "date": "AAAA-MM-JJ", "source": "Google" },
-  "avis": []
-}

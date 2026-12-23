@@ -1,0 +1,43 @@
+{
+  "_aide": "Avis clients réels (voir AIDE-AVIS.md). La section « Avis » n'apparaît qu'à partir de 3 avis complets : prénom + initiale, trajet, note entière de 1 à 5, texte exact sans guillemets (le site les ajoute). Date AAAA-MM-JJ : affichée si renseignée (conseillé). « source » est interne (non affichée).",
+  "mention": "Avis recueillis directement auprès de nos clients.",
+  "lienLaisserAvis": "",
+  "_modele": {
+    "prenom": "",
+    "trajet": "",
+    "logement": "T2",
+    "note": 5,
+    "date": "AAAA-MM-JJ",
+    "texte": "",
+    "source": "recueilli directement"
+  },
+  "avis": [
+    {
+      "prenom": "Sophie M.",
+      "trajet": "Paris → Bordeaux",
+      "logement": "T3",
+      "note": 5,
+      "date": "",
+      "texte": "Grâce à Moveocompare, j'ai économisé 350 € sur mon déménagement Paris → Bordeaux. J'ai reçu 4 devis en moins de 24 h. Le déménageur choisi était parfait, ponctuel et professionnel !",
+      "source": "recueilli directement"
+    },
+    {
+      "prenom": "Thomas D.",
+      "trajet": "Lyon → Paris",
+      "logement": "Maison",
+      "note": 5,
+      "date": "",
+      "texte": "Service impeccable ! En tant que famille avec 3 enfants, déménager était stressant. L'équipe Moveocompare m'a guidé à chaque étape. Le déménageur sélectionné était aux petits soins avec nos affaires.",
+      "source": "recueilli directement"
+    },
+    {
+      "prenom": "Amina K.",
+      "trajet": "Marseille → Nantes",
+      "logement": "T2",
+      "note": 4,
+      "date": "",
+      "texte": "Simple, rapide et efficace. Le formulaire prend 2 minutes et les devis arrivent vite. J'ai comparé 5 offres très différentes en termes de prix et de services. Excellent rapport qualité/prix !",
+      "source": "recueilli directement"
+    }
+  ]
+}

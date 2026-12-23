@@ -1,0 +1,68 @@
+# Redirections Netlify — URL propres sans .html (fichier écrit par tools/build.mjs)
+# Chaque URL propre est servie au même niveau que son fichier (les chemins relatifs des pages restent justes).
+# Avec « / » final : redirection 301 vers l'URL sans « / » (sinon CSS, images et liens relatifs cassent).
+
+# Pages
+/blog/                                      /blog                                       301
+/blog                                       /blog.html                                  200
+/merci/                                     /merci                                      301
+/merci                                      /merci.html                                 200
+/cgu/                                       /cgu                                        301
+/cgu                                        /cgu.html                                   200
+/cookies/                                   /cookies                                    301
+/cookies                                    /cookies.html                               200
+/mentions-legales/                          /mentions-legales                           301
+/mentions-legales                           /mentions-legales.html                      200
+/politique-confidentialite/                 /politique-confidentialite                  301
+/politique-confidentialite                  /politique-confidentialite.html             200
+/confidentialite/                           /politique-confidentialite                  301
+/confidentialite                            /politique-confidentialite                  301
+
+# Outils
+/outils/calcul-volume-demenagement/         /outils/calcul-volume-demenagement          301
+/outils/calcul-volume-demenagement          /outils/calcul-volume-demenagement.html     200
+/outils/checklist-demenagement/             /outils/checklist-demenagement              301
+/outils/checklist-demenagement              /outils/checklist-demenagement.html         200
+
+# Articles
+/blog/calculer-volume-demenagement/         /blog/calculer-volume-demenagement          301
+/blog/calculer-volume-demenagement          /blog/calculer-volume-demenagement.html     200
+/blog/checklist-demenagement/               /blog/checklist-demenagement                301
+/blog/checklist-demenagement                /blog/checklist-demenagement.html           200
+/blog/demenager-haute-saison/               /blog/demenager-haute-saison                301
+/blog/demenager-haute-saison                /blog/demenager-haute-saison.html           200
+/blog/prix-demenagement-ce-qui-fait-varier/ /blog/prix-demenagement-ce-qui-fait-varier  301
+/blog/prix-demenagement-ce-qui-fait-varier  /blog/prix-demenagement-ce-qui-fait-varier.html 200
+/blog/demenagement-paris-guide-complet/     /blog/demenagement-paris-guide-complet      301
+/blog/demenagement-paris-guide-complet      /blog/demenagement-paris-guide-complet.html 200
+
+# Articles fusionnés : l'ancienne adresse redirige vers l'article qui reprend son contenu
+/blog/combien-coute-demenagement.html       /blog/prix-demenagement-ce-qui-fait-varier  301
+/blog/combien-coute-demenagement            /blog/prix-demenagement-ce-qui-fait-varier  301
+/blog/combien-coute-demenagement/           /blog/prix-demenagement-ce-qui-fait-varier  301
+
+# Pages villes (les anciennes adresses à la racine redirigent vers /villes/…)
+/villes/demenagement-paris/                 /villes/demenagement-paris                  301
+/villes/demenagement-paris                  /villes/demenagement-paris.html             200
+/demenagement-paris                         /villes/demenagement-paris                  301
+/demenagement-paris/                        /villes/demenagement-paris                  301
+/villes/demenagement-lyon/                  /villes/demenagement-lyon                   301
+/villes/demenagement-lyon                   /villes/demenagement-lyon.html              200
+/demenagement-lyon                          /villes/demenagement-lyon                   301
+/demenagement-lyon/                         /villes/demenagement-lyon                   301
+/villes/demenagement-marseille/             /villes/demenagement-marseille              301
+/villes/demenagement-marseille              /villes/demenagement-marseille.html         200
+/demenagement-marseille                     /villes/demenagement-marseille              301
+/demenagement-marseille/                    /villes/demenagement-marseille              301
+/villes/demenagement-bordeaux/              /villes/demenagement-bordeaux               301
+/villes/demenagement-bordeaux               /villes/demenagement-bordeaux.html          200
+/demenagement-bordeaux                      /villes/demenagement-bordeaux               301
+/demenagement-bordeaux/                     /villes/demenagement-bordeaux               301
+/villes/demenagement-toulouse/              /villes/demenagement-toulouse               301
+/villes/demenagement-toulouse               /villes/demenagement-toulouse.html          200
+/demenagement-toulouse                      /villes/demenagement-toulouse               301
+/demenagement-toulouse/                     /villes/demenagement-toulouse               301
+/villes/demenagement-nice/                  /villes/demenagement-nice                   301
+/villes/demenagement-nice                   /villes/demenagement-nice.html              200
+/demenagement-nice                          /villes/demenagement-nice                   301
+/demenagement-nice/                         /villes/demenagement-nice                   301

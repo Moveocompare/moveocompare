@@ -1,0 +1,60 @@
+{
+  "_aide": "Calculateur de volume (outils/calcul-volume-demenagement.html). Volumes indicatifs en m³ par meuble, emballage compris, tels qu'on les trouve dans les listes de cubage des déménageurs. Ordres de grandeur cohérents avec js/tarifs.js : un T2 meublé classiquement donne environ 15 à 30 m³. Modifier une valeur ici puis relancer node tools/build.mjs. « pas » : nombre ajouté à chaque appui sur + (5 pour les cartons).",
+  "pieces": [
+    { "id": "salon", "nom": "Salon", "meubles": [
+      { "id": "canape3", "nom": "Canapé 3 places", "m3": 2 },
+      { "id": "canape2", "nom": "Canapé 2 places", "m3": 1.5 },
+      { "id": "fauteuil", "nom": "Fauteuil", "m3": 0.8 },
+      { "id": "tablebasse", "nom": "Table basse", "m3": 0.3 },
+      { "id": "meubletv", "nom": "Meuble TV", "m3": 0.5 },
+      { "id": "tele", "nom": "Télévision", "m3": 0.2 },
+      { "id": "biblio", "nom": "Bibliothèque", "m3": 1 },
+      { "id": "buffet", "nom": "Buffet ou bahut", "m3": 1.2 },
+      { "id": "tablerepas", "nom": "Table de salle à manger", "m3": 1 },
+      { "id": "chaise", "nom": "Chaise", "m3": 0.2 }
+    ] },
+    { "id": "chambre", "nom": "Chambre", "meubles": [
+      { "id": "litdouble", "nom": "Lit double (sommier et matelas)", "m3": 2 },
+      { "id": "litsimple", "nom": "Lit simple (sommier et matelas)", "m3": 1 },
+      { "id": "litbebe", "nom": "Lit bébé", "m3": 0.5 },
+      { "id": "armoire2", "nom": "Armoire 2 portes", "m3": 1.5 },
+      { "id": "armoire3", "nom": "Armoire 3 portes ou plus", "m3": 2 },
+      { "id": "commode", "nom": "Commode", "m3": 0.6 },
+      { "id": "chevet", "nom": "Table de chevet", "m3": 0.15 }
+    ] },
+    { "id": "cuisine", "nom": "Cuisine", "meubles": [
+      { "id": "frigo", "nom": "Réfrigérateur", "m3": 1 },
+      { "id": "frigous", "nom": "Réfrigérateur américain", "m3": 1.8 },
+      { "id": "congel", "nom": "Congélateur", "m3": 0.8 },
+      { "id": "lavevaisselle", "nom": "Lave-vaisselle", "m3": 0.5 },
+      { "id": "cuisiniere", "nom": "Cuisinière ou four", "m3": 0.6 },
+      { "id": "microondes", "nom": "Micro-ondes", "m3": 0.1 },
+      { "id": "tablecuisine", "nom": "Table de cuisine", "m3": 0.6 },
+      { "id": "chaisecuisine", "nom": "Chaise ou tabouret", "m3": 0.2 }
+    ] },
+    { "id": "sdb", "nom": "Salle de bain", "meubles": [
+      { "id": "lavelinge", "nom": "Lave-linge", "m3": 0.5 },
+      { "id": "sechelinge", "nom": "Sèche-linge", "m3": 0.5 },
+      { "id": "meublesdb", "nom": "Meuble de salle de bain", "m3": 0.3 },
+      { "id": "etageresdb", "nom": "Étagère ou colonne", "m3": 0.3 }
+    ] },
+    { "id": "bureau", "nom": "Bureau", "meubles": [
+      { "id": "bureau", "nom": "Bureau", "m3": 0.8 },
+      { "id": "fauteuilbureau", "nom": "Fauteuil de bureau", "m3": 0.4 },
+      { "id": "etagere", "nom": "Étagère ou bibliothèque", "m3": 1 },
+      { "id": "caisson", "nom": "Caisson à tiroirs", "m3": 0.2 },
+      { "id": "imprimante", "nom": "Ordinateur ou imprimante", "m3": 0.1 }
+    ] },
+    { "id": "cave", "nom": "Cave ou garage", "meubles": [
+      { "id": "velo", "nom": "Vélo", "m3": 0.5 },
+      { "id": "etabli", "nom": "Établi ou caisse à outils", "m3": 0.5 },
+      { "id": "tondeuse", "nom": "Tondeuse", "m3": 0.4 },
+      { "id": "salonjardin", "nom": "Salon de jardin", "m3": 1 },
+      { "id": "etagerecave", "nom": "Étagère de rangement", "m3": 0.5 }
+    ] },
+    { "id": "cartons", "nom": "Cartons", "meubles": [
+      { "id": "carton", "nom": "Carton standard (55 × 35 × 30 cm)", "m3": 0.06, "pas": 5 },
+      { "id": "cartonlivres", "nom": "Carton à livres (35 × 27 × 30 cm)", "m3": 0.03, "pas": 5 }
+    ] }
+  ]
+}

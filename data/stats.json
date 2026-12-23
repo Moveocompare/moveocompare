@@ -1,9 +1,0 @@
-{
-  "_aide": "Chiffres vérifiables uniquement. Laissez \"valeur\" vide pour masquer un chiffre. Le bandeau n'apparaît que si au moins 2 chiffres sont remplis. Exemple de valeur : \"1 200\" ou \"4,8/5\".",
-  "stats": [
-    { "valeur": "", "libelle": "demandes transmises aux déménageurs" },
-    { "valeur": "", "libelle": "déménageurs partenaires" },
-    { "valeur": "", "libelle": "départements couverts" },
-    { "valeur": "", "libelle": "délai moyen de premier contact" }
-  ]
-}

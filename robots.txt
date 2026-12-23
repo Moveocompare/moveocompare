@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://moveocompare.fr/sitemap.xml

@@ -1,1 +1,11 @@
 .DS_Store
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+.env
+.env*.local
+.vercel
+.resend-outbox/
+tests/out/
+tools/photos-src/

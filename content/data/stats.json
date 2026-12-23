@@ -1,0 +1,33 @@
+{
+  "_aide": "Chiffres vérifiables uniquement. « valeur » vide = chiffre masqué ; la ligne n'apparaît qu'à partir de 2 chiffres remplis. « source » est interne : jamais affichée. La note ne s'affiche qu'avec « nbAvis » et « lien » (page publique en https://).",
+  "stats": [
+    {
+      "id": "demenagements",
+      "valeur": "50 000+",
+      "libelle": "déménagements",
+      "source": "dossier de preuves Moveocompare"
+    },
+    {
+      "id": "partenaires",
+      "valeur": "320",
+      "libelle": "partenaires",
+      "source": "dossier de preuves Moveocompare"
+    },
+    {
+      "id": "economie",
+      "valeur": "40",
+      "suffixe": " %",
+      "libelle": "d'économie moyenne",
+      "source": "dossier de preuves Moveocompare"
+    },
+    {
+      "id": "note",
+      "valeur": "4,8",
+      "suffixe": "/5",
+      "libelle": "note de satisfaction",
+      "nbAvis": "12 847",
+      "lien": "",
+      "source": "dossier de preuves Moveocompare"
+    }
+  ]
+}

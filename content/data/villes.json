@@ -1,0 +1,46 @@
+{
+  "_lisez_moi": "Villes et trajets des pages SEO. Chaque fait (stationnement…) vient de la page officielle citée dans « source » : ne rien ajouter sans source. Les prix et distances sont calculés par le moteur de prix (lib/tarifs.ts).",
+  "verifie_le": "2026-12-22",
+  "villes": [
+    { "slug": "paris", "nom": "Paris", "a": "à Paris", "de": "de Paris", "lat": 48.8566, "lon": 2.3522, "citycode": "75056", "page": "ancienne",
+      "stationnement": { "texte": "La place pour le camion se demande en ligne (compte « Mon Paris »), <strong>au moins 15 jours avant</strong> la date du déménagement. L'immatriculation du véhicule doit être déclarée, sinon l'autorisation n'est pas valable.", "source": "https://www.paris.fr/pages/faq-demenagements-4404", "sourceNom": "Ville de Paris" } },
+    { "slug": "marseille", "nom": "Marseille", "a": "à Marseille", "de": "de Marseille", "lat": 43.2965, "lon": 5.3698, "citycode": "13055", "page": "ancienne", "stationnement": null },
+    { "slug": "lyon", "nom": "Lyon", "a": "à Lyon", "de": "de Lyon", "lat": 45.764, "lon": 4.8357, "citycode": "69123", "page": "ancienne",
+      "stationnement": { "texte": "L'emplacement se réserve en ligne <strong>au moins une semaine avant</strong> la date souhaitée. Il est payant : 69 € pour 1 à 2 jours et un emplacement de 20 mètres (tarif affiché par la Ville). La Ville pose le panneau.", "source": "https://www.lyon.fr/demarche/stationnement/reserver-un-emplacement-pour-le-stationnement-temporaire-de-vehicules", "sourceNom": "Ville de Lyon" } },
+    { "slug": "toulouse", "nom": "Toulouse", "a": "à Toulouse", "de": "de Toulouse", "lat": 43.6047, "lon": 1.4442, "citycode": "31555", "page": "ancienne",
+      "stationnement": { "texte": "Un arrêté de stationnement se demande en ligne <strong>au moins 5 jours ouvrés avant</strong>, et 10 jours ouvrés si le déménagement gêne la circulation.", "source": "https://metropole.toulouse.fr/demarches/demenagement-demander-un-arrete-de-circulation-ou-stationnement", "sourceNom": "Toulouse Métropole" } },
+    { "slug": "nice", "nom": "Nice", "a": "à Nice", "de": "de Nice", "lat": 43.7102, "lon": 7.262, "citycode": "06088", "page": "ancienne",
+      "stationnement": { "texte": "La demande se fait auprès de la Ville (Direction du stationnement payant sur voirie) ; un contrôleur de voirie vient sur place. Le délai à respecter est indiqué sur la page de la Ville : faites la demande dès que la date est fixée.", "source": "https://www.nice.fr/demarches/demander-un-stationnement-pour-un-demenagement/", "sourceNom": "Ville de Nice" } },
+    { "slug": "nantes", "nom": "Nantes", "a": "à Nantes", "de": "de Nantes", "lat": 47.2184, "lon": -1.5536, "citycode": "44109", "page": "nouvelle",
+      "stationnement": { "texte": "La réservation se fait en ligne, <strong>au minimum 14 jours à l'avance</strong>. Elle est payante : le montant dépend de la rue, du nombre de jours et de la surface occupée.", "source": "https://metropole.nantes.fr/mes-services-mon-quotidien/reserver-un-stationnement-pour-travaux-ou-demenagement-a-nantes", "sourceNom": "Nantes Métropole" },
+      "photo": { "fichier": "nantes.jpg", "pexels": 29477010, "alt": "Des bateaux amarrés le long d'un quai, à Nantes", "fx": 0.5, "fy": 0.5 },
+      "intro": "Nantes s'étend de part et d'autre de la Loire et de l'Erdre, et le tramway traverse le centre : signalez au déménageur si votre rue est sur une ligne de tram ou dans une zone piétonne, il prévoira l'accès du camion en conséquence." },
+    { "slug": "montpellier", "nom": "Montpellier", "a": "à Montpellier", "de": "de Montpellier", "lat": 43.6108, "lon": 3.8767, "citycode": "34172", "page": "nouvelle", "stationnement": null,
+      "photo": { "fichier": "montpellier.jpg", "pexels": 20350451, "alt": "L'immeuble de l'Arbre blanc, à Montpellier", "fx": 0.5, "fy": 0.5 },
+      "intro": "Le centre historique de Montpellier, l'Écusson, est en grande partie piéton, avec des rues étroites : un camion ne peut pas toujours s'arrêter devant la porte. Dites-le au déménageur dès la demande de devis, avec l'étage et la présence d'un ascenseur." },
+    { "slug": "strasbourg", "nom": "Strasbourg", "a": "à Strasbourg", "de": "de Strasbourg", "lat": 48.5734, "lon": 7.7521, "citycode": "67482", "page": "nouvelle",
+      "stationnement": { "texte": "L'autorisation se demande avec le formulaire en ligne de la Ville, <strong>au moins 7 jours ouvrés francs avant</strong> le déménagement. Elle est envoyée par e-mail.", "source": "https://www.strasbourg.eu/fr/demenagement-autorisation-stationnement", "sourceNom": "Ville et Eurométropole de Strasbourg" },
+      "photo": { "fichier": "strasbourg.jpg", "pexels": 22591531, "alt": "Des maisons à colombages au bord de l'eau, dans la vieille ville de Strasbourg", "fx": 0.5, "fy": 0.5 },
+      "intro": "Le centre de Strasbourg, la Grande Île, compte de nombreuses rues piétonnes et des immeubles anciens aux escaliers étroits : un véhicule plus petit ou un portage peut être nécessaire. Décrivez l'accès précisément pour obtenir un devis juste." },
+    { "slug": "bordeaux", "nom": "Bordeaux", "a": "à Bordeaux", "de": "de Bordeaux", "lat": 44.8378, "lon": -0.5792, "citycode": "33063", "page": "ancienne",
+      "stationnement": { "texte": "La demande se fait en ligne ou à la Cité municipale, <strong>au moins 11 jours avant</strong> la date du déménagement.", "source": "https://www.bordeaux.fr/le-stationnement-pour-un-demenagement-a-bordeaux", "sourceNom": "Ville de Bordeaux" } },
+    { "slug": "lille", "nom": "Lille", "a": "à Lille", "de": "de Lille", "lat": 50.6292, "lon": 3.0573, "citycode": "59350", "page": "nouvelle", "stationnement": null,
+      "photo": { "fichier": "lille.jpg", "pexels": 12040634, "alt": "Le beffroi de la chambre de commerce, à Lille", "fx": 0.5, "fy": 0.45 },
+      "intro": "Dans le Vieux-Lille, les rues sont pavées et souvent étroites, et beaucoup d'immeubles anciens n'ont pas d'ascenseur : l'étage et l'accès comptent dans le prix. Précisez-les dès la demande de devis." },
+    { "slug": "rennes", "nom": "Rennes", "a": "à Rennes", "de": "de Rennes", "lat": 48.1173, "lon": -1.6778, "citycode": "35238", "page": "nouvelle",
+      "stationnement": { "texte": "La demande se fait en ligne, <strong>au minimum cinq jours ouvrés avant</strong> le déménagement (samedis, dimanches et jours fériés non compris). L'autorisation arrive par e-mail sous 4 jours ouvrés. Les panneaux sont à poser par vous 48 h avant : la Ville n'en prête pas.", "source": "https://transport.metropole.rennes.fr/stationnement-rennes/", "sourceNom": "Rennes Métropole" },
+      "photo": { "fichier": "rennes.jpg", "pexels": 30504816, "alt": "Une rue du centre historique de Rennes, bordée de maisons à pans de bois", "fx": 0.5, "fy": 0.5 },
+      "intro": "Le centre historique de Rennes garde de nombreuses maisons à pans de bois, avec des escaliers étroits et des rues piétonnes : un portage ou un monte-meubles peut être nécessaire. Signalez-le au déménageur." }
+  ],
+  "trajets": [
+    ["paris", "lyon"], ["paris", "marseille"], ["paris", "toulouse"], ["paris", "nice"], ["paris", "nantes"], ["paris", "montpellier"], ["paris", "strasbourg"], ["paris", "bordeaux"], ["paris", "lille"],
+    ["lyon", "marseille"], ["lyon", "nice"], ["lyon", "toulouse"], ["lyon", "bordeaux"], ["lyon", "nantes"], ["lyon", "montpellier"], ["lyon", "strasbourg"], ["lyon", "lille"],
+    ["marseille", "nice"], ["marseille", "toulouse"], ["marseille", "bordeaux"],
+    ["toulouse", "bordeaux"], ["toulouse", "montpellier"], ["toulouse", "nantes"],
+    ["bordeaux", "nantes"], ["bordeaux", "montpellier"],
+    ["lille", "strasbourg"], ["nice", "montpellier"], ["nice", "toulouse"], ["lille", "nantes"]
+  ],
+  "trajets_ecartes": [
+    { "trajet": ["marseille", "montpellier"], "raison": "Aucune information officielle vérifiée sur le stationnement dans l'une ou l'autre ville : la page n'aurait que des prix, trop proche des autres." }
+  ]
+}

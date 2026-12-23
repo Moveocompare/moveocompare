@@ -1,0 +1,56 @@
+{
+  "_aide": "Logos du bandeau « Nos déménageurs partenaires ». Un logo n'apparaît que si \"afficher\" vaut true. N'affichez le logo d'une société qu'avec son accord écrit. Chemin du logo : relatif à la racine du site. Si aucun logo n'est affiché, le bandeau disparaît. « source » : fichier d'origine fourni par le partenaire ; « traitement » et « echelle » : voir tools/images.mjs (préparation du logo, taille relative pour que les noms se lisent à la même taille).",
+  "partenaires": [
+    {
+      "nom": "AnyVan",
+      "logo": "assets/partenaires/bandeau/anyvan.png",
+      "afficher": true,
+      "source": "assets/partenaires/anyvan.png",
+      "traitement": "blanc-sur-couleur",
+      "echelle": 1.1
+    },
+    {
+      "nom": "Brevière",
+      "logo": "assets/partenaires/bandeau/breviere.png",
+      "afficher": true,
+      "source": "assets/partenaires/breviere.png",
+      "echelle": 0.7
+    },
+    {
+      "nom": "WeMove",
+      "logo": "assets/partenaires/bandeau/wemove.png",
+      "afficher": true,
+      "source": "assets/partenaires/wemove.png",
+      "echelle": 1.15
+    },
+    {
+      "nom": "Parker",
+      "logo": "assets/partenaires/bandeau/parker.png",
+      "afficher": true,
+      "source": "assets/partenaires/parker.png",
+      "traitement": {
+        "zone": [
+          284,
+          50,
+          313,
+          110
+        ]
+      },
+      "echelle": 0.62
+    },
+    {
+      "nom": "Les Gentlemen du Déménagement",
+      "logo": "assets/partenaires/bandeau/gentlemen.png",
+      "afficher": true,
+      "source": "assets/partenaires/gentlemen.png",
+      "echelle": 1.15
+    },
+    {
+      "nom": "Demeco",
+      "logo": "assets/partenaires/bandeau/demeco.png",
+      "afficher": true,
+      "source": "assets/partenaires/demeco.jpeg",
+      "traitement": "fond-blanc"
+    }
+  ]
+}
