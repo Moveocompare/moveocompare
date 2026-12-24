@@ -1223,3 +1223,24 @@ input[type="date"].input + .input-ok { right: 46px; }
   .ex__offers { padding-top: 12px; }
   .faqx__call { display: none; } /* le numéro reste dans l'en-tête (icône téléphone) */
 }
+
+/* ── /devenir-partenaire : candidature des déménageurs ── */
+.pjoin { display: grid; gap: var(--s6); }
+@media (min-width: 1024px) { .pjoin { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; } .pjoin__side { position: sticky; top: calc(var(--header-h) + var(--s4)); } }
+.pjoin__side h2 { margin: 0 0 var(--s3); }
+.pjoin__side h3 { margin: var(--s5) 0 var(--s1); }
+.pjoin__steps { margin: 0; padding-left: 1.25em; display: grid; gap: var(--s2); }
+.pjoin__form { padding: var(--s5); }
+.pjoin__form h2 { margin: 0 0 var(--s1); }
+.pjoin__form > .note { margin: 0 0 var(--s4); }
+@media (min-width: 760px) { .pjoin__grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--s3); } }
+.pjoin__set { border: 0; padding: 0; min-width: 0; }
+.pjoin__opts { display: flex; flex-wrap: wrap; gap: 12px 24px; }
+.pjoin__opt { align-items: center; min-height: 44px; }
+.pjoin__msg { min-height: 120px; resize: vertical; }
+.pjoin__done { display: none; padding: var(--s5); border-color: var(--ok); }
+.pjoin__done h2 { margin: 0 0 var(--s2); }
+.pjoin__done--err { border-color: var(--error-line); }
+.pjoin__done:target, .pjoin__done.is-on { display: block; }
+.pjoin__done:target ~ .pjoin__form, .pjoin__form.is-sent { display: none; }
+@media (max-width: 759.98px) { .pjoin__form, .pjoin__done { padding: var(--s3); } }

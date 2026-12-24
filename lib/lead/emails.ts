@@ -104,7 +104,7 @@ export function moverText(l: Lead): string {
   return lines.join('\n');
 }
 
-export interface Mail { to: string; subject: string; html: string; text: string; replyTo: string }
+export interface Mail { to: string; subject: string; html: string; text: string; replyTo: string; headers?: Record<string, string> }
 /** assets : racine des images (aperçus locaux) ; par défaut le site en ligne. */
 export interface MailOptions { assets?: string }
 

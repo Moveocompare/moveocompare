@@ -96,7 +96,7 @@ console.log('\nLiens, _redirects, sitemap');
   const sm = fs.readFileSync(ROOT + 'sitemap.xml', 'utf8'), locs = [...sm.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
   const meta = (pg) => { const h = fs.readFileSync(ROOT + pg, 'utf8'); return { canon: (h.match(/<link rel="canonical" href="([^"]+)"/) || [])[1], noindex: /<meta name="robots" content="[^"]*noindex/.test(h) }; };
   const { TRAJETS: TR, NOUVELLES: NV, HUB: HB, cityRel: CR } = await import('../lib/site/seo.mjs');
-  const SEO_PAGES = [HB, ...TR.map((t) => t.rel), ...NV.map(CR), ...fs.readdirSync('content/blog').map((f) => 'blog/' + f.replace('.mdx', '.html')).filter((r) => !PAGES.includes(r))];
+  const SEO_PAGES = [HB, 'devenir-partenaire.html', ...TR.map((t) => t.rel), ...NV.map(CR), ...fs.readdirSync('content/blog').map((f) => 'blog/' + f.replace('.mdx', '.html')).filter((r) => !PAGES.includes(r))];
   const indexable = [...PAGES.filter((pg) => !meta(pg).noindex).map((pg) => meta(pg).canon), ...SEO_PAGES.map((r) => 'https://moveocompare.fr/' + r)].sort();
   ok(JSON.stringify(locs.slice().sort()) === JSON.stringify(indexable) && meta('merci.html').noindex && /Sitemap: https:\/\/moveocompare\.fr\/sitemap\.xml/.test(fs.readFileSync(ROOT + 'robots.txt', 'utf8')),
     'sitemap = pages indexables (canonical), merci.html en noindex, robots.txt pointe le sitemap', JSON.stringify({ locs: locs.length, indexable: indexable.length }));

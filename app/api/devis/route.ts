@@ -1,10 +1,11 @@
-// POST /api/devis : reçoit une demande de devis, la vérifie, envoie les 2 e-mails.
+// POST /api/devis : reçoit une demande de devis, la vérifie, l'enregistre en base (si DATABASE_URL) et envoie les 2 e-mails.
 // Réponses : 200 { ok: true } · 400 champs invalides · 429 trop de demandes · 502 envoi impossible.
 // En cas d'échec, le formulaire affiche un message avec le numéro de téléphone (pas de page /merci).
 import { NextResponse } from 'next/server';
 import { validateLead } from '@/lib/lead/validate';
 import { computeSource } from '@/lib/lead/source';
-import { internalEmail, clientEmail, leadEstimate } from '@/lib/lead/emails';
+import { internalEmail, clientEmail, leadEstimate, leadVolume } from '@/lib/lead/emails';
+import { saveLead } from '@/lib/admin/data';
 import { sendMail } from '@/lib/lead/send';
 import { allow } from '@/lib/lead/rate-limit';
 
@@ -32,8 +33,11 @@ export async function POST(req: Request) {
   const source = computeSource(lead.attribution);
   const simulateFailure = process.env.RESEND_TEST_MODE === '1' && lead.email.startsWith('echec@');
 
-  // 1. la demande, à Moveocompare : indispensable
-  if (!(await sendMail(internalEmail(lead, est, source), { simulateFailure }))) return fail(502, ERREUR);
+  // 1. la demande, à Moveocompare (e-mail) et en base (back-office), en parallèle.
+  //    La base ne bloque jamais : 4 s au plus, et si elle est indisponible l'e-mail suffit.
+  //    Échec seulement si l'e-mail ET la base échouent (la demande serait perdue).
+  const [mailOk, leadId] = await Promise.all([sendMail(internalEmail(lead, est, source), { simulateFailure }), saveLead(lead, est, source, leadVolume(lead))]);
+  if (!mailOk && !leadId) return fail(502, ERREUR);
   // 2. le récapitulatif, au client : un échec ici ne fait pas perdre la demande
   await sendMail(clientEmail(lead, est));
   return NextResponse.json({ ok: true });
