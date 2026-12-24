@@ -11,7 +11,10 @@ export interface AuthUser { id: string; email: string; factors?: { id: string; s
 const base = () => {
   const u = process.env.SUPABASE_URL, k = process.env.SUPABASE_PUBLISHABLE_KEY;
   if (!u || !k) throw new Error('SUPABASE_URL ou SUPABASE_PUBLISHABLE_KEY absente');
-  return { url: u.replace(/\/$/, '') + '/auth/v1', key: k };
+  // seule la racine du projet compte : une adresse copiée avec « /rest/v1/ » (ou un autre chemin) donnait une 404 à la connexion
+  let origin: string;
+  try { origin = new URL(u.trim()).origin; } catch { throw new Error('SUPABASE_URL invalide'); }
+  return { url: origin + '/auth/v1', key: k.trim() };
 };
 
 async function call<T>(path: string, init: { method?: string; body?: unknown; token?: string } = {}): Promise<{ ok: boolean; status: number; data: T & { msg?: string; error_description?: string; message?: string } }> {
@@ -25,6 +28,8 @@ async function call<T>(path: string, init: { method?: string; body?: unknown; to
   });
   let data: unknown = {};
   try { data = await res.json(); } catch { /* réponse vide */ }
+  // journal Netlify : chemin, statut et code d'erreur Supabase seulement (jamais de clé, de jeton ni de mot de passe)
+  if (!res.ok) { const d = data as { error_code?: string; code?: string | number; error?: string }; console.error('[auth] Supabase', path.split('?')[0], res.status, d.error_code || d.error || d.code || ''); }
   return { ok: res.ok, status: res.status, data: data as T & { msg?: string } };
 }
 

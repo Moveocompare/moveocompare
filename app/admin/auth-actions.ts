@@ -27,7 +27,7 @@ export async function login(_: FormState, fd: FormData): Promise<FormState> {
   if (!email || !password) return { error: 'Saisissez votre e-mail et votre mot de passe.' };
   let r;
   try { r = await signIn(email, password); } catch { return { error: 'Connexion impossible pour le moment. Réessayez dans un instant.' }; }
-  if (!r.ok) return { error: r.status === 429 ? 'Trop de tentatives. Patientez quelques minutes.' : 'E-mail ou mot de passe incorrect.' };
+  if (!r.ok) return { error: r.status === 429 ? 'Trop de tentatives. Patientez quelques minutes.' : r.status === 400 ? 'E-mail ou mot de passe incorrect.' : 'Connexion impossible pour le moment. Réessayez dans un instant.' };
   const factors = (r.data.user?.factors || []).filter((f) => f.status === 'verified');
   await store(r.data);
   if (factors.length) redirect('/admin/connexion?etape=code');

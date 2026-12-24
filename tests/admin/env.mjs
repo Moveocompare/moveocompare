@@ -82,7 +82,7 @@ export async function start() {
   const env = {
     ...process.env, RESEND_TEST_MODE: '1', RESEND_API_KEY: '', DB_POOL_MAX: '1', ADMIN_INSECURE_COOKIES: '1',
     DATABASE_URL: `postgres://postgres:postgres@127.0.0.1:${DB_PORT}/postgres`,
-    SUPABASE_URL: `http://127.0.0.1:${AUTH_PORT}`, SUPABASE_PUBLISHABLE_KEY: 'cle-publique-de-test',
+    SUPABASE_URL: `http://127.0.0.1:${AUTH_PORT}/rest/v1/`, /* comme sur Netlify : l'adresse copiée avec /rest/v1/ doit marcher */ SUPABASE_PUBLISHABLE_KEY: 'cle-publique-de-test',
     SITE_URL: BASE, NETLIFY_BUILD_HOOK_URL: `http://127.0.0.1:${AUTH_PORT}/hook`,
   };
   const next = spawn(path.join(ROOT, 'node_modules/.bin/next'), ['start', '-p', String(PORT), '-H', '127.0.0.1'], { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
