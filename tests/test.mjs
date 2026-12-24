@@ -183,7 +183,7 @@ console.log('\nAccueil');
   ok(r.exTabs === 4 && r.exTrips === 4 && r.offers === 3 && r.best === 1, 'exemples : 4 onglets, 4 trajets, 3 offres dont 1 mise en avant', JSON.stringify({ t: r.exTabs, tr: r.exTrips, o: r.offers, b: r.best }));
   ok(r.labels === 1, 'une seule mention « Exemple illustratif », sous le titre', String(r.labels));
   ok(r.logos.length > 0 && r.logos.every((l) => l.ok && /grayscale/.test(l.f)), 'logos partenaires chargés, en niveaux de gris', JSON.stringify(r.logos));
-  ok(r.logos.every((l) => Math.abs(l.h - Math.round(52 * l.s)) <= 1 && l.op >= .9), 'logos : 52 px × échelle propre à chaque logo (noms à la même taille), presque opaques', JSON.stringify(r.logos.map((l) => [l.h, l.s, l.op])));
+  ok(r.logos.every((l) => Math.abs(l.h - Math.round(32 * l.s)) <= 1 && Math.abs(l.op - .7) < .01), 'logos : 32 px × légère correction par logo (même hauteur visuelle), opacité 70 %', JSON.stringify(r.logos.map((l) => [l.h, l.s, l.op])));
   ok(r.logos.length === 6 && r.logos.every((l) => Math.abs(l.w - l.nw) <= 1), 'logos : entiers, ni déformés', JSON.stringify(r.logos));
   const lgf = await p.evaluate(async () => Promise.all([...document.querySelectorAll('[data-partners] img')].map(async (i) => {
     await i.decode().catch(() => {});
@@ -1054,8 +1054,8 @@ console.log('\nV12 : chiffres, avis, hero');
   const d = await look(1440, false, S(full));
   ok(d.shown && d.after && d.items.length === 3 && !d.items.some((t) => /demandes/.test(t)) && d.items[0] === '12déménageurs partenaires' && d.items[1] === "18 %d'économie moyenne constatée" && d.items[2] === '4,6/5note moyenne sur 31 avisVoir les avis',
     'chiffres : la valeur vide (demandes) n\'est pas affichée ; les 3 autres, sous le bandeau partenaires', JSON.stringify(d.items));
-  ok(d.num[0] === 'rgb(11, 27, 58)' && d.num[1] === 'none' && d.num[2] >= 32 && d.sep.every((x) => x === '1px solid') && d.bg.every((x) => x === 'rgba(0, 0, 0, 0)none') && d.icons === 0 && d.tops === 1 && !d.secret,
-    'chiffres : grand chiffre bleu nuit sans dégradé, séparateurs fins, ni icône ni carte, sur une ligne ; sources jamais dans la page', JSON.stringify(d));
+  ok(d.num[0] === 'rgb(11, 27, 58)' && d.num[1] === 'none' && d.num[2] >= 32 && d.sep.every((x) => x === '0px none') && d.bg.every((x) => x === 'rgba(0, 0, 0, 0)none') && d.icons === 0 && d.tops === 1 && !d.secret,
+    'chiffres : grand chiffre bleu nuit sans dégradé, sans traits verticaux, ni icône ni carte, sur une ligne ; sources jamais dans la page', JSON.stringify(d));
   ok(d.link && d.link[0] === 'Voir les avis' && d.link[1] === 'https://example.org/avis' && d.link[2] === '_blank', 'chiffres : la note est suivie de « Voir les avis » vers la page publique', JSON.stringify(d.link));
   const m = await look(390, true, S([...full.slice(0, 1), { ...full[1], valeur: '1 240' }, ...full.slice(2)]));
   ok(m.shown && m.items.length === 4 && m.lefts === 2 && m.tops === 2, 'chiffres mobile : grille 2 × 2', JSON.stringify(m));
@@ -1215,7 +1215,7 @@ console.log('\nV13 : finitions et réassurance');
 {
   // Ligne de chiffres : 3 chiffres sur une ligne (375 et 1440), 28 / 40 px, rien de coupé ; 4 chiffres → 2 × 2 en mobile, une ligne en desktop
   const four = JSON.stringify({ stats: [{ id: 'a', valeur: '50 000+', libelle: 'déménagements' }, { id: 'b', valeur: '320', libelle: 'partenaires' }, { id: 'c', valeur: '40', suffixe: ' %', libelle: "d'économie moyenne" }, { id: 'd', valeur: '24', suffixe: ' h', libelle: 'délai' }] });
-  for (const [w, mob, size] of [[375, true, 24], [390, true, 24], [1440, false, 36]]) for (const body of [null, four]) {
+  for (const [w, mob, size] of [[375, true, 28], [390, true, 28], [1440, false, 36]]) for (const body of [null, four]) {
     const p = await page(w, mob); if (body) p.mock['data/stats.json'] = body;
     await p.goto(BASE, { waitUntil: 'networkidle0' });
     const r = await p.evaluate(() => { const li = [...document.querySelectorAll('.stats li')]; return { n: li.length, rows: new Set(li.map((l) => Math.round(l.getBoundingClientRect().top))).size, cols: new Set(li.map((l) => Math.round(l.getBoundingClientRect().left))).size,
