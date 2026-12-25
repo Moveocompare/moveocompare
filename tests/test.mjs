@@ -97,7 +97,7 @@ console.log('\nLiens, _redirects, sitemap');
   const meta = (pg) => { const h = fs.readFileSync(ROOT + pg, 'utf8'); return { canon: (h.match(/<link rel="canonical" href="([^"]+)"/) || [])[1], noindex: /<meta name="robots" content="[^"]*noindex/.test(h) }; };
   const { TRAJETS: TR, NOUVELLES: NV, HUB: HB, cityRel: CR } = await import('../lib/site/seo.mjs');
   const SEO_PAGES = [HB, 'devenir-partenaire.html', ...TR.map((t) => t.rel), ...NV.map(CR), ...fs.readdirSync('content/blog').map((f) => 'blog/' + f.replace('.mdx', '.html')).filter((r) => !PAGES.includes(r))];
-  const indexable = [...PAGES.filter((pg) => !meta(pg).noindex).map((pg) => meta(pg).canon), ...SEO_PAGES.map((r) => 'https://moveocompare.fr/' + r)].sort();
+  const indexable = [...PAGES.filter((pg) => !meta(pg).noindex).map((pg) => meta(pg).canon), ...SEO_PAGES.map((r) => 'https://moveocompare.fr/' + r.replace(/\.html$/, ''))].sort();
   ok(JSON.stringify(locs.slice().sort()) === JSON.stringify(indexable) && meta('merci.html').noindex && /Sitemap: https:\/\/moveocompare\.fr\/sitemap\.xml/.test(fs.readFileSync(ROOT + 'robots.txt', 'utf8')),
     'sitemap = pages indexables (canonical), merci.html en noindex, robots.txt pointe le sitemap', JSON.stringify({ locs: locs.length, indexable: indexable.length }));
 }
@@ -163,7 +163,7 @@ console.log('\nAccueil');
       accLook: (() => { const d = document.querySelector('.faqx .acc'), c = getComputedStyle(d), t = getComputedStyle(document.querySelector('.faqx__tab[aria-selected="true"]')); return [c.boxShadow, c.backgroundColor, c.borderTopWidth, c.borderBottomWidth, t.backgroundColor, t.borderBottomWidth, t.borderTopLeftRadius].join(';'); })(),
       darkCard: !!document.querySelector('.helpcard'),
       band: (() => { const c = document.querySelector('.faqx__call'), a = c && c.querySelector('a'); return c ? { txt: c.textContent.replace(/\s+/g, ' ').trim(), tel: a.getAttribute('href'), size: parseFloat(getComputedStyle(a).fontSize), font: getComputedStyle(a).fontFamily, frame: getComputedStyle(c).borderTopWidth + getComputedStyle(c).backgroundColor, btn: !!document.querySelector('#faq .btn, #faq .helpband, #faq .helpband__tools') } : null; })(),
-      deck: (() => { const d = document.querySelector('[data-deck]'); return { cards: d.querySelectorAll('.dcard').length, best: d.querySelectorAll('.dcard--best .dcard__badge').length, tag: d.querySelector('.deck__tag').textContent.replace(/\u00a0/g, ' '), dots: d.querySelectorAll('[data-deck-dot]').length, text: d.textContent }; })(),
+      deck: (() => { const d = document.querySelector('[data-deck]'); return { cards: d.querySelectorAll('.dcard').length, full: [...d.querySelectorAll('.dcard')].every((c) => c.querySelector('.dcard__badge')?.textContent === 'Meilleur rapport qualité-prix' && c.querySelector('.dcard__name') && /€/.test(c.querySelector('.dcard__price').textContent) && / · .+, environ \d+ m³$/.test(c.querySelector('.dcard__trip').textContent) && c.querySelector('.dcard__ttc').textContent === 'prix total TTC · formule standard' && c.querySelectorAll('.dcard__list li svg').length === 2), tag: d.querySelector('.deck__tag').textContent.replace(/\u00a0/g, ' '), dots: d.querySelectorAll('[data-deck-dot]').length, text: d.textContent }; })(),
     };
   });
   const dup = r.sectionIds.filter((x, i) => r.sectionIds.indexOf(x) !== i);
@@ -173,9 +173,9 @@ console.log('\nAccueil');
   ok(Math.round(r.titleSize) === 40 && r.split.ratio >= .3 && r.split.ratio <= .4 && r.split.sticky === 'sticky' && r.split.band && r.split.top && !r.darkCard, 'FAQ : deux colonnes 35 / 65, titre et numéro à gauche, collants au défilement', JSON.stringify(r.split));
   ok(r.accLook === 'none;rgba(0, 0, 0, 0);0px;1px;rgba(0, 0, 0, 0);2px;0px', 'FAQ : questions sans carte ni ombre (trait fin), onglets texte soulignés', r.accLook);
   ok(r.band && r.band.txt.replace(/[\u00a0\s]/g, '') === 'Unequestion?0189629242' && r.band.tel === 'tel:+33189629242' && r.band.size === 32 && /Jakarta/.test(r.band.font) && r.band.frame === '0pxrgba(0, 0, 0, 0)' && !r.band.btn, 'FAQ : « Une question ? » puis le numéro cliquable en 32 px, sans cadre, sans bouton ni liens outils', JSON.stringify(r.band));
-  ok(r.deck.cards === 5 && r.deck.best === 1 && r.deck.dots === 5 && r.deck.tag.trim() === 'Exemple illustratif : noms et prix fictifs', 'hero : 5 offres, 1 mise en avant, 5 points, étiquette « Exemple illustratif : noms et prix fictifs »', JSON.stringify({ ...r.deck, text: '' }));
+  ok(r.deck.cards === 5 && r.deck.full && r.deck.dots === 5 && r.deck.tag.trim() === 'Exemple illustratif : noms et prix fictifs', 'hero : carrousel de 5 cartes complètes (badge « Meilleur rapport qualité-prix », nom, trajet et logement, prix, « prix total TTC · formule standard », 2 inclus cochés), 5 points, pastille « Exemple illustratif : noms et prix fictifs »', JSON.stringify({ ...r.deck, text: '' }));
   ok(!/il y a|reçu|minutes? ago|en ce moment|personnes/i.test(r.deck.text), 'hero : aucune fausse activité (horodatage, « reçu », compteur)');
-  ok(['Paris → Lyon', 'Lille → Nantes', 'Marseille → Bordeaux', 'Toulouse → Montpellier', 'Rennes → Paris'].every((t) => r.deck.text.includes(t)), 'hero : les 5 trajets demandés');
+  ok(['Paris → Lyon', 'Lille → Paris', 'Marseille → Bordeaux', 'Toulouse → Montpellier', 'Rennes → Paris'].every((t) => r.deck.text.includes(t)), 'hero : les 5 trajets demandés');
   ok(r.themes.join('|') === 'Le prix|Le déménagement|Vos données|Après', 'FAQ : 4 thèmes', r.themes.join('|'));
   ok(Math.min(...r.summaryH) >= 64, 'FAQ : cibles ≥ 64 px', r.summaryH.join(','));
   ok(r.schemaQ === 16 && r.schemaMatches, 'schéma FAQPage : 16 questions, identiques à la page');
@@ -285,10 +285,15 @@ console.log('\nAccueil');
       glow: [...sec.querySelectorAll('*')].filter((e) => /rgba?\([^)]*\) 0px 0px [1-9]/.test(getComputedStyle(e).boxShadow) || getComputedStyle(e).filter !== 'none').length,
       switchHidden: getComputedStyle(sec.querySelector('.vs__switch')).display === 'none',
       btn: (() => { const b = document.querySelector('.vs__cta .btn').getBoundingClientRect(), c = sec.querySelector('.container').getBoundingClientRect(); return Math.abs((b.left + b.right) / 2 - (c.left + c.right) / 2) < 2; })(),
-      navy: getComputedStyle(sec).backgroundColor, h: Math.round(sec.getBoundingClientRect().height), header: document.querySelector('.site-header').offsetHeight };
+      navy: getComputedStyle(sec).backgroundColor, h: Math.round(sec.getBoundingClientRect().height), header: document.querySelector('.site-header').offsetHeight,
+      cut: cols.map((c) => { const w = c.querySelector('.vs__phone'), wr = w.getBoundingClientRect(), phr = c.querySelector('.phone').getBoundingClientRect(), li = c.querySelector('.vs__list li').getBoundingClientRect(), cw = getComputedStyle(w);
+        const fonts = [...c.querySelectorAll('.phone p, .phone b, .phone small, .phone span')].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())).map((e) => parseFloat(getComputedStyle(e).fontSize));
+        return { frac: Math.round(wr.height / phr.height * 100), flush: Math.abs(wr.bottom - li.top) <= 1, clip: cw.overflow === 'hidden', mask: (cw.maskImage || cw.webkitMaskImage || 'none') === 'none' && cw.backgroundImage === 'none', min: Math.min(...fonts) }; }) };
   });
-  ok(cm.cols === 2 && cm.side && cm.w.every((x) => x >= 150 && x <= 250) && cm.below && cm.aligned && cm.switchHidden,
-    'ce que vous évitez (ordinateur) : deux colonnes, un téléphone de 150 à 250 px chacune, ses 3 lignes dessous, alignées d\'une colonne à l\'autre', JSON.stringify(cm));
+  ok(cm.cols === 2 && cm.side && cm.w.every((x) => x === 360) && cm.below && cm.aligned && cm.switchHidden,
+    'ce que vous évitez (ordinateur) : deux colonnes, un téléphone de 360 px chacune, ses 3 lignes dessous, alignées d\'une colonne à l\'autre', JSON.stringify(cm));
+  ok(cm.cut.every((x) => x.frac >= 50 && x.frac <= 60 && x.flush && x.clip && x.mask && x.min >= 15) && cm.cut[0].frac === cm.cut[1].frac,
+    'ce que vous évitez (ordinateur) : téléphones coupés net à la même hauteur (50 à 60 %), pile sur le trait des lignes, sans dégradé, textes ≥ 15 px', JSON.stringify(cm.cut));
   ok(cm.alone.join('|') === 'Appeler les déménageurs un par un|Répéter dix fois la même chose|Découvrir le prix à la fin' && cm.with.join('|') === 'Une seule demande, en 2 minutes|Le prix avant votre numéro|Les déménageurs vous rappellent' && cm.marks.every(Boolean),
     'ce que vous évitez : lignes « Seul » avec croix, « Avec Moveocompare » avec coches vertes', JSON.stringify(cm));
   ok(cm.log.slice(0, 4).join('|') === 'DéménageurAppel manqué|DéménageurMessagerie|RappelRappeler demain ?|DéménageurDevis : sur place uniquement' && cm.log.length === 6 && cm.lk.startsWith('Moveocompare Votre estimation est prête 930 à 1 070 € 3 déménageurs vont vous rappeler Votre demande') && cm.lkParts === 2 && cm.cards === 0 && cm.glow === 0,
@@ -382,7 +387,7 @@ console.log('\nAccueil');
         okItems: [...document.querySelectorAll('.hero .quick__ok li')].map((li) => [li.textContent.trim(), !!li.querySelector('svg'), getComputedStyle(li.querySelector('svg')).color, parseFloat(getComputedStyle(li).fontSize)].join(';')),
         okRows: new Set([...document.querySelectorAll('.hero .quick__ok li')].map((li) => Math.round(li.getBoundingClientRect().top))).size, okBottom: r('.hero .quick__ok').bottom,
         noteSmaller: parseFloat(getComputedStyle(document.querySelector('.hero .quick__note')).fontSize) < parseFloat(getComputedStyle(document.querySelector('.hero .quick__ok')).fontSize), typesBottom: Math.max(...types.map((t) => t.getBoundingClientRect().bottom)), minH: Math.min(...types.map((t) => t.getBoundingClientRect().height)),
-        note: document.querySelector('.hero .quick__note').textContent.replace(/\s+/g, ' ').trim(), noteBottom: r('.hero .quick__note').bottom, fields: document.querySelectorAll('.hero .quick input').length,
+        note: document.querySelector('.hero .quick__note').textContent.replace(/\s+/g, ' ').trim(), noteBottom: r('.hero .quick__note').bottom, typesTop: Math.min(...types.map((t) => t.getBoundingClientRect().top)), fields: document.querySelectorAll('.hero .quick input').length,
         ckTop, ckShown: !!(ck && !ck.hidden), lines: Math.round(h1.getBoundingClientRect().height / parseFloat(getComputedStyle(h1).lineHeight)), H: innerHeight,
         before: getComputedStyle(document.querySelector('.hero__visual'), '::before').content,
         tag: (() => { const t = document.querySelector('.deck__tag'); const c = getComputedStyle(t); return [t.textContent.replace(/\u00a0/g, ' ').trim(), parseFloat(c.fontSize), c.color, c.textTransform]; })() };
@@ -391,9 +396,10 @@ console.log('\nAccueil');
     ok(v.look.join('|') === ['10', '20', '30', '60'].map((n) => `1.5px;rgb(215, 220, 229);rgb(255, 255, 255);environ ${n} m³;true;21;rgb(11, 27, 58);true`).join('|'), `hero ${w}×${h} : fond blanc, bordure 1,5 px #D7DCE5, texte bleu nuit, volume dessous, flèche, ombre très légère`, v.look.join(' | '));
     ok(v.okItems.join('|') === ['Gratuit', 'Sans engagement', 'Prix immédiat'].map((t) => `${t};true;rgb(21, 128, 61);14`).join('|') && v.okRows === 1 && v.note === "Votre numéro n'est demandé qu'après l'estimation." && v.noteSmaller,
       `hero ${w}×${h} : « Gratuit · Sans engagement · Prix immédiat » sur une ligne avec coches vertes (14 px), puis la phrase sur le numéro, plus petite`, JSON.stringify([v.okItems, v.okRows, v.note]));
-    ok(v.okBottom <= v.H && (!mob || h > 700 || v.okBottom <= v.ckTop), `hero ${w}×${h} : les 3 mentions visibles sans défiler${mob && h <= 700 ? ', au-dessus du bandeau cookies' : ''}`, `${v.okBottom} / ${v.ckTop} / ${v.H}`);
-    ok(Math.max(v.h1, v.lede, v.typesBottom, v.noteBottom) <= v.H, `hero ${w}×${h} : titre, sous-titre, 4 boutons et mention sans défiler`, JSON.stringify(v));
-    ok(v.ckShown && v.typesBottom <= v.ckTop && v.h1 <= v.ckTop, `hero ${w}×${h} : le bandeau cookies ne couvre ni le titre ni les 4 boutons`, `${v.typesBottom} / ${v.ckTop}`);
+    if (h > 700) ok(v.okBottom <= v.H, `hero ${w}×${h} : les 3 mentions visibles sans défiler`, `${v.okBottom} / ${v.ckTop} / ${v.H}`);
+    if (h > 700) ok(Math.max(v.h1, v.lede, v.typesBottom) <= v.H, `hero ${w}×${h} : titre, phrase, carte et 4 boutons sans défiler`, JSON.stringify(v));
+    else ok(Math.max(v.h1, v.lede) <= v.H && v.typesTop + 20 <= v.ckTop, `hero ${w}×${h} : titre, phrase, carte et au moins le haut des boutons visibles (au-dessus du bandeau cookies)`, JSON.stringify(v));
+    if (h > 700) ok(v.ckShown && v.typesBottom <= v.ckTop && v.h1 <= v.ckTop, `hero ${w}×${h} : le bandeau cookies ne couvre ni le titre ni les 4 boutons`, `${v.typesBottom} / ${v.ckTop}`);
     if (mob) ok(v.lines <= 4, `hero ${w}×${h} : titre en 4 lignes au plus`, String(v.lines));
     if (w === 1440) {
       ok(v.before === 'none', 'hero : plus d\'aplat bleu derrière la photo', v.before);
@@ -497,8 +503,8 @@ console.log('\nMobile');
   const dots2 = await p.evaluate(() => [...document.querySelectorAll('[data-ex-dot]')].map((d) => d.classList.contains('is-on') ? 1 : 0).join(''));
   ok(dots2 === '001', 'mobile : les points suivent le défilement des offres', dots2);
   // Partenaires : une seule ligne qui défile, sans débordement de la page
-  const lg = await p.evaluate(() => { const its = [...document.querySelectorAll('[data-partners] img')]; return { rows: new Set(its.map((i) => Math.round(i.getBoundingClientRect().top + i.getBoundingClientRect().height / 2))).size, anim: getComputedStyle(document.querySelector('.marquee__track')).animationName, over: document.documentElement.scrollWidth - innerWidth }; });
-  ok(lg.rows === 1 && lg.anim === 'marquee' && lg.over <= 0, 'mobile : logos sur une ligne qui défile, sans débordement', JSON.stringify(lg));
+  const lg = await p.evaluate(() => { const its = [...document.querySelectorAll('[data-partners] img')]; const cy = its.map((i) => i.getBoundingClientRect().top + i.getBoundingClientRect().height / 2); return { rows: cy.reduce((n, y, k) => n + (cy.slice(0, k).every((z) => Math.abs(z - y) > 2) ? 1 : 0), 0), spread: Math.round((Math.max(...cy) - Math.min(...cy)) * 100) / 100, anim: getComputedStyle(document.querySelector('.marquee__track')).animationName, over: document.documentElement.scrollWidth - innerWidth }; });
+  ok(lg.rows === 1 && lg.spread <= 2 && lg.anim === 'marquee' && lg.over <= 0, 'mobile : logos sur une ligne qui défile (centres alignés à 2 px près), sans débordement', JSON.stringify(lg));
   // Glissement au doigt sur le carrousel
   await p.evaluate(() => window.scrollTo(0, 0));
   await p.evaluate(() => document.querySelector('.deck').scrollIntoView({ block: 'center' })); await wait(200);
@@ -732,7 +738,7 @@ console.log('\nParcours complet (exemple → formulaire prérempli, cookies refu
   ok(!flowSticky, 'barre fixe cachée pendant le formulaire');
   const n0 = sent.length, m0 = outbox().length;
   await submit(p, 'soir');
-  ok(p.url().includes('merci.html'), 'arrivée sur merci.html', p.url());
+  ok(new URL(p.url()).pathname === '/merci', 'arrivée sur /merci (adresse sans .html)', p.url());
   const mails = outbox().slice(m0), mi = mails.find((m) => m.to[0] === 'contact@moveocompare.fr'), mc = mails.find((m) => m.to[0] !== 'contact@moveocompare.fr');
   const fi = mailFields(mi);
   ok(sent.length === n0 + 1 && mails.length === 2 && fi['Type de logement'] === 'T3' && (fi['Adresse de départ'] || '').includes(st.dep) && fi['Moment d\'appel préféré'] === 'Soir', 'demande envoyée au serveur (mode test, aucun e-mail réel) : e-mail interne avec trajet, logement et moment d\'appel « Soir »', JSON.stringify(fi).slice(0, 300));
@@ -759,7 +765,7 @@ console.log('\nParcours complet (page Lyon, un geste dans le hero, cookies accep
   const { season } = await runFlow(p, '2027-12-10', 'Lyon');
   ok(season === '', 'date en décembre : pas de message de haute saison', season);
   await submit(p, null);
-  ok(p.url().includes('merci.html'), 'Lyon : arrivée sur merci.html', p.url());
+  ok(new URL(p.url()).pathname === '/merci', 'Lyon : arrivée sur /merci', p.url());
   const ml = outbox().reverse().find((m) => m.to[0] === 'contact@moveocompare.fr');
   const pl = mailFields(ml);
   ok(/Lyon/.test(pl['Ville de départ'] || '') && /Paris/.test(pl['Ville d\'arrivée'] || '') && pl['Moment d\'appel préféré'] === 'Pas de préférence', 'Lyon : demande reçue par le serveur, moment « Pas de préférence »', JSON.stringify(pl).slice(0, 200));
@@ -891,13 +897,13 @@ console.log('\nV10 : signature visuelle, blog, liens');
   const dupT = heads.filter((x, i) => heads.findIndex((y) => y[1] === x[1]) !== i), dupD = heads.filter((x, i) => heads.findIndex((y) => y[2] === x[2]) !== i);
   ok(dupT.length === 0 && dupD.length === 0 && heads.every((x) => x[1] && x[2]), 'chaque page : titre et meta description uniques', [...dupT, ...dupD].map((x) => x[0]).join(', '));
   const tools = ['outils/calcul-volume-demenagement.html', 'outils/checklist-demenagement.html'];
-  const where = PAGES.filter((pg) => !['404.html'].includes(pg)).filter((pg) => { const h = fs.readFileSync(ROOT + pg, 'utf8'); const foot = h.slice(h.indexOf('<footer')); return !tools.every((t) => foot.includes(t.split('/')[1])); });
+  const where = PAGES.filter((pg) => !['404.html'].includes(pg)).filter((pg) => { const h = fs.readFileSync(ROOT + pg, 'utf8'); const foot = h.slice(h.indexOf('<footer')); return !tools.every((t) => foot.includes(t.split('/')[1].replace('.html', '"'))); });
   ok(where.length === 0, 'pied de page : liens vers les 2 outils sur toutes les pages', where.join(', '));
   const nav = fs.readFileSync(ROOT + 'index.html', 'utf8').match(/<nav class="site-nav"[\s\S]*?<\/nav>/)[0];
   ok((nav.match(/<a /g) || []).length === 4 && />Blog</.test(nav) && !/outils/.test(nav) && !/aria-current/.test(nav), 'menu principal : Comment ça marche · Prix · Questions · Blog, sans les outils');
   const navB = fs.readFileSync(ROOT + 'blog.html', 'utf8'), navA = fs.readFileSync(ROOT + 'blog/checklist-demenagement.html', 'utf8');
   ok([navB, navA].every((h) => /<nav class="site-nav"[\s\S]*?aria-current="page">Blog<\/a>/.test(h) && /<nav aria-label="Navigation mobile">[\s\S]*?aria-current="page">Blog/.test(h)), 'menu : « Blog » actif (aria-current) sur le blog et les articles, menu ordinateur et mobile');
-  const inMain = (pg) => { const h = fs.readFileSync(ROOT + pg, 'utf8'); const m = h.slice(h.indexOf('<main'), h.indexOf('</main>')); return tools.every((t) => m.includes(t.split('/')[1])); };
+  const inMain = (pg) => { const h = fs.readFileSync(ROOT + pg, 'utf8'); const m = h.slice(h.indexOf('<main'), h.indexOf('</main>')); return tools.every((t) => m.includes(t.split('/')[1].replace('.html', '"'))); };
   const miss = PAGES.filter((pg) => pg.startsWith('villes/') || pg.startsWith('blog/') || pg === 'blog.html').filter((pg) => !inMain(pg));
   ok(miss.length === 0, 'liens vers les 2 outils dans le blog, les articles et les pages villes (accueil : pied de page)', miss.join(', '));
 
@@ -1197,18 +1203,63 @@ console.log('\nV13 : finitions et réassurance');
   ok(found.length === 0, 'aucun bouton, champ, onglet ni carte cliquable sur fond crème ; désactivé en #F1F3F6', found.join(' ; '));
 }
 {
-  // Carrousel mobile (refonte) : pas de photo, carte d'exemple pleine largeur dans la marge de 20 px, étiquette dans la carte, textes lisibles
+  // V15.4 : téléphone « Ce que vous évitez » grand (~85 % de la largeur) et coupé net à ~55 % de sa hauteur, pile sur le trait
+  // qui précède les lignes de comparaison ; textes ≥ 15 px ; bascule au-dessus, 3 lignes dessous
+  for (const w of [375, 390]) {
+    const p = await page(w, true);
+    await p.goto(BASE, { waitUntil: 'networkidle0' });
+    const r = await p.evaluate(async () => {
+      const out = [];
+      for (const mode of ['alone', 'with']) {
+        document.querySelector(`[data-vs-set="${mode}"]`).click();
+        await new Promise((res) => setTimeout(res, 450)); // fin du fondu de bascule
+        const col = document.querySelector(mode === 'alone' ? '.vs__col--alone' : '.vs__col--with'), wrap = col.querySelector('.vs__phone'), ph = col.querySelector('.phone--vs');
+        const b = ph.getBoundingClientRect(), wr = wrap.getBoundingClientRect(), cw = getComputedStyle(wrap);
+        const line = document.querySelector('.vs__pairs li').getBoundingClientRect(), sw = document.querySelector('.vs__switch').getBoundingClientRect();
+        const texts = [...ph.querySelectorAll('p, b, small, span')].filter((e) => e.offsetParent && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())).map((e) => parseFloat(getComputedStyle(e).fontSize));
+        out.push({ mode, w: Math.round(b.width), ratio: Math.round((b.width / innerWidth) * 100), frac: Math.round(wr.height / b.height * 100), flush: Math.abs(wr.bottom - line.top) <= 1,
+          clip: cw.overflow === 'hidden' && (cw.maskImage || cw.webkitMaskImage || 'none') === 'none', above: sw.bottom <= wr.top, min: Math.min(...texts), lines: document.querySelectorAll('.vs__pairs li').length });
+      }
+      return out;
+    });
+    ok(r.every((x) => x.ratio >= 82 && x.ratio <= 88 && x.frac >= 50 && x.frac <= 60 && x.flush && x.clip && x.above && x.min >= 15 && x.lines === 3),
+      `« Ce que vous évitez » ${w} px : téléphone à ~85 % de la largeur, coupé net à ~55 % sur le trait des lignes, sans dégradé, textes ≥ 15 px, bascule au-dessus (Seul et Avec Moveocompare)`, JSON.stringify(r));
+    await p.close();
+  }
+  // V15.5 : carrousel mobile, sans photo, carte pleine largeur (marges 20 px), 180 px au plus ; carte blanche, bordure fine #E3E7EE, rayon 16 px, sans bordure bleue
   for (const w of [375, 390]) {
     const p = await page(w, true);
     await p.goto(BASE, { waitUntil: 'networkidle0' });
     const r = await p.evaluate(() => {
-      const pic = document.querySelector('.hero__visual picture, .hero__visual img'), card = document.querySelector('.dcard.is-current, .dcard').getBoundingClientRect(), tag = document.querySelector('.deck__tag').getBoundingClientRect();
-      const fs = (s) => parseFloat(getComputedStyle(document.querySelector(s)).fontSize);
-      return { photo: !!(pic && pic.getBoundingClientRect().height > 0), ml: Math.round(card.left), mr: Math.round(innerWidth - card.right),
-        name: fs('.dcard__name'), price: fs('.dcard__price'), texts: ['.dcard__trip', '.dcard__price small', '.dcard__list li'].map(fs), tagIn: tag.height > 0 && tag.top >= card.top && tag.bottom <= card.bottom };
+      const pic = document.querySelector('.hero__visual picture, .hero__visual img'), tag = document.querySelector('.deck__tag'), tg = tag.getBoundingClientRect(), ct = getComputedStyle(tag);
+      const cards = [...document.querySelectorAll('.dcard')].map((c) => { const was = c.style.visibility; c.style.visibility = 'visible'; const b = c.getBoundingClientRect(), cs = getComputedStyle(c);
+        const o = { active: c === (document.querySelector('.dcard.is-current') || document.querySelector('.dcard')), ml: Math.round(b.left), mr: Math.round(innerWidth - b.right), h: Math.round(b.height), look: [cs.backgroundColor, cs.borderTopWidth + ' ' + cs.borderTopColor, cs.borderTopLeftRadius, /inset/.test(cs.boxShadow)].join(';'),
+          price: getComputedStyle(c.querySelector('.dcard__price')).color, checks: [...c.querySelectorAll('.dcard__list svg')].map((x) => getComputedStyle(x).color).join() }; c.style.visibility = was; return o; });
+      return { photo: !!(pic && pic.getBoundingClientRect().height > 0), cards, tag: [tg.bottom <= document.querySelector('.dcard').getBoundingClientRect().top, parseFloat(ct.fontSize), ct.backgroundColor !== 'rgba(0, 0, 0, 0)', ct.borderTopLeftRadius] };
     });
-    ok(!r.photo && r.ml === 20 && r.mr === 20 && r.name >= 16 && r.price >= 26 && r.texts.every((x) => x >= 13) && r.tagIn,
-      `carrousel mobile ${w} px : sans photo, carte pleine largeur (marge 20 px), nom 16 px, prix 26 px, textes ≥ 13 px, mention dans la carte`, JSON.stringify(r));
+    ok(!r.photo && r.cards.filter((c) => c.active).length === 1 && r.cards.filter((c) => c.active).every((c) => c.ml === 20 && c.mr === 20) && r.cards.every((c) => c.h <= 180 && c.look === 'rgb(255, 255, 255);1px rgb(227, 231, 238);16px;false' && c.price === 'rgb(37, 99, 235)' && c.checks === 'rgb(21, 128, 61),rgb(21, 128, 61)')
+      && r.tag[0] && r.tag[1] === 12 && r.tag[2],
+      `carrousel mobile ${w} px : sans photo, carte active pleine largeur (marges 20 px), toutes les cartes 180 px au plus, blanche, bordure fine #E3E7EE, rayon 16 px, sans bordure bleue, prix bleu, coches vertes ; pastille au-dessus`, JSON.stringify(r));
+    // V15.6 : bloc bleu très clair derrière la carte (dégradé #EEF3FE → #F7F9FF, rayon 20 px, 12 px des bords, dépasse la carte d'au moins 12 px en haut et en bas),
+    // pastille et points (6 px, actif en pilule de 16 px) à l'intérieur du bloc, points visibles sous la carte
+    const b = await p.evaluate(() => {
+      const d = document.querySelector('.deck'), db = d.getBoundingClientRect(), cd = getComputedStyle(d), c = document.querySelector('.dcard').getBoundingClientRect();
+      const t = document.querySelector('.deck__tag').getBoundingClientRect(), n = document.querySelector('.deck__nav').getBoundingClientRect();
+      const dot = (sel) => { const x = getComputedStyle(document.querySelector(sel), '::before'); return [parseFloat(x.width), parseFloat(x.height)]; };
+      return { ml: Math.round(db.left), mr: Math.round(innerWidth - db.right), top: Math.round(c.top - db.top), bottom: Math.round(db.bottom - c.bottom), r: cd.borderTopLeftRadius, bg: cd.backgroundImage,
+        tagIn: t.top >= db.top && t.bottom <= c.top, navIn: n.top >= c.bottom && n.bottom <= db.bottom && n.height > 0 && n.width > 20, dots: [dot('.deck__dot:not([aria-current="true"])'), dot('.deck__dot[aria-current="true"]')] };
+    });
+    ok(b.ml === 12 && b.mr === 12 && b.top >= 12 && b.bottom >= 12 && b.r === '20px' && /linear-gradient\(rgb\(238, 243, 254\), rgb\(247, 249, 255\)\)/.test(b.bg) && b.tagIn && b.navIn
+      && b.dots[0].join() === '6,6' && b.dots[1].join() === '16,6',
+      `carrousel mobile ${w} px : la carte flotte sur un bloc bleu très clair (dégradé #EEF3FE → #F7F9FF, rayon 20 px, 12 px des bords, dépasse de 12 px en haut et en bas) ; pastille au-dessus et points (6 px, actif 16 px) sous la carte, dans le bloc`, JSON.stringify(b));
+    if (w === 375) {
+      // V15.6 : prix affichés sur la page = moteur (milieu de la fourchette, formule standard), écart ≤ 5 %
+      const pr = await p.evaluate(async () => { const data = await (await fetch('data/exemples-devis.json')).json(), P = window.MC_PRICING, EX = window.MC_EXAMPLES; const types = Object.fromEntries(data.logements.map((l) => [l.label, l.type]));
+        return [...document.querySelectorAll('.dcard')].map((c) => { const m = c.querySelector('.dcard__trip').textContent.match(/^(.+?) → (.+?) · (.+?), /), t = types[m[3]];
+          const e = P.estimate({ dep: EX.place(data, m[1]), arr: EX.place(data, m[2]), type: t, volume: P.autoVolume(t, 'normal'), etage: 0, mois: 3, services: [] }), shown = Number(c.querySelector('.dcard__price').textContent.replace(/\D/g, ''));
+          return { trip: m[1] + ' → ' + m[2] + ' ' + t, shown, ecart: Math.round(Math.abs(shown - (e.bas + e.haut) / 2) / ((e.bas + e.haut) / 2) * 1000) / 10 }; }); });
+      ok(pr.length === 5 && pr.every((x) => x.ecart <= 5 && x.shown % 10 === 0), 'carrousel : les 5 prix affichés sur la page correspondent au moteur (formule standard, écart ≤ 5 %, arrondis à la dizaine)', JSON.stringify(pr));
+    }
     await p.close();
   }
 }
@@ -1246,10 +1297,10 @@ for (const w of [375, 390]) {
     const view = document.querySelector('.deck__view'), cv = getComputedStyle(view);
     const sh = [...document.querySelectorAll('.dcard')].map((c) => getComputedStyle(c).boxShadow.split(/,(?![^(]*\))/).filter((x) => !/inset/.test(x)).map((x) => { const n = x.replace(/rgba?\([^)]*\)/, '').trim().split(/\s+/).map(parseFloat); return { y: n[1], blur: n[2], spread: n[3] || 0 }; })).flat();
     const reach = Math.max(...sh.map((x) => x.y + x.blur + x.spread)), side = Math.max(...sh.map((x) => x.blur + x.spread));
-    const bgs = []; for (let e = document.querySelector('.deck'); e && !e.matches('.hero'); e = e.parentElement) { const c = getComputedStyle(e); if (c.backgroundColor !== 'rgba(0, 0, 0, 0)' || c.backgroundImage !== 'none') bgs.push(e.className); }
-    return { reach, room: parseFloat(cv.paddingBottom), side, roomSide: parseFloat(cv.paddingLeft), bgs };
+    const bgs = []; for (let e = document.querySelector('.deck'); e && !e.matches('.hero'); e = e.parentElement) { const c = getComputedStyle(e); if (c.backgroundColor !== 'rgba(0, 0, 0, 0)' || c.backgroundImage !== 'none') bgs.push(e.classList.contains('deck') ? 'deck' : e.className || e.tagName); }
+    return { reach, room: cv.overflowY === 'visible' ? 999 : parseFloat(cv.paddingBottom), side, roomSide: parseFloat(cv.paddingLeft), bgs };
   });
-  ok(r.reach <= r.room && r.side <= r.roomSide && r.bgs.length === 0, `carrousel mobile ${w} px : ombre de la carte entièrement visible, aucun bloc derrière la carte`, JSON.stringify(r));
+  ok(r.reach <= r.room && r.side <= r.roomSide && r.bgs.join() === 'deck', `carrousel mobile ${w} px : ombre de la carte entièrement visible, seul le bloc bleu clair du carrousel derrière la carte`, JSON.stringify(r));
   await p.close();
 }
 {

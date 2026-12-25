@@ -3,14 +3,14 @@
   "illustratif": true,
   "etiquette": "Exemple illustratif : noms et prix fictifs, calculés avec notre moteur d'estimation.",
   "hero": {
-    "_aide": "Pile d'offres qui défile dans le haut de l'accueil (5 cartes). Mêmes noms inventés et mêmes formules que plus bas ; prix calculés par le moteur. « services » : 2 services inclus dans la formule. Après une modification, relancez node tools/build.mjs.",
+    "_aide": "Carrousel du haut de l'accueil (5 cartes). Mêmes noms inventés que plus bas. Aucun prix n'est écrit ici : chaque prix est calculé par le moteur (js/tarifs.js), formule standard (milieu de la fourchette), arrondi à la dizaine ; le test tests/tarifs.test.mjs échoue si un prix s'en écarte de plus de 5 %. Gardez des distances comparables pour qu'un studio reste nettement moins cher qu'un T2, et une maison plus chère qu'un T3. « services » : 2 services inclus dans la formule standard. Après une modification, relancez node tools/build.mjs.",
     "etiquette": "Exemple illustratif : noms et prix fictifs",
     "offres": [
       { "dep": "Paris", "arr": "Lyon", "type": "t2", "formule": "standard", "demenageur": "Malle & Cie", "services": ["Protection des meubles", "Démontage et remontage"] },
-      { "dep": "Lille", "arr": "Nantes", "type": "studio", "formule": "eco", "demenageur": "Navelle Transport", "services": ["Chargement, transport, déchargement", "Protection des meubles"] },
-      { "dep": "Marseille", "arr": "Bordeaux", "type": "t3", "formule": "cle", "demenageur": "Orvalis Déménagement", "services": ["Emballage de vos cartons", "Cartons fournis"] },
-      { "dep": "Toulouse", "arr": "Montpellier", "type": "t2", "formule": "eco", "demenageur": "Les Porteurs du Lundi", "services": ["Chargement, transport, déchargement", "Protection des meubles"] },
-      { "dep": "Rennes", "arr": "Paris", "type": "maison", "formule": "cle", "demenageur": "Ferrand & Lys", "services": ["Démontage et remontage", "Emballage de vos cartons"] }
+      { "dep": "Lille", "arr": "Paris", "type": "studio", "formule": "standard", "demenageur": "Navelle Transport", "services": ["Chargement, transport, déchargement", "Protection des meubles"] },
+      { "dep": "Marseille", "arr": "Bordeaux", "type": "t3", "formule": "standard", "demenageur": "Orvalis Déménagement", "services": ["Emballage de vos cartons", "Cartons fournis"] },
+      { "dep": "Toulouse", "arr": "Montpellier", "type": "t2", "formule": "standard", "demenageur": "Les Porteurs du Lundi", "services": ["Chargement, transport, déchargement", "Protection des meubles"] },
+      { "dep": "Rennes", "arr": "Paris", "type": "maison", "formule": "standard", "demenageur": "Ferrand & Lys", "services": ["Démontage et remontage", "Emballage de vos cartons"] }
     ]
   },
   "demenageurs": ["Orvalis Déménagement", "Quaicourt Déménagements", "Navelle Transport", "Aubriel Déménagements", "Tramontis", "Malle & Cie", "Les Porteurs du Lundi", "Ferrand & Lys"],

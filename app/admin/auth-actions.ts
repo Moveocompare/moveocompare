@@ -88,9 +88,10 @@ export async function confirmMfa(prev: FormState, fd: FormData): Promise<FormSta
 }
 
 export async function removeMfa(_: FormState, fd: FormData): Promise<FormState> {
-  const a = await requireAdmin();
+  await requireAdmin();
   if (fd.get('confirm') !== 'oui') return { error: 'Cochez la case pour confirmer.' };
   const token = (await cookies()).get(AT)?.value as string;
-  for (const f of a.user.factors || []) await unenroll(token, f.id);
+  const u = await getUser(token);
+  for (const f of u.data.factors || []) await unenroll(token, f.id);
   return { ok: 'Double authentification désactivée.' };
 }

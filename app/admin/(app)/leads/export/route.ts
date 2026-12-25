@@ -1,6 +1,5 @@
 // Export CSV des leads (mêmes filtres que la liste). Séparateur « ; » et BOM : s'ouvre tel quel dans Excel.
-import { requireAdmin } from '@/lib/admin/session';
-import { asAdmin } from '@/lib/admin/db';
+import { requireSession, adminTx } from '@/lib/admin/session';
 import { readFilters, where } from '@/lib/admin/leads-query';
 import { STATUT_LABEL, SOURCE_LABEL, LOGEMENT_LABEL, FLEX_LABEL, OPTIONS } from '@/lib/admin/model';
 
@@ -21,9 +20,9 @@ const COLS: [string, (l: Record<string, unknown>) => unknown][] = [
 const cell = (v: unknown) => { let s = v == null ? '' : String(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 
 export async function GET(req: Request) {
-  const a = await requireAdmin();
+  const a = await requireSession();
   const f = readFilters(Object.fromEntries(new URL(req.url).searchParams));
-  const rows = await asAdmin(a.claims, (tx) => tx`select l.*, (select string_agg(coalesce(p.nom_commercial, p.raison_sociale), ', ') from public.lead_partners lp join public.partners p on p.id = lp.partner_id where lp.lead_id = l.id) as partenaires
+  const rows = await adminTx(a.claims, (tx) => tx`select l.*, (select string_agg(coalesce(p.nom_commercial, p.raison_sociale), ', ') from public.lead_partners lp join public.partners p on p.id = lp.partner_id where lp.lead_id = l.id) as partenaires
     from public.leads l where ${where(tx, f)} order by l.created_at desc limit 20000`);
   const csv = '﻿' + [COLS.map((c) => c[0]).join(';'), ...rows.map((l) => COLS.map(([, g]) => cell(g(l))).join(';'))].join('\r\n');
   return new Response(csv, { headers: {

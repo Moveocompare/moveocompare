@@ -1,8 +1,7 @@
 // Fiche partenaire (ou création avec /admin/partenaires/nouveau) : coordonnées, couverture, statut,
 // logo et accord, documents, historique des leads, taux de réussite, commissions, notes, e-mails.
 import { notFound } from 'next/navigation';
-import { requireAdmin } from '@/lib/admin/session';
-import { asAdmin } from '@/lib/admin/db';
+import { requireSession, adminTx } from '@/lib/admin/session';
 import type { Row } from '@/lib/admin/data';
 import { euros, frDate, frDateTime } from '@/lib/admin/model';
 import { Flash, Head, Badge, StatutBadge, ComBadge, type SP, Page } from '@/components/admin/bits';
@@ -19,18 +18,18 @@ export default async function PartnerPage({ params, searchParams }: { params: Pr
   const sp = await searchParams;
   const isNew = id === 'nouveau';
   if (!isNew && !/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const a = await requireAdmin();
-  const data = isNew ? null : await asAdmin(a.claims, async (tx) => {
-    const [p] = await tx`select * from public.partners where id = ${id}`;
-    if (!p) return null;
-    return {
-      p,
-      docs: await tx`select * from public.documents where partner_id = ${id}`,
-      leads: await tx`select lp.*, l.numero, l.prenom, l.dep_ville, l.arr_ville, l.statut, l.created_at as lead_at, l.partenaire_choisi
+  const a = await requireSession();
+  const data = isNew ? null : await adminTx(a.claims, async (tx) => {
+    const [[p], docs, leads, events, emails] = await Promise.all([
+      tx`select * from public.partners where id = ${id}`,
+      tx`select * from public.documents where partner_id = ${id}`,
+      tx`select lp.*, l.numero, l.prenom, l.dep_ville, l.arr_ville, l.statut, l.created_at as lead_at, l.partenaire_choisi
         from public.lead_partners lp join public.leads l on l.id = lp.lead_id where lp.partner_id = ${id} order by lp.created_at desc limit 200`,
-      events: await tx`select * from public.events where partner_id = ${id} order by at desc`,
-      emails: await tx`select * from public.emails where partner_id = ${id} order by at desc limit 100`,
-    };
+      tx`select * from public.events where partner_id = ${id} order by at desc`,
+      tx`select * from public.emails where partner_id = ${id} order by at desc limit 100`,
+    ]);
+    if (!p) return null;
+    return { p, docs, leads, events, emails };
   });
   if (!isNew && !data) notFound();
   const p: Row = data?.p || { actif: false, logo_echelle: 1, commission_taux: 10, ordre: 100 };

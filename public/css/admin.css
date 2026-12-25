@@ -218,3 +218,16 @@
 }
 .adm-chart__axis { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: .8125rem; color: var(--muted); }
 .adm-filters__more input[type="date"] { min-width: 0; }
+
+/* Chargement d'un écran : barre fine animée en haut + squelette discret (apparaît après 120 ms pour ne pas clignoter) */
+.adm-loading { animation: adm-in .01s linear .12s both; }
+@keyframes adm-in { from { opacity: 0; } to { opacity: 1; } }
+.adm-loading__bar { position: fixed; z-index: 60; top: 0; left: 0; right: 0; height: 3px; overflow: hidden; background: transparent; }
+.adm-loading__bar::before { content: ""; position: absolute; inset: 0; width: 40%; background: var(--blue); border-radius: 0 3px 3px 0; animation: adm-bar 1.1s var(--ease, ease) infinite; }
+@keyframes adm-bar { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+.adm-skel { border-radius: var(--r); background: linear-gradient(90deg, #eef1f5 0%, #f6f8fa 50%, #eef1f5 100%) 0 0 / 200% 100%; animation: adm-shimmer 1.4s linear infinite; }
+.adm-skel--title { width: min(320px, 60%); height: 32px; margin-bottom: 20px; }
+.adm-skel--card { height: 180px; margin-bottom: 16px; }
+.adm-skel--short { height: 96px; }
+@keyframes adm-shimmer { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .adm-loading__bar::before, .adm-skel { animation: none; } }

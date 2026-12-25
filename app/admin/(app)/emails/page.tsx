@@ -1,9 +1,8 @@
 // E-mails : modèles (aperçu, envoi test à vous) et journal de tous les envois avec leur statut Resend.
-import { requireAdmin } from '@/lib/admin/session';
-import { asAdmin } from '@/lib/admin/db';
+import { requireSession, adminTx } from '@/lib/admin/session';
 import { getSettings } from '@/lib/admin/data';
 import { TEMPLATES } from '@/lib/admin/templates';
-import { Flash, Head, one, type SP, Page } from '@/components/admin/bits';
+import { Flash, Head, one, type SP, Page, Pager, pageOf, PER_PAGE } from '@/components/admin/bits';
 import { Submit } from '@/components/admin/ui';
 import { EmailLog } from '@/components/admin/blocks';
 import { sendTemplateTest, refreshStatuses } from '../../actions';
@@ -12,8 +11,9 @@ export const metadata = { title: 'E-mails' };
 
 export default async function Emails({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
-  const a = await requireAdmin();
-  const { st, log } = await asAdmin(a.claims, async (tx) => ({ st: await getSettings(tx), log: await tx`select * from public.emails order by at desc limit 200` }));
+  const a = await requireSession();
+  const page = pageOf(sp);
+  const { st, log } = await adminTx(a.claims, async (tx) => { const [st, log] = await Promise.all([getSettings(tx), tx`select *, count(*) over ()::int as total from public.emails order by at desc limit ${PER_PAGE} offset ${(page - 1) * PER_PAGE}`]); return { st, log }; });
   const cur = TEMPLATES.find((t) => t.id === one(sp.modele));
   const m = cur?.build({ conditions: st.conditions_commission, googleUrl: st.avis_google_url, adminEmail: st.email_admin });
   return (
@@ -41,9 +41,10 @@ export default async function Emails({ searchParams }: { searchParams: SP }) {
           ) : <section className="adm-card"><p className="adm-empty">Choisissez un modèle pour voir son aperçu.</p></section>}
         </aside>
       </div>
-      <section className="adm-card" style={{ marginTop: 16 }}>
+      <section className="adm-card" style={{ marginTop: 16 }} id="journal">
         <div className="adm-card__head"><h2>Journal</h2><form action={refreshStatuses}><Submit className="btn btn--ghost btn--sm" pendingText="Mise à jour…">Actualiser les statuts Resend</Submit></form></div>
         <EmailLog rows={log} withRef />
+        <Pager page={page} total={(log[0]?.total as number) || 0} href={(n) => `/admin/emails?page=${n}#journal`} />
       </section>
     </Page>
   );

@@ -185,7 +185,7 @@ export function clientEmail(l: Lead, e: Estimation, o: MailOptions = {}): Mail {
     ['Créneau d\'appel', MOMENT[l.moment] || 'Pas de préférence'],
   ];
   const IMPORTANT = 'Important : les déménageurs vous appellent depuis leur propre numéro. Pensez à répondre aux numéros inconnus ces prochains jours.';
-  const checklist = `${SITE}/outils/checklist-demenagement.html`, volume = `${SITE}/outils/calcul-volume-demenagement.html`;
+  const checklist = `${SITE}/outils/checklist-demenagement`, volume = `${SITE}/outils/calcul-volume-demenagement`;
   const amount = e.surMesure ? 'Devis sur mesure'
     : `${euros(e.bas)} à ${euros(e.haut)}`;
   const body = [

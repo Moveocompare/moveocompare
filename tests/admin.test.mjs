@@ -251,6 +251,14 @@ try {
     ok((await text()).includes('Hugo') && !(await text()).includes('Camille'), 'recherche par e-mail');
     await go('/admin/leads?q=Marseille');
     ok((await text()).includes('Hugo') && !(await text()).includes('Camille'), 'recherche par ville');
+    { // valeurs écrites en littéraux SQL (un seul aller-retour) : guillemets, antislash et tentative d'injection restent du texte
+      const avant = (await q1('select count(*)::int as c from public.leads')).c;
+      for (const q of ["Marseille' or '1'='1", "x'); drop table public.leads; --", 'a\\\\\' or true --', "l'Isle"]) {
+        const r = await fetch(BASE + '/admin/leads?q=' + encodeURIComponent(q), { headers: { Cookie: cookieHeader } }); const h = await r.text();
+        ok(r.status === 200 && !h.includes('Camille') && !h.includes('Hugo'), `recherche « ${q} » : traitée comme du texte, aucune fuite`);
+      }
+      ok((await q1('select count(*)::int as c from public.leads')).c === avant, 'aucune injection SQL possible par la recherche (table intacte)');
+    }
     await go('/admin/leads?dept=13');
     ok((await text()).includes('Hugo') && !(await text()).includes('#' + lead.numero + ' Camille'), 'filtre par département');
     await go('/admin/leads?statut=gagne&source=google_ads');

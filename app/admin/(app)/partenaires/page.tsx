@@ -1,9 +1,8 @@
 // Partenaires : liste, couverture, documents à surveiller. Seuls les actifs reçoivent des leads ;
 // le bandeau du site n'affiche que les actifs avec accord de logo.
-import { requireAdmin } from '@/lib/admin/session';
-import { asAdmin } from '@/lib/admin/db';
+import { requireSession, adminTx } from '@/lib/admin/session';
 import { showDepts, formatPhone, euros } from '@/lib/admin/model';
-import { Flash, Head, Badge, type SP, Page } from '@/components/admin/bits';
+import { Flash, Head, Badge, type SP, Page, Pager, pageOf, PER_PAGE } from '@/components/admin/bits';
 import { Submit } from '@/components/admin/ui';
 import { rebuildSite } from '../../actions';
 
@@ -11,17 +10,20 @@ export const metadata = { title: 'Partenaires' };
 
 export default async function Partners({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
-  const a = await requireAdmin();
-  const rows = await asAdmin(a.claims, (tx) => tx`select p.*,
+  const a = await requireSession();
+  const page = pageOf(sp);
+  const rows = await adminTx(a.claims, (tx) => tx`select p.*,
       (select count(*)::int from public.lead_partners lp where lp.partner_id = p.id) as nb_leads,
       (select count(*)::int from public.leads l where l.partenaire_choisi = p.id and l.statut = 'gagne') as gagnes,
       (select coalesce(sum(lp.commission), 0) from public.lead_partners lp where lp.partner_id = p.id) as commissions,
       (select count(*)::int from public.documents d where d.partner_id = p.id and d.valide_jusqu is not null and d.valide_jusqu < current_date + 30) as docs_alerte,
-      (select count(*)::int from public.documents d where d.partner_id = p.id and d.recu) as docs_recus
-    from public.partners p order by p.actif desc, p.ordre, p.raison_sociale`);
+      (select count(*)::int from public.documents d where d.partner_id = p.id and d.recu) as docs_recus,
+      count(*) over ()::int as total, (count(*) filter (where p.actif) over ())::int as actifs
+    from public.partners p order by p.actif desc, p.ordre, p.raison_sociale limit ${PER_PAGE} offset ${(page - 1) * PER_PAGE}`);
+  const total = (rows[0]?.total as number) || 0, actifs = (rows[0]?.actifs as number) || 0;
   return (
     <Page sp={sp}>
-      <Head title="Partenaires" sub={`${rows.filter((p) => p.actif).length} actifs sur ${rows.length}`}>
+      <Head title="Partenaires" sub={`${actifs} actifs sur ${total}`}>
         <form action={rebuildSite}><input type="hidden" name="back" value="/admin/partenaires" /><Submit pendingText="Lancement…">Mettre à jour le site</Submit></form>
         <a className="btn btn--primary" href="/admin/partenaires/nouveau">Nouveau partenaire</a>
       </Head>
@@ -44,6 +46,7 @@ export default async function Partners({ searchParams }: { searchParams: SP }) {
           </table>
         ) : <p className="adm-empty">Aucun partenaire.</p>}
       </div>
+      <Pager page={page} total={total} href={(n) => `/admin/partenaires?page=${n}`} />
     </Page>
   );
 }

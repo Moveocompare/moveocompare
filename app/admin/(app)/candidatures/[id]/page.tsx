@@ -1,8 +1,7 @@
 // Fiche candidature : vérification (registre officiel), demande et relance des documents, checklist,
 // conversion en partenaire (inactif) ou refus (e-mail courtois facultatif).
 import { notFound } from 'next/navigation';
-import { requireAdmin } from '@/lib/admin/session';
-import { asAdmin } from '@/lib/admin/db';
+import { requireSession, adminTx } from '@/lib/admin/session';
 import { demandeDocuments } from '@/lib/admin/templates';
 import { frDateTime, formatPhone, telHref } from '@/lib/admin/model';
 import { Flash, Head, AppBadge, Badge, one, type SP, Page } from '@/components/admin/bits';
@@ -18,16 +17,17 @@ export default async function AppPage({ params, searchParams }: { params: Promis
   const { id } = await params;
   const sp = await searchParams;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const a = await requireAdmin();
-  const data = await asAdmin(a.claims, async (tx) => {
-    const [app] = await tx`select * from public.applications where id = ${id}`;
+  const a = await requireSession();
+  const data = await adminTx(a.claims, async (tx) => {
+    const [[app], docs, events, emails, em] = await Promise.all([
+      tx`select * from public.applications where id = ${id}`,
+      tx`select * from public.documents where application_id = ${id}`,
+      tx`select * from public.events where application_id = ${id} order by at desc`,
+      tx`select * from public.emails where application_id = ${id} order by at desc`,
+      tx`select value from public.settings where key = 'email_admin'`,
+    ]);
     if (!app) return null;
-    return {
-      app, docs: await tx`select * from public.documents where application_id = ${id}`,
-      events: await tx`select * from public.events where application_id = ${id} order by at desc`,
-      emails: await tx`select * from public.emails where application_id = ${id} order by at desc`,
-      email: (await tx`select value from public.settings where key = 'email_admin'`)[0]?.value || 'contact@moveocompare.fr',
-    };
+    return { app, docs, events, emails, email: em[0]?.value || 'contact@moveocompare.fr' };
   });
   if (!data) notFound();
   const { app, docs } = data;

@@ -375,11 +375,11 @@ var LEAD_CONFIG = {
             textField('email', 'E-mail', 'type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="vous@exemple.fr"', 'Pour recevoir les devis par écrit.') +
             '<div class="hp" aria-hidden="true"><label for="mf-website">Ne pas remplir ce champ</label><input id="mf-website" type="text" name="website" tabindex="-1" autocomplete="off"></div>' +
             '<div data-submit-error></div>' +
-            '<p class="legal-line">Gratuit, sans engagement. En envoyant votre demande, vous acceptez les <a href="' + link('cgu.html') + '" target="_blank" rel="noopener">conditions d\'utilisation</a>.</p>') +
+            '<p class="legal-line">Gratuit, sans engagement. En envoyant votre demande, vous acceptez les <a href="' + link('cgu') + '" target="_blank" rel="noopener">conditions d\'utilisation</a>.</p>') +
           '</div>' +
           '<div class="flow__foot">' +
             '<div class="flow__consent" data-consent-wrap hidden><label class="consent"><input type="checkbox" name="consentement" id="mf-consent" aria-describedby="mf-consent-err">' +
-            '<span>J\'accepte que ma demande soit transmise aux déménageurs partenaires concernés, pour recevoir leurs devis. <a href="' + link('politique-confidentialite.html') + '" target="_blank" rel="noopener">Confidentialité</a></span></label>' +
+            '<span>J\'accepte que ma demande soit transmise aux déménageurs partenaires concernés, pour recevoir leurs devis. <a href="' + link('politique-confidentialite') + '" target="_blank" rel="noopener">Confidentialité</a></span></label>' +
             '<p class="field__error" id="mf-consent-err" role="alert"></p></div>' +
             '<p class="flow__hint" id="mf-flow-hint" data-flow-hint aria-live="polite" hidden></p>' +
             '<button type="submit" class="btn btn--primary btn--lg btn--block" data-flow-next><span data-flow-next-label>Continuer</span>' + icon('arrow') + '</button></div>' +
@@ -814,7 +814,7 @@ var LEAD_CONFIG = {
         }
       };
     }
-    function goMerci() { window.location.href = link('merci.html'); }
+    function goMerci() { window.location.href = link('merci'); }
     function submit() {
       if (state.sent) return;
       submitError.innerHTML = '';

@@ -43,7 +43,46 @@ export const challenge = (token: string, factorId: string) => call<{ id: string 
 export const verify = (token: string, factorId: string, challengeId: string, code: string) =>
   call<Tokens>(`/factors/${factorId}/verify`, { token, body: { challenge_id: challengeId, code } });
 
-/** Contenu d'un jeton (déjà vérifié par Supabase via getUser avant tout usage). */
+/* ── Vérification locale du jeton (sans appel réseau) ──────────────────────────────────────
+   Supabase signe les jetons avec une clé asymétrique (ES256) dont la clé publique est publiée
+   (/auth/v1/.well-known/jwks.json) : on la garde en mémoire 10 minutes et on vérifie la signature
+   et l'expiration ici. Jeton signé autrement (ancienne clé partagée) : vérification par Supabase (getUser). */
+type Jwk = JsonWebKey & { kid?: string; alg?: string };
+let jwks: { at: number; keys: Jwk[] } | null = null;
+async function publicKeys(): Promise<Jwk[]> {
+  if (jwks && Date.now() - jwks.at < 600_000) return jwks.keys;
+  try {
+    const r = await call<{ keys?: Jwk[] }>('/.well-known/jwks.json');
+    jwks = { at: Date.now(), keys: r.ok ? (r.data.keys || []) : [] };
+  } catch { jwks = { at: Date.now() - 540_000, keys: [] }; } // nouvel essai dans 1 minute
+  return jwks.keys;
+}
+const b64u = (x: string) => Buffer.from(x.replace(/-/g, '+').replace(/_/g, '/'), 'base64');
+
+export interface Verified { id: string; email: string; aal: string }
+/** Jeton valide (signature, expiration, émetteur) → identité ; sinon null. */
+export async function verifyToken(token: string): Promise<Verified | null> {
+  const [h, p, sig] = token.split('.');
+  if (!h || !p || !sig) return null;
+  let head: { alg?: string; kid?: string }, body: { sub?: string; email?: string; aal?: string; exp?: number; iss?: string; role?: string };
+  try { head = JSON.parse(b64u(h).toString('utf8')); body = JSON.parse(b64u(p).toString('utf8')); } catch { return null; }
+  const key = head.alg === 'ES256' && head.kid ? (await publicKeys()).find((k) => k.kid === head.kid && k.kty === 'EC') : undefined;
+  if (key) {
+    try {
+      const k = await crypto.subtle.importKey('jwk', { kty: 'EC', crv: key.crv, x: key.x, y: key.y }, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+      const ok = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, k, b64u(sig), new TextEncoder().encode(`${h}.${p}`));
+      const iss = base().url;
+      if (!ok || !body.sub || !body.exp || body.exp * 1000 <= Date.now() || (body.iss && body.iss !== iss) || body.role !== 'authenticated') return null;
+      return { id: body.sub, email: body.email || '', aal: body.aal || 'aal1' };
+    } catch { return null; }
+  }
+  // clé inconnue (ancienne clé partagée, ou clés pas encore lues) : Supabase vérifie lui-même
+  const r = await getUser(token).catch(() => null);
+  if (!r || !r.ok || !r.data.id) return null;
+  return { id: r.data.id, email: r.data.email, aal: body.aal || 'aal1' };
+}
+
+/** Contenu d'un jeton, sans vérification (à n'utiliser qu'après verifyToken ou getUser). */
 export function decode(token: string): { sub?: string; email?: string; aal?: string; exp?: number } {
   try { return JSON.parse(Buffer.from(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8')); } catch { return {}; }
 }

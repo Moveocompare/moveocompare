@@ -82,6 +82,22 @@ export async function candidates(db: Db, lead: Row, limit = 5): Promise<Row[]> {
     limit ${limit}`;
 }
 
+/** Même sélection que candidates(), à partir de l'identifiant de la demande : une seule requête, envoyable avec les autres. */
+export function candidatesForLead(db: Db, leadId: string, limit = 5) {
+  return db`
+    with l as (select dep_dept, arr_dept, volume, formule from public.leads where id = ${leadId})
+    select p.*, (select count(*)::int from public.lead_partners lp where lp.partner_id = p.id and lp.created_at > now() - interval '30 days') as recents
+    from public.partners p, l
+    where p.actif
+      and not exists (select 1 from public.lead_partners x where x.lead_id = ${leadId} and x.partner_id = p.id)
+      and (coalesce(l.dep_dept, '') = any(p.dep_depart) or '*' = any(p.dep_depart))
+      and (coalesce(l.arr_dept, '') = any(p.dep_arrivee) or '*' = any(p.dep_arrivee))
+      and (p.volume_max is null or coalesce(l.volume, 0) <= p.volume_max)
+      and (l.formule is null or l.formule = '' or cardinality(p.formules) = 0 or l.formule = any(p.formules))
+    order by recents, p.ordre, p.raison_sociale
+    limit ${limit}`;
+}
+
 export async function assignedPartners(db: Db, leadId: string): Promise<Row[]> {
   return db`select lp.*, p.raison_sociale, p.nom_commercial, p.email, p.telephone, p.whatsapp, p.registre_numero, p.contact_nom, p.commission_taux, p.actif
     from public.lead_partners lp join public.partners p on p.id = lp.partner_id where lp.lead_id = ${leadId} order by lp.created_at`;

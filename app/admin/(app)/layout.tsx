@@ -1,15 +1,15 @@
 // Gabarit des pages du back-office : session vérifiée, menu (barre du haut sur iPhone, colonne sur ordinateur).
 import type { ReactNode } from 'react';
-import { requireAdmin } from '@/lib/admin/session';
-import { asAdmin } from '@/lib/admin/db';
-import { NavLinks } from '@/components/admin/ui';
+import { unstable_rethrow } from 'next/navigation';
+import { requireSession, adminTx } from '@/lib/admin/session';
+import { NavLinks, InstantNav } from '@/components/admin/ui';
 import { logout } from '../auth-actions';
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
-  const a = await requireAdmin();
-  const c = await asAdmin(a.claims, async (tx) => (await tx`select
+  const a = await requireSession();
+  const c = await adminTx(a.claims, async (tx) => (await tx`select
       (select count(*)::int from public.leads where statut = 'nouveau') as leads,
-      (select count(*)::int from public.applications where statut = 'a_verifier') as apps`)[0]).catch(() => ({ leads: 0, apps: 0 }));
+      (select count(*)::int from public.applications where statut = 'a_verifier') as apps`)[0]).catch((e) => { unstable_rethrow(e); return { leads: 0, apps: 0 }; }); // base indisponible : compteurs à 0 ; non admin : connexion
   const items = [
     { href: '/admin', label: 'Tableau de bord' },
     { href: '/admin/leads', label: 'Leads', count: c.leads as number },
@@ -38,6 +38,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         </details>
       </header>
       <main className="adm-main" id="contenu">{children}</main>
+      <InstantNav />
     </div>
   );
 }

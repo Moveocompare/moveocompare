@@ -39,3 +39,18 @@ export function Head({ title, sub, back, children }: { title: string; sub?: Reac
 export function NoDb() {
   return <div className="adm-card"><h2>Base de données non configurée</h2><p className="adm-note">La variable DATABASE_URL est absente sur ce serveur.</p></div>;
 }
+
+/** Pagination des listes : 50 lignes par page. href(n) donne l'adresse de la page n. */
+export const PER_PAGE = 50;
+export const pageOf = (sp: Record<string, string | string[] | undefined>) => Math.max(1, Number(one(sp.page)) || 1);
+export function Pager({ page, total, href }: { page: number; total: number; href: (n: number) => string }) {
+  const pages = Math.max(1, Math.ceil(total / PER_PAGE));
+  if (pages <= 1) return null;
+  return (
+    <nav className="adm-actions" style={{ marginTop: 16 }} aria-label="Pages">
+      {page > 1 && <a className="btn btn--ghost" href={href(page - 1)}>← Précédents</a>}
+      <span className="adm-note">Page {page} sur {pages}</span>
+      {page < pages && <a className="btn btn--ghost" href={href(page + 1)}>Suivants →</a>}
+    </nav>
+  );
+}

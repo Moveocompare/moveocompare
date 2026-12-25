@@ -68,22 +68,27 @@
       '</div>';
   }
 
-  /* Carrousel d'offres du hero : 5 cartes, prix placés dans la fourchette du moteur
-     comme dans la comparaison ci-dessus. Aucune date, aucune « activité » simulée. */
+  /* Carrousel d'offres du hero (5 trajets) : une carte complète qui glisse vers la suivante.
+     Chaque carte : badge « Meilleur rapport qualité-prix », nom, trajet et logement, prix (formule standard,
+     placé dans la fourchette du moteur js/tarifs.js), puis 2 prestations incluses. Noms et prix fictifs. */
   function deck(data, P) {
     var h = data.hero, types = {};
     data.logements.forEach(function (l) { types[l.type] = l.label; });
+    var f = data.formules.filter(function (x) { return x.meilleur; })[0] || data.formules[1];
+    var incl = Object.keys(f.services).filter(function (k) { return f.services[k]; });
     var cards = h.offres.map(function (o, i) {
-      var f = data.formules.filter(function (x) { return x.id === o.formule; })[0];
       var t = trip(data, P, o.type, { dep: o.dep, arr: o.arr });
       var price = Math.round((t.est.bas + f.position * (t.est.haut - t.est.bas)) / 10) * 10;
-      var svc = o.services.filter(function (s) { return f.services[s]; }).slice(0, 2).map(function (s) { return '<li>' + CHECK + esc(s) + '</li>'; }).join('');
-      return '<article class="dcard' + (f.meilleur ? ' dcard--best' : '') + '" data-deck-card="' + i + '"' + (i ? ' aria-hidden="true"' : '') + '>' +
-        (f.meilleur ? '<p class="dcard__badge">Meilleur rapport qualité-prix</p>' : '') +
-        '<p class="dcard__name">' + esc(o.demenageur) + '</p>' +
-        '<p class="dcard__trip">' + esc(o.dep) + ' → ' + esc(o.arr) + ' · ' + esc(types[o.type] || o.type) + ', environ ' + P.autoVolume(o.type, 'normal') + ' m³</p>' +
-        '<p class="dcard__price">' + P.euros(price) + '<small>prix total TTC · formule ' + esc(f.nom.toLowerCase()) + '</small></p>' +
-        '<ul class="dcard__list">' + svc + '</ul>' +
+      // 2 prestations incluses : celles de l'offre d'abord, complétées par la formule
+      var svc = o.services.filter(function (k) { return f.services[k]; });
+      incl.slice().reverse().forEach(function (k) { if (svc.length < 2 && svc.indexOf(k) < 0) svc.push(k); });
+      return '<article class="dcard" data-deck-card="' + i + '"' + (i ? ' aria-hidden="true"' : '') + '>' +
+        '<p class="dcard__badge">Meilleur rapport qualité-prix</p>' +
+        '<div class="dcard__head"><p class="dcard__name">' + esc(o.demenageur) + '</p>' +
+        '<p class="dcard__price">' + P.euros(price) + '</p></div>' +
+        '<p class="dcard__trip">' + esc(o.dep) + ' → ' + esc(o.arr) + ' · ' + esc(types[o.type] || o.type) + ', environ ' + P.autoVolume(o.type, 'normal') + ' m³</p>' +
+        '<p class="dcard__ttc">prix total TTC · formule ' + esc(f.nom.toLowerCase()) + '</p>' +
+        '<ul class="dcard__list">' + svc.slice(0, 2).map(function (k) { return '<li>' + CHECK + '<span>' + esc(k) + '</span></li>'; }).join('') + '</ul>' +
         '</article>';
     }).join('');
     var dots = h.offres.map(function (o, i) {

@@ -94,7 +94,7 @@ for (const w of [375, 390, 1440]) {
 for (const w of [375, 1440]) {
   const p = await page(w, 'merci.html');
   const r = await p.evaluate(() => { const last = [...document.querySelectorAll('main > section')].pop(); return { h: ((last.querySelector('h2') || {}).textContent || '').replace(/\u00a0/g, ' '), links: [...last.querySelectorAll('.pcard')].map((a) => a.getAttribute('href').replace(/^.*\//, '')) }; });
-  ok(r.h === 'Préparez la suite' && r.links.join() === 'checklist-demenagement.html,calcul-volume-demenagement.html', `6. merci ${w} px : termine par « Préparez la suite » (checklist, calculateur)`, JSON.stringify(r));
+  ok(r.h === 'Préparez la suite' && r.links.join() === 'checklist-demenagement,calcul-volume-demenagement', `6. merci ${w} px : termine par « Préparez la suite » (checklist, calculateur)`, JSON.stringify(r));
   await p.close();
 }
 
@@ -110,8 +110,8 @@ for (const w of [375, 1440]) {
 // Brief §3 : chaque section de l'accueil tient dans un écran (ordinateur 1440 × 900, téléphones 375 × 812 et 390 × 844)
 for (const [w, h] of [[1440, 900], [375, 812], [390, 844]]) {
   const p = await page(w, '', { h });
-  const r = await p.evaluate(() => { const head = innerWidth < 1024 ? 56 : 72; return [...document.querySelectorAll('main > section')].filter((s) => s.offsetParent).map((s) => [s.id || s.className.split(' ').pop(), Math.round(s.getBoundingClientRect().height)]).filter((x) => x[1] > innerHeight - head && !(innerWidth < 1024 && /section--fit|vs/.test(x[0]) && x[1] <= innerHeight + 120)); });
-  ok(!r.length, `§3 accueil ${w} × ${h} : chaque section tient dans un écran (« Ce que vous évitez » mobile : léger dépassement admis, téléphone gardé)`, JSON.stringify(r));
+  const r = await p.evaluate(() => { const head = innerWidth < 1024 ? 56 : 72; return [...document.querySelectorAll('main > section')].filter((s) => s.offsetParent && !(innerWidth < 1024 && s.querySelector('.vs'))).map((s) => [s.id || s.className.split(' ').pop(), Math.round(s.getBoundingClientRect().height)]).filter((x) => x[1] > innerHeight - head && !(innerWidth < 1024 && /section--fit|vs/.test(x[0]) && x[1] <= innerHeight + 120)); });
+  ok(!r.length, `§3 accueil ${w} × ${h} : chaque section tient dans un écran (sauf « Ce que vous évitez » sur mobile : grand téléphone, V15.3)`, JSON.stringify(r));
   await p.close();
 }
 

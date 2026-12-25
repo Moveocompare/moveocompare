@@ -1,7 +1,6 @@
 // Ajout ou modification d'un avis. La preuve est interne : jamais affichée sur le site.
 import { notFound } from 'next/navigation';
-import { requireAdmin } from '@/lib/admin/session';
-import { asAdmin } from '@/lib/admin/db';
+import { requireSession, adminTx } from '@/lib/admin/session';
 import type { Row } from '@/lib/admin/data';
 import { Flash, Head, type SP, Page } from '@/components/admin/bits';
 import { Submit } from '@/components/admin/ui';
@@ -14,8 +13,8 @@ export default async function ReviewPage({ params, searchParams }: { params: Pro
   const sp = await searchParams;
   const isNew = id === 'nouveau';
   if (!isNew && !/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const a = await requireAdmin();
-  const r: Row | undefined = isNew ? { note: 5, ordre: 100 } : (await asAdmin(a.claims, (tx) => tx`select * from public.reviews where id = ${id}`))[0];
+  const a = await requireSession();
+  const r: Row | undefined = isNew ? { note: 5, ordre: 100 } : (await adminTx(a.claims, (tx) => tx`select * from public.reviews where id = ${id}`))[0];
   if (!r) notFound();
   const iso = r.date_avis ? new Date(r.date_avis).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' }) : '';
   return (

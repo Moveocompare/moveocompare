@@ -1,6 +1,5 @@
 // Leads : filtres (statut, source, département, dates, hors zone), recherche, export CSV.
-import { requireAdmin } from '@/lib/admin/session';
-import { asAdmin } from '@/lib/admin/db';
+import { requireSession, adminTx } from '@/lib/admin/session';
 import { readFilters, toQuery, where } from '@/lib/admin/leads-query';
 import { STATUTS, STATUT_LABEL, SOURCES, SOURCE_LABEL, LOGEMENT_LABEL, frDate, frDateTime, formatPhone } from '@/lib/admin/model';
 import { Flash, Head, HZ, StatutBadge, one, type SP, Page } from '@/components/admin/bits';
@@ -12,14 +11,13 @@ export default async function Leads({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
   const f = readFilters(sp);
   const page = Math.max(1, Number(one(sp.page)) || 1);
-  const a = await requireAdmin();
-  const { rows, total } = await asAdmin(a.claims, async (tx) => {
+  const a = await requireSession();
+  const { rows, total } = await adminTx(a.claims, async (tx) => {
     const w = where(tx, f);
-    const [t] = await tx`select count(*)::int as c from public.leads l where ${w}`;
-    const rows = await tx`select l.id, l.numero, l.created_at, l.statut, l.prenom, l.telephone, l.dep_ville, l.dep_dept, l.arr_ville, l.arr_dept,
+    const [[t], rows] = await Promise.all([tx`select count(*)::int as c from public.leads l where ${w}`, tx`select l.id, l.numero, l.created_at, l.statut, l.prenom, l.telephone, l.dep_ville, l.dep_dept, l.arr_ville, l.arr_dept,
         l.date_demenagement, l.logement, l.volume, l.source, l.hors_zone, l.rappel_le,
         (select count(*)::int from public.lead_partners lp where lp.lead_id = l.id) as nb_part
-      from public.leads l where ${w} order by l.created_at desc limit ${PER} offset ${(page - 1) * PER}`;
+      from public.leads l where ${w} order by l.created_at desc limit ${PER} offset ${(page - 1) * PER}`]);
     return { rows, total: t.c as number };
   });
   const qs = toQuery(f);

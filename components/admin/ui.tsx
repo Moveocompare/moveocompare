@@ -1,8 +1,8 @@
 'use client';
 // Petits composants interactifs du back-office.
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useFormStatus } from 'react-dom';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 
 /** Bouton d'envoi : désactivé pendant l'envoi (pas de double clic), confirmation facultative. */
 export function Submit({ children, className = 'btn btn--ghost', confirm, name, value, pendingText }: { children: ReactNode; className?: string; confirm?: string; name?: string; value?: string; pendingText?: string }) {
@@ -46,4 +46,37 @@ export function NavLinks({ items }: { items: NavItem[] }) {
       })}
     </>
   );
+}
+
+/**
+ * Navigation instantanée dans le back-office : les liens internes (/admin…) changent de page sans
+ * recharger tout le document ; le squelette de chargement (loading.tsx) s'affiche aussitôt.
+ * Préchargement au survol / au toucher. Ignorés : nouvel onglet, touches de modification, export CSV.
+ */
+export function InstantNav() {
+  const router = useRouter();
+  useEffect(() => {
+    const target = (e: Event) => {
+      const a = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
+      if (!a || a.target || a.hasAttribute('download') || a.origin !== location.origin) return null;
+      const { pathname } = a;
+      if (!pathname.startsWith('/admin') || pathname.startsWith('/admin/leads/export') || pathname === '/admin/connexion') return null;
+      return a;
+    };
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = target(e); if (!a) return;
+      if (a.pathname === location.pathname && a.search === location.search && a.hash) return; // ancre dans la page
+      e.preventDefault();
+      router.push(a.pathname + a.search + a.hash);
+      (a.closest('details') as HTMLDetailsElement | null)?.removeAttribute('open'); // menu mobile refermé
+    };
+    const seen = new Set<string>();
+    const onHover = (e: Event) => { const a = target(e); if (!a) return; const u = a.pathname + a.search; if (!seen.has(u)) { seen.add(u); router.prefetch(u); } };
+    document.addEventListener('click', onClick);
+    document.addEventListener('mouseover', onHover, { passive: true });
+    document.addEventListener('touchstart', onHover, { passive: true });
+    return () => { document.removeEventListener('click', onClick); document.removeEventListener('mouseover', onHover); document.removeEventListener('touchstart', onHover); };
+  }, [router]);
+  return null;
 }

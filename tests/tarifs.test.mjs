@@ -40,4 +40,42 @@ for (const t of ['studio', 't2', 't3', 't4', 'maison', 'x', null]) for (const q 
 for (const M of [TS, WEB]) if (!same(OLD.TARIFS, M.TARIFS) || !same(OLD.VOLUMES, M.VOLUMES)) ko++;
 const surMesure = cas.filter((p) => OLD.estimate(JSON.parse(JSON.stringify(p))).surMesure).length;
 console.log(`${ko ? '  ✗' : '  ✓'} moteur de prix : ${cas.length} cas (${cas.length - surMesure} chiffrés, ${surMesure} sur mesure) et fonctions annexes identiques à l'ancien tarifs.js (TypeScript et version navigateur)${ko ? ` → ${ko} différences` : ''}`);
+
+// V15.6 : les 5 prix du carrousel du haut de l'accueil viennent du moteur (formule standard = milieu de la fourchette),
+// arrondis à la dizaine ; un prix qui s'écarte de plus de 5 % du moteur (prix tapé à la main, trajet modifié…) fait échouer le test.
+{
+  const ctx = { window: {} }; vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(new URL('../public/js/exemples.js', import.meta.url), 'utf8'), ctx);
+  const EX = ctx.window.MC_EXAMPLES;
+  const data = JSON.parse(fs.readFileSync(new URL('../content/data/exemples-devis.json', import.meta.url), 'utf8'));
+  const types = Object.fromEntries(data.logements.map((l) => [l.label, l.type]));
+  const html = EX.deck(data, WEB);
+  const cards = [...html.matchAll(/dcard__price">([^<]+)<\/p><\/div><p class="dcard__trip">(.+?) → (.+?) · (.+?), environ (\d+) m³<\/p><p class="dcard__ttc">([^<]+)</g)].map((m) => {
+    const type = types[m[4]], volume = WEB.autoVolume(type, 'normal');
+    const est = TS.estimate({ dep: EX.place(data, m[2]), arr: EX.place(data, m[3]), type, volume, etage: 0, mois: 3, services: [] });
+    const shown = Number(m[1].replace(/\D/g, '')), engine = (est.bas + est.haut) / 2;
+    return { trip: `${m[2]} → ${m[3]}`, type, km: est.km, shown, engine, m3: Number(m[5]) === volume, ttc: m[6] === 'prix total TTC · formule standard', ecart: Math.abs(shown - engine) / engine };
+  });
+  const bad = cards.filter((c) => !(c.ecart <= 0.05) || c.shown % 10 || !c.m3 || !c.ttc);
+  const handTyped = data.hero.offres.filter((o) => Object.keys(o).some((k) => /prix|price|montant/i.test(k)));
+  const okCards = cards.length === data.hero.offres.length && cards.length === 5 && !bad.length && !handTyped.length;
+  console.log(`${okCards ? '  ✓' : '  ✗'} carrousel de l'accueil : 5 prix calculés par le moteur (formule standard, arrondis à la dizaine, écart ≤ 5 %) : ${cards.map((c) => `${c.trip} ${c.type} ${c.shown} €`).join(' ; ')}${okCards ? '' : ' → ' + JSON.stringify({ bad, handTyped, n: cards.length })}`);
+  if (!okCards) ko++;
+  // Logique des prix : à trajet égal studio < T2 < T3 < maison, et un studio nettement moins cher (≥ 25 %) qu'un T2 ;
+  // dans le carrousel, un studio reste moins cher qu'un T2 de distance comparable (± 20 %), et une maison plus chère qu'un T3.
+  const mid = (dep, arr, type) => { const e = TS.estimate({ dep: EX.place(data, dep), arr: EX.place(data, arr), type, volume: WEB.autoVolume(type, 'normal'), etage: 0, mois: 3, services: [] }); return (e.bas + e.haut) / 2; };
+  const logic = [];
+  for (const o of data.hero.offres) {
+    const [s, t2, t3, m] = ['studio', 't2', 't3', 'maison'].map((t) => mid(o.dep, o.arr, t));
+    if (!(s < t2 * 0.75 && t2 < t3 && t3 < m)) logic.push(`${o.dep} → ${o.arr} : studio ${s}, T2 ${t2}, T3 ${t3}, maison ${m}`);
+  }
+  for (const a of cards) for (const b of cards) {
+    if (a.type === 'studio' && b.type === 't2' && Math.abs(a.km - b.km) <= 0.2 * b.km && !(a.shown < b.shown * 0.8)) logic.push(`studio ${a.trip} ${a.shown} € ≥ T2 ${b.trip} ${b.shown} €`);
+    if (a.type === 'maison' && b.type === 't3' && !(a.shown > b.shown)) logic.push(`maison ${a.trip} ${a.shown} € ≤ T3 ${b.trip} ${b.shown} €`);
+  }
+  const studios = cards.filter((c) => c.type === 'studio'), t2s = cards.filter((c) => c.type === 't2');
+  if (studios.some((a) => !t2s.some((b) => Math.abs(a.km - b.km) <= 0.2 * b.km))) logic.push('studio du carrousel sans T2 de distance comparable');
+  console.log(`${logic.length ? '  ✗' : '  ✓'} logique des prix : à trajet égal studio nettement moins cher qu'un T2 (≥ 25 %), T2 < T3 < maison ; dans le carrousel, studio < T2 à distance comparable et maison > T3${logic.length ? ' → ' + logic.join(' | ') : ''}`);
+  if (logic.length) ko++;
+}
 process.exit(ko ? 1 : 0);

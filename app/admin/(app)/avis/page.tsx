@@ -1,6 +1,5 @@
 // Avis clients : seuls ceux avec accord de publication apparaissent sur le site (après « Mettre à jour le site »).
-import { requireAdmin } from '@/lib/admin/session';
-import { asAdmin } from '@/lib/admin/db';
+import { requireSession, adminTx } from '@/lib/admin/session';
 import { frDate } from '@/lib/admin/model';
 import { Flash, Head, Badge, type SP, Page } from '@/components/admin/bits';
 import { Submit } from '@/components/admin/ui';
@@ -10,8 +9,8 @@ export const metadata = { title: 'Avis' };
 
 export default async function Reviews({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
-  const a = await requireAdmin();
-  const rows = await asAdmin(a.claims, (tx) => tx`select * from public.reviews order by ordre, created_at`);
+  const a = await requireSession();
+  const rows = await adminTx(a.claims, (tx) => tx`select * from public.reviews order by ordre, created_at`);
   const pub = rows.filter((r) => r.accord_publication).length;
   return (
     <Page sp={sp}>

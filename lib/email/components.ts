@@ -10,7 +10,7 @@ export const PHONE_INTL = '+33189629242';
 export const CONTACT = 'contact@moveocompare.fr';
 import ENT from '../../content/data/entreprise.json';
 /** Identité légale (même source que le site : content/data/entreprise.json) */
-export const LEGAL_LINE = `${ENT.marque} est une marque exploitée par ${ENT.raisonSociale}, ${ENT.adresse} · SIRET ${ENT.siret}`;
+export const LEGAL_LINE = `${ENT.raisonSociale} SASU au capital de ${ENT.capital}, ${ENT.adresse} · ${ENT.registre} · SIRET ${ENT.siret} · Médiateur : CM2C, cm2c.net`;
 
 /** Couleurs du site. L'orange est réservé au bouton d'action. */
 export const C = {

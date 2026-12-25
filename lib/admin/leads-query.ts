@@ -22,6 +22,7 @@ export const toQuery = (f: LeadFilters) => new URLSearchParams(Object.entries({ 
 export function where(tx: Tx, f: LeadFilters) {
   const like = `%${f.q.replace(/[%_\\]/g, (m) => '\\' + m)}%`;
   const digits = f.q.replace(/\D/g, '').replace(/^33/, '0');
+  // recherche : expressions identiques aux index leads_recherche et leads_recherche_tel (migration 20261225000004)
   return tx`true
     ${f.statut ? tx`and l.statut = ${f.statut}` : tx``}
     ${f.source ? tx`and l.source = ${f.source}` : tx``}
@@ -29,7 +30,7 @@ export function where(tx: Tx, f: LeadFilters) {
     ${f.du ? tx`and l.created_at >= (${f.du}::date at time zone 'Europe/Paris')` : tx``}
     ${f.au ? tx`and l.created_at < ((${f.au}::date + 1) at time zone 'Europe/Paris')` : tx``}
     ${f.hz ? tx`and l.hors_zone` : tx``}
-    ${f.q ? tx`and (l.prenom ilike ${like} or l.email ilike ${like} or l.dep_ville ilike ${like} or l.arr_ville ilike ${like}
-      or l.dep_label ilike ${like} or l.arr_label ilike ${like} or l.numero::text = ${f.q.replace(/^#/, '')}
-      ${digits.length >= 4 ? tx`or regexp_replace(regexp_replace(l.telephone, '\\D', '', 'g'), '^33', '0') like ${'%' + digits + '%'}` : tx``})` : tx``}`;
+    ${f.q ? tx`and ((coalesce(l.prenom, '') || ' ' || coalesce(l.email, '') || ' ' || coalesce(l.dep_ville, '') || ' ' || coalesce(l.arr_ville, '')
+      || ' ' || coalesce(l.dep_label, '') || ' ' || coalesce(l.arr_label, '')) ilike ${like} or l.numero::text = ${f.q.replace(/^#/, '')}
+      ${digits.length >= 4 ? tx`or regexp_replace(regexp_replace(coalesce(l.telephone, ''), '\\D', '', 'g'), '^33', '0') like ${'%' + digits + '%'}` : tx``})` : tx``}`;
 }

@@ -1,7 +1,8 @@
 // Réglages : zone desservie (badge HORS ZONE), relances automatiques, lien d'avis Google, e-mail de
 // notification, conditions de commission, double authentification, mise à jour du site.
-import { requireAdmin } from '@/lib/admin/session';
-import { asAdmin } from '@/lib/admin/db';
+import { cookies } from 'next/headers';
+import { requireSession, adminTx } from '@/lib/admin/session';
+import { AT, getUser } from '@/lib/admin/auth';
 import { getSettings } from '@/lib/admin/data';
 import { Flash, Head, Badge, type SP, Page } from '@/components/admin/bits';
 import { Submit } from '@/components/admin/ui';
@@ -17,9 +18,11 @@ const RELANCES: [string, string, string, string][] = [
 
 export default async function Settings({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
-  const a = await requireAdmin();
-  const st = await asAdmin(a.claims, (tx) => getSettings(tx));
-  const mfa = (a.user.factors || []).some((f) => f.status === 'verified');
+  const a = await requireSession();
+  const token = (await cookies()).get(AT)?.value || '';
+  // réglages (base) et facteurs de double authentification (Supabase Auth) : en parallèle
+  const [st, u] = await Promise.all([adminTx(a.claims, (tx) => getSettings(tx)), getUser(token).catch(() => null)]);
+  const mfa = (u?.data.factors || []).some((f) => f.status === 'verified');
   return (
     <Page sp={sp}>
       <Head title="Réglages" sub={`Connecté en tant que ${a.email}`} />

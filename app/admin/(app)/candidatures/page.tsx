@@ -1,17 +1,19 @@
 // Candidatures partenaires reçues par /devenir-partenaire.
-import { requireAdmin } from '@/lib/admin/session';
-import { asAdmin } from '@/lib/admin/db';
+import { requireSession, adminTx } from '@/lib/admin/session';
 import { APP_STATUT_LABEL, showDepts, frDateTime, formatPhone } from '@/lib/admin/model';
-import { Flash, Head, AppBadge, one, type SP, Page } from '@/components/admin/bits';
+import { Flash, Head, AppBadge, one, type SP, Page, Pager, pageOf, PER_PAGE } from '@/components/admin/bits';
 
 export const metadata = { title: 'Candidatures' };
 
 export default async function Apps({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
   const statut = APP_STATUT_LABEL[one(sp.statut)] ? one(sp.statut) : '';
-  const a = await requireAdmin();
-  const rows = await asAdmin(a.claims, (tx) => tx`select a.*, (select count(*)::int from public.documents d where d.application_id = a.id and d.recu) as docs
-    from public.applications a where ${statut ? tx`a.statut = ${statut}` : tx`true`} order by a.created_at desc limit 300`);
+  const a = await requireSession();
+  const page = pageOf(sp);
+  const rows = await adminTx(a.claims, (tx) => tx`select a.*, (select count(*)::int from public.documents d where d.application_id = a.id and d.recu) as docs,
+      count(*) over ()::int as total
+    from public.applications a where ${statut ? tx`a.statut = ${statut}` : tx`true`} order by a.created_at desc limit ${PER_PAGE} offset ${(page - 1) * PER_PAGE}`);
+  const total = (rows[0]?.total as number) || 0;
   return (
     <Page sp={sp}>
       <Head title="Candidatures" sub={<>Formulaire public : <a href="/devenir-partenaire" target="_blank">moveocompare.fr/devenir-partenaire</a></>} />
@@ -36,6 +38,7 @@ export default async function Apps({ searchParams }: { searchParams: SP }) {
           </table>
         ) : <p className="adm-empty">Aucune candidature.</p>}
       </div>
+      <Pager page={page} total={total} href={(n) => `/admin/candidatures?${new URLSearchParams({ ...(statut ? { statut } : {}), page: String(n) })}`} />
     </Page>
   );
 }

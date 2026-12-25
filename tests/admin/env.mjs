@@ -3,10 +3,11 @@
 //  - connexion : un faux service Supabase Auth (mêmes adresses REST que GoTrue), mot de passe et code TOTP ;
 //  - Next.js : « next start » sur le port 3100, e-mails en mode test (écrits dans .resend-outbox).
 import http from 'node:http';
+import net from 'node:net';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, generateKeyPairSync, sign } from 'node:crypto';
 import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
 import { freshDb, ROOT, ADMIN_EMAIL } from '../db/pg.mjs';
 
@@ -18,15 +19,31 @@ export const OUTBOX = path.join(ROOT, '.resend-outbox');
 export const hooks = [];
 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
-export async function start() {
+/* Proxy TCP qui retarde chaque paquet de `ms` dans chaque sens (aller-retour = 2 × ms) : simule l'éloignement
+   entre les fonctions Netlify (États-Unis) et Supabase (Paris), pour mesurer le back-office en conditions réelles. */
+function delayProxy(listenPort, targetPort, ms) {
+  const srv = net.createServer((c) => {
+    const up = net.connect(targetPort, '127.0.0.1');
+    const pipe = (a, b) => { a.on('data', (d) => setTimeout(() => { if (!b.destroyed) b.write(d); }, ms)); a.on('end', () => setTimeout(() => b.end(), ms)); a.on('error', () => b.destroy()); };
+    pipe(c, up); pipe(up, c);
+  });
+  return new Promise((r) => srv.listen(listenPort, '127.0.0.1', () => r(srv)));
+}
+
+export async function start({ latency = 0, poolMax = 1, logQueries = false } = {}) {
   const db = await freshDb({ twice: false });
   await db.query(`insert into auth.users (email) values ('autre@example.com')`);
   const users = Object.fromEntries((await db.query('select id, email from auth.users')).rows.map((u) => [u.email, { id: u.id, email: u.email, factors: [] }]));
   const byId = (id) => Object.values(users).find((u) => u.id === id);
   const sessions = new Map(); // jeton d'accès → { user, aal }
+  const state = { issuer: `http://127.0.0.1:${AUTH_PORT}` };
   const refreshes = new Map();
+  // Comme Supabase : jetons signés en ES256, clé publique servie sur /auth/v1/.well-known/jwks.json
+  const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+  const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'cle-test', alg: 'ES256', use: 'sig' };
+  const signed = (payload) => { const data = `${b64({ alg: 'ES256', kid: 'cle-test', typ: 'JWT' })}.${b64(payload)}`; return `${data}.${sign('sha256', Buffer.from(data), { key: privateKey, dsaEncoding: 'ieee-p1363' }).toString('base64url')}`; };
   const issue = (u, aal) => {
-    const at = `${b64({ alg: 'none' })}.${b64({ sub: u.id, email: u.email, aal, role: 'authenticated', exp: Math.floor(Date.now() / 1000) + 3600 })}.test`;
+    const at = signed({ iss: `${state.issuer}/auth/v1`, sub: u.id, email: u.email, aal, role: 'authenticated', aud: 'authenticated', exp: Math.floor(Date.now() / 1000) + 3600, session_id: randomUUID() });
     const rt = randomUUID();
     sessions.set(at, { user: u, aal }); refreshes.set(rt, { user: u, aal });
     return { access_token: at, refresh_token: rt, expires_in: 3600, token_type: 'bearer', user: { id: u.id, email: u.email, factors: u.factors } };
@@ -38,6 +55,7 @@ export async function start() {
     const send = (status, o) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
     const url = new URL(req.url, 'http://x');
     if (url.pathname === '/hook') { hooks.push(Date.now()); return send(200, {}); }
+    if (url.pathname === '/auth/v1/.well-known/jwks.json') return send(200, { keys: [jwk] });
     const p = url.pathname.replace(/^\/auth\/v1/, '');
     const tok = (req.headers.authorization || '').replace(/^Bearer /, '');
     const s = sessions.get(tok);
@@ -79,17 +97,20 @@ export async function start() {
   await pgServer.start();
 
   fs.rmSync(OUTBOX, { recursive: true, force: true });
+  const proxies = latency ? [await delayProxy(DB_PORT + 2, DB_PORT, latency), await delayProxy(AUTH_PORT + 2, AUTH_PORT, latency)] : [];
+  const dbPort = latency ? DB_PORT + 2 : DB_PORT, authPort = latency ? AUTH_PORT + 2 : AUTH_PORT;
+  state.issuer = `http://127.0.0.1:${authPort}`;
   const env = {
-    ...process.env, RESEND_TEST_MODE: '1', RESEND_API_KEY: '', DB_POOL_MAX: '1', ADMIN_INSECURE_COOKIES: '1',
-    DATABASE_URL: `postgres://postgres:postgres@127.0.0.1:${DB_PORT}/postgres`,
-    SUPABASE_URL: `http://127.0.0.1:${AUTH_PORT}/rest/v1/`, /* comme sur Netlify : l'adresse copiée avec /rest/v1/ doit marcher */ SUPABASE_PUBLISHABLE_KEY: 'cle-publique-de-test',
+    ...process.env, RESEND_TEST_MODE: '1', RESEND_API_KEY: '', DB_POOL_MAX: String(poolMax), ADMIN_INSECURE_COOKIES: '1', ...(logQueries ? { DB_LOG_QUERIES: '1' } : {}),
+    DATABASE_URL: `postgres://postgres:postgres@127.0.0.1:${dbPort}/postgres`,
+    SUPABASE_URL: `http://127.0.0.1:${authPort}/rest/v1/`, /* comme sur Netlify : l'adresse copiée avec /rest/v1/ doit marcher */ SUPABASE_PUBLISHABLE_KEY: 'cle-publique-de-test',
     SITE_URL: BASE, NETLIFY_BUILD_HOOK_URL: `http://127.0.0.1:${AUTH_PORT}/hook`,
   };
   const next = spawn(path.join(ROOT, 'node_modules/.bin/next'), ['start', '-p', String(PORT), '-H', '127.0.0.1'], { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
   let log = ''; next.stdout.on('data', (d) => { log += d; }); next.stderr.on('data', (d) => { log += d; });
   for (let i = 0; i < 80; i++) { try { if ((await fetch(BASE + '/robots.txt')).ok) break; } catch { /* démarrage */ } await new Promise((r) => setTimeout(r, 400)); }
 
-  const stop = async () => { try { process.kill(-next.pid, 'SIGTERM'); } catch { /* */ } auth.close(); await pgServer.stop().catch(() => {}); };
+  const stop = async () => { try { process.kill(-next.pid, 'SIGTERM'); } catch { /* */ } auth.close(); proxies.forEach((x) => x.close()); await pgServer.stop().catch(() => {}); };
   process.on('exit', () => { try { process.kill(-next.pid, 'SIGTERM'); } catch { /* */ } });
   return { db, users, pgServer, env, stop, log: () => log };
 }

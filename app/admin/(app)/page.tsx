@@ -1,6 +1,5 @@
 // Tableau de bord : chiffres sur 7 jours, 30 jours ou depuis le début, leads par jour, « À faire aujourd'hui ».
-import { requireAdmin } from '@/lib/admin/session';
-import { asAdmin } from '@/lib/admin/db';
+import { requireSession, adminTx } from '@/lib/admin/session';
 import { getSettings } from '@/lib/admin/data';
 import { SOURCE_LABEL, euros, frDate, frDateTime, DOCS } from '@/lib/admin/model';
 import { Flash, Head, HZ, one, type SP, Page } from '@/components/admin/bits';
@@ -15,36 +14,40 @@ const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)} %` : '�
 export default async function Dashboard({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
   const p = PERIODS[one(sp.p)] ? one(sp.p) : '30';
-  const a = await requireAdmin();
+  const a = await requireSession();
   const days = p === 'tout' ? null : Number(p);
   const chartDays = days ?? 90;
-  const data = await asAdmin(a.claims, async (tx) => {
+  const data = await adminTx(a.claims, async (tx) => {
     const since = days ? tx`l.created_at > now() - make_interval(days => ${days})` : tx`true`;
-    const [k] = await tx`select count(*)::int as recus,
+    // toutes les requêtes partent ensemble (un seul aller-retour vers la base)
+    const kQ = tx`select count(*)::int as recus,
         count(*) filter (where exists (select 1 from public.lead_partners lp where lp.lead_id = l.id and lp.envoye_at is not null)
           or l.statut in ('transmis', 'devis_envoyes', 'gagne'))::int as transmis,
         count(*) filter (where l.statut = 'gagne')::int as gagnes,
         count(*) filter (where l.statut = 'perdu')::int as perdus,
         count(*) filter (where l.hors_zone)::int as hz
       from public.leads l where ${since}`;
-    const sources = await tx`select coalesce(l.source, 'autre') as source, count(*)::int as c from public.leads l where ${since} group by 1 order by 2 desc`;
-    const [com] = await tx`select coalesce(sum(lp.commission) filter (where lp.commission_statut = 'a_facturer'), 0) as a_facturer,
+    const sourcesQ = tx`select coalesce(l.source, 'autre') as source, count(*)::int as c from public.leads l where ${since} group by 1 order by 2 desc`;
+    const comQ = tx`select coalesce(sum(lp.commission) filter (where lp.commission_statut = 'a_facturer'), 0) as a_facturer,
         coalesce(sum(lp.commission) filter (where lp.commission_statut = 'facturee'), 0) as facturee,
         coalesce(sum(lp.commission) filter (where lp.commission_statut = 'payee'), 0) as payee
       from public.lead_partners lp join public.leads l on l.id = lp.lead_id where ${since} and lp.commission is not null`;
-    const perDay = await tx`select to_char(d, 'YYYY-MM-DD') as jour, (select count(*)::int from public.leads l
-        where (l.created_at at time zone 'Europe/Paris')::date = d) as c
-      from generate_series((now() at time zone 'Europe/Paris')::date - ${chartDays - 1}::int, (now() at time zone 'Europe/Paris')::date, interval '1 day') as g(d)`;
-    const nouveaux = await tx`select id, numero, prenom, dep_ville, arr_ville, created_at, hors_zone from public.leads where statut = 'nouveau' order by created_at limit 20`;
-    const rappels = await tx`select id, numero, prenom, dep_ville, arr_ville, rappel_le from public.leads where statut = 'a_rappeler'
+    // une seule lecture des demandes de la période (index sur created_at), regroupées par jour
+    const perDayQ = tx`select to_char(g.d, 'YYYY-MM-DD') as jour, coalesce(n.c, 0)::int as c
+      from generate_series((now() at time zone 'Europe/Paris')::date - ${chartDays - 1}::int, (now() at time zone 'Europe/Paris')::date, interval '1 day') as g(d)
+      left join (select (l.created_at at time zone 'Europe/Paris')::date as d, count(*) as c from public.leads l
+        where l.created_at >= ((now() at time zone 'Europe/Paris')::date - ${chartDays}::int)::timestamp at time zone 'Europe/Paris' group by 1) n on n.d = g.d::date`;
+    const nouveauxQ = tx`select id, numero, prenom, dep_ville, arr_ville, created_at, hors_zone from public.leads where statut = 'nouveau' order by created_at limit 20`;
+    const rappelsQ = tx`select id, numero, prenom, dep_ville, arr_ville, rappel_le from public.leads where statut = 'a_rappeler'
       and (rappel_le is null or rappel_le <= (now() at time zone 'Europe/Paris')::date) order by rappel_le nulls first limit 20`;
-    const relances = await tx`select f.type, f.prevu_le, l.id, l.numero, l.prenom from public.followups f join public.leads l on l.id = f.lead_id
+    const relancesQ = tx`select f.type, f.prevu_le, l.id, l.numero, l.prenom from public.followups f join public.leads l on l.id = f.lead_id
       where f.envoye_at is null and f.prevu_le < now() + interval '1 day' and not l.relances_off order by f.prevu_le limit 20`;
-    const alertes = await tx`select a.id, a.message, a.created_at, l.id as lead_id, l.numero, l.prenom from public.alerts a left join public.leads l on l.id = a.lead_id
+    const alertesQ = tx`select a.id, a.message, a.created_at, l.id as lead_id, l.numero, l.prenom from public.alerts a left join public.leads l on l.id = a.lead_id
       where not a.traitee order by a.created_at desc limit 20`;
-    const docs = await tx`select d.type, d.valide_jusqu, p.id, p.raison_sociale, p.nom_commercial from public.documents d join public.partners p on p.id = d.partner_id
+    const docsQ = tx`select d.type, d.valide_jusqu, p.id, p.raison_sociale, p.nom_commercial from public.documents d join public.partners p on p.id = d.partner_id
       where d.valide_jusqu is not null and d.valide_jusqu < current_date + 30 order by d.valide_jusqu limit 20`;
-    return { k, sources, com, perDay, nouveaux, rappels, relances, alertes, docs, st: await getSettings(tx) };
+    const [[k], sources, [com], perDay, nouveaux, rappels, relances, alertes, docs, st] = await Promise.all([kQ, sourcesQ, comQ, perDayQ, nouveauxQ, rappelsQ, relancesQ, alertesQ, docsQ, getSettings(tx)]);
+    return { k, sources, com, perDay, nouveaux, rappels, relances, alertes, docs, st };
   });
   const { k } = data;
   const relOn = data.st.relances;

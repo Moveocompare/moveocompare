@@ -342,8 +342,8 @@
     if ('IntersectionObserver' in window) new IntersectionObserver(function (en) { sSeen = en[0].isIntersecting; cycle(); }, { threshold: .35 }).observe(story);
   }
 
-  /* Hero : carrousel d'offres illustratives, en boucle, sans arrêt. Le point actif devient une
-     pilule qui se remplit (4 s, 8 s en mouvement réduit) ; à la fin du remplissage, carte suivante.
+  /* Hero : carrousel d'offres illustratives, en boucle. Le point actif devient une pilule qui se
+     remplit (4 s, 8 s en mouvement réduit) ; à la fin du remplissage, la carte glisse vers la suivante.
      En pause seulement pendant un glissement au doigt et quand l'onglet est caché. */
   var deck = document.querySelector('[data-deck]');
   if (deck) {
@@ -621,21 +621,10 @@
     });
   }
 
-  // Identité légale (pied de page) et section « Qui est derrière »
-  var legalEl = document.querySelector('[data-legal-identity]');
+  // Section « Qui est derrière » (identité dans content/data/entreprise.json)
   var founderEl = document.querySelector('[data-founder]');
-  if (legalEl || founderEl) {
+  if (founderEl) {
     getJSON('entreprise').then(function (e) {
-      if (legalEl && !legalEl.innerHTML.trim()) { // rempli au rendu de la page : rien à faire
-        var parts = [];
-        if (filled(e.raisonSociale)) parts.push('Moveocompare est un service édité par ' + esc(e.raisonSociale) + (filled(e.formeJuridique) ? ' (' + esc(e.formeJuridique) + ')' : ''));
-        if (filled(e.siret)) parts.push('SIRET ' + esc(e.siret));
-        if (filled(e.adresse)) parts.push(esc(e.adresse));
-        var html = parts.length ? '<p>' + parts.join(' · ') + '.</p>' : '';
-        var m = e.mediateur || {};
-        if (filled(m.nom)) html += '<p>Médiateur de la consommation : ' + (filled(m.url) ? '<a href="' + esc(m.url) + '" target="_blank" rel="noopener noreferrer">' + esc(m.nom) + '</a>' : esc(m.nom)) + '.</p>';
-        if (html) { legalEl.innerHTML = html; legalEl.hidden = false; }
-      }
       var f = e.fondateur || {};
       var lines = (f.texte || []).filter(filled);
       if (founderEl && filled(f.prenom) && lines.length) {
@@ -685,6 +674,16 @@
       row.addEventListener('click', function (e) { if (!e.target.closest('button, a')) go(); });
     });
   }
+  // Bouton « Copier le code » (page du badge partenaire)
+  document.querySelectorAll('[data-copy]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var id = btn.getAttribute('data-copy'), src = document.getElementById(id), ok = document.querySelector('[data-copy-ok="' + id + '"]');
+      if (!src) return;
+      var done = function () { if (ok) ok.hidden = false; };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(src.textContent).then(done, function () {});
+      else { var r = document.createRange(); r.selectNodeContents(src); var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); try { document.execCommand('copy'); done(); } catch (e) { /* sélection laissée visible */ } }
+    });
+  });
   // Après les autres scripts différés (tarifs.js, lead-form.js)
   if (document.readyState !== 'complete') document.addEventListener('DOMContentLoaded', initPrices); else initPrices();
 })();

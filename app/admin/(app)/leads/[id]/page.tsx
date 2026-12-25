@@ -1,9 +1,8 @@
 // Fiche lead : toutes les données de la demande, statut, attribution, envois (avec aperçu et test),
 // commissions, notes, historique, journal des e-mails, suppression RGPD.
 import { notFound } from 'next/navigation';
-import { requireAdmin } from '@/lib/admin/session';
-import { asAdmin } from '@/lib/admin/db';
-import { assignedPartners, candidates, getSettings, type Row } from '@/lib/admin/data';
+import { requireSession, adminTx } from '@/lib/admin/session';
+import { assignedPartners, candidatesForLead, getSettings, type Row } from '@/lib/admin/data';
 import { miseEnRelation, informerClient, demandeText } from '@/lib/admin/templates';
 import {
   STATUTS, STATUT_LABEL, SOURCE_LABEL, LOGEMENT_LABEL, FLEX_LABEL, MOMENT_LABEL, ETAGE_LABEL, QUANTITE_LABEL, OPTIONS, FORMULES, COMMISSION_LABEL,
@@ -24,20 +23,23 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
   const { id } = await params;
   const sp = await searchParams;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const a = await requireAdmin();
-  const data = await asAdmin(a.claims, async (tx) => {
-    const [l] = await tx`select * from public.leads where id = ${id}`;
+  const a = await requireSession();
+  const data = await adminTx(a.claims, async (tx) => {
+    // toutes les requêtes partent ensemble (un seul aller-retour vers la base)
+    const [[l], assigned, cands, others, st, events, emails, followups, alerts] = await Promise.all([
+      tx`select * from public.leads where id = ${id}`,
+      assignedPartners(tx, id),
+      candidatesForLead(tx, id, 10),
+      tx`select id, raison_sociale, nom_commercial from public.partners p where actif
+        and not exists (select 1 from public.lead_partners x where x.lead_id = ${id} and x.partner_id = p.id) order by raison_sociale`,
+      getSettings(tx),
+      tx`select * from public.events where lead_id = ${id} order by at desc`,
+      tx`select * from public.emails where lead_id = ${id} order by at desc`,
+      tx`select * from public.followups where lead_id = ${id} order by prevu_le`,
+      tx`select * from public.alerts where lead_id = ${id} and not traitee`,
+    ]);
     if (!l) return null;
-    const assigned = await assignedPartners(tx, id);
-    const cands = (await candidates(tx, l, 10)).filter((p) => !assigned.some((x) => x.partner_id === p.id));
-    const others = await tx`select id, raison_sociale, nom_commercial from public.partners where actif and id <> all(${assigned.map((x) => x.partner_id)}::uuid[]) order by raison_sociale`;
-    return {
-      l, assigned, cands, others, st: await getSettings(tx),
-      events: await tx`select * from public.events where lead_id = ${id} order by at desc`,
-      emails: await tx`select * from public.emails where lead_id = ${id} order by at desc`,
-      followups: await tx`select * from public.followups where lead_id = ${id} order by prevu_le`,
-      alerts: await tx`select * from public.alerts where lead_id = ${id} and not traitee`,
-    };
+    return { l, assigned, cands, others, st, events, emails, followups, alerts };
   });
   if (!data) notFound();
   const { l, assigned, cands, others, st } = data;

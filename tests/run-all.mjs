@@ -40,7 +40,8 @@ for (const f of fs.readdirSync('public')) fs.symlinkSync(path.join(ROOT, 'public
 fs.symlinkSync(path.join(ROOT, 'content/data'), path.join(OUT, 'data'));
 /* Règles d'adresses servies par Next (next.config.ts), au format de l'ancien fichier _redirects */
 fs.writeFileSync(path.join(OUT, '_redirects'), [
-  ...redirectRules().map((r) => `${r.source} ${r.destination} ${r.statusCode}`),
+  // (les redirections « .html → sans .html » sont omises ici : ces fichiers .html sont la copie locale de chaque page)
+  ...redirectRules().filter((r) => !/\.html$/.test(r.source) || !allPages().includes(r.source.slice(1))).map((r) => `${r.source} ${r.destination} ${r.statusCode}`),
   ...allPages().filter((rel) => rel !== 'index.html').map((rel) => `${clean(rel)} /${rel} 200`),
 ].join('\n') + '\n');
 

@@ -14,7 +14,7 @@
       "logo": "assets/partenaires/bandeau/breviere.png",
       "afficher": true,
       "source": "assets/partenaires/breviere.png",
-      "echelle": 0.7
+      "echelle": 0.85
     },
     {
       "nom": "WeMove",
@@ -43,14 +43,15 @@
       "logo": "assets/partenaires/bandeau/gentlemen.png",
       "afficher": true,
       "source": "assets/partenaires/gentlemen.png",
-      "echelle": 1.15
+      "echelle": 1.05
     },
     {
       "nom": "Demeco",
       "logo": "assets/partenaires/bandeau/demeco.png",
       "afficher": true,
       "source": "assets/partenaires/demeco.jpeg",
-      "traitement": "fond-blanc"
+      "traitement": "fond-blanc",
+      "echelle": 1.15
     }
   ]
 }
