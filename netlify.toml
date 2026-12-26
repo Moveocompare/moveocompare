@@ -9,3 +9,17 @@
 # Module officiel Netlify pour Next.js (sert les pages, l'API et les redirections).
 [[plugins]]
   package = "@netlify/plugin-nextjs"
+
+# Domaine www → domaine principal, en une règle (forcée : appliquée avant le site).
+# http://moveocompare.fr → https : réglage « Force HTTPS » de Netlify. Les adresses en .html et avec « / » final
+# sont redirigées par le site lui-même (règles génériques de lib/site/routes.mjs).
+[[redirects]]
+  from = "https://www.moveocompare.fr/*"
+  to = "https://moveocompare.fr/:splat"
+  status = 301
+  force = true
+[[redirects]]
+  from = "http://www.moveocompare.fr/*"
+  to = "https://moveocompare.fr/:splat"
+  status = 301
+  force = true

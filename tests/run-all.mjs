@@ -41,7 +41,9 @@ fs.symlinkSync(path.join(ROOT, 'content/data'), path.join(OUT, 'data'));
 /* Règles d'adresses servies par Next (next.config.ts), au format de l'ancien fichier _redirects */
 fs.writeFileSync(path.join(OUT, '_redirects'), [
   // (les redirections « .html → sans .html » sont omises ici : ces fichiers .html sont la copie locale de chaque page)
-  ...redirectRules().filter((r) => !/\.html$/.test(r.source) || !allPages().includes(r.source.slice(1))).map((r) => `${r.source} ${r.destination} ${r.statusCode}`),
+  ...redirectRules().filter((r) => !r.source.includes(':path') && (!/\.html$/.test(r.source) || !allPages().includes(r.source.slice(1)))).map((r) => `${r.source} ${r.destination} ${r.statusCode}`),
+  // règles génériques de Next (« / » final, .html/) dépliées page par page pour cette copie locale
+  ...allPages().filter((rel) => rel !== 'index.html').flatMap((rel) => [`${clean(rel)}/ ${clean(rel)} 301`, `/${rel}/ ${clean(rel)} 301`]),
   ...allPages().filter((rel) => rel !== 'index.html').map((rel) => `${clean(rel)} /${rel} 200`),
 ].join('\n') + '\n');
 

@@ -1,6 +1,6 @@
 // Champs communs à la fiche partenaire et à la fiche candidature.
 import type { Row } from '@/lib/admin/data';
-import { OPTIONS, FORMULES, DOCS, DOC_TYPES, frDate } from '@/lib/admin/model';
+import { OPTIONS, FORMULES, DOCS, DOC_TYPES, DOC_DUREE_MOIS, DOC_ALERTE_JOURS, frDate } from '@/lib/admin/model';
 import { Badge } from './bits';
 import { Submit } from './ui';
 import { saveDocs } from '@/app/admin/actions';
@@ -30,28 +30,43 @@ export function CompanyFields({ p }: { p: Row }) {
   );
 }
 
-/** Documents : reçu, date de réception, date de validité ; alerte à moins de 30 jours. */
+/** Jours restants avant la date de validité (heure de Paris) ; négatif si expiré. */
+export function joursRestants(v: unknown): number | null {
+  if (!v) return null;
+  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+  const end = new Date(v as string).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+  return Math.round((Date.parse(end) - Date.parse(today)) / 864e5);
+}
+
+/** Documents obligatoires : reçu, date du document, validité, vérifié ; alerte 15 jours avant l'expiration. */
 export function DocsForm({ kind, id, docs }: { kind: 'partner' | 'app'; id: string; docs: Row[] }) {
   const by = Object.fromEntries(docs.map((d) => [d.type, d]));
   const iso = (v: unknown) => (v ? new Date(v as string).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' }) : '');
-  const soon = Date.now() + 30 * 864e5;
+  const date = { minHeight: 44 };
   return (
-    <form action={saveDocs}>
+    <form action={saveDocs} data-docs>
       <input type="hidden" name="kind" value={kind} /><input type="hidden" name="id" value={id} />
       <table className="adm-table">
-        <thead><tr><th>Document</th><th>Reçu</th><th>Reçu le</th><th>Valable jusqu&apos;au</th></tr></thead>
+        <thead><tr><th>Document</th><th>Reçu</th><th>Date du document</th><th>Valable jusqu&apos;au</th><th>Vérifié</th></tr></thead>
         <tbody>{DOC_TYPES.map((t) => {
-          const d = by[t] || {}, exp = d.valide_jusqu ? new Date(d.valide_jusqu).getTime() : null;
+          const d = by[t] || {}, left = joursRestants(d.valide_jusqu), mois = DOC_DUREE_MOIS[t];
+          const state = left != null && left < 0 ? <Badge k="alerte">expiré le {frDate(d.valide_jusqu)}</Badge>
+            : left != null && left <= DOC_ALERTE_JOURS ? <Badge k="alerte">expire le {frDate(d.valide_jusqu)}</Badge>
+            : d.verifie ? <Badge k="ok">vérifié</Badge> : d.recu ? <Badge k="warn">à vérifier</Badge> : <Badge k="perdu">manquant</Badge>;
           return (
-            <tr key={t}>
-              <td data-label=""><strong>{DOCS[t]}</strong>{exp != null && exp < soon ? <> <Badge k="alerte">{exp < Date.now() ? 'expiré' : `expire le ${frDate(d.valide_jusqu)}`}</Badge></> : null}</td>
+            <tr key={t} data-doc={t}>
+              <td data-label=""><strong>{DOCS[t]}</strong> {state}</td>
               <td data-label=""><label className="adm-check"><input type="checkbox" name={`${t}_recu`} defaultChecked={!!d.recu} /> Reçu</label></td>
-              <td data-label="Reçu le"><input className="input" type="date" name={`${t}_recu_le`} defaultValue={iso(d.recu_le)} aria-label={`${DOCS[t]} : reçu le`} style={{ minHeight: 44 }} /></td>
-              <td data-label="Valable jusqu'au"><input className="input" type="date" name={`${t}_valide`} defaultValue={iso(d.valide_jusqu)} aria-label={`${DOCS[t]} : valable jusqu'au`} style={{ minHeight: 44 }} /></td>
+              <td data-label="Date du document"><input className="input" type="date" name={`${t}_date`} defaultValue={iso(d.date_document)} aria-label={`${DOCS[t]} : date du document`} style={date} /></td>
+              <td data-label="Valable jusqu'au">{mois
+                ? <span className="adm-note">{d.valide_jusqu ? frDate(d.valide_jusqu) : '—'}<br />calculée : date du document + {mois} mois</span>
+                : <input className="input" type="date" name={`${t}_valide`} defaultValue={iso(d.valide_jusqu)} aria-label={`${DOCS[t]} : valable jusqu'au`} style={date} />}</td>
+              <td data-label=""><label className="adm-check"><input type="checkbox" name={`${t}_verifie`} defaultChecked={!!d.verifie} /> Vérifié</label>{d.verifie_le ? <><br /><span className="adm-note">le {frDate(d.verifie_le)}</span></> : null}</td>
             </tr>
           );
         })}</tbody>
       </table>
+      <p className="adm-hint">« Vérifié » : vous avez contrôlé le document original (identité de l&apos;entreprise, dates, garanties). Les 5 documents vérifiés et valables sont obligatoires pour activer le partenaire. À expiration d&apos;un document vérifié, le partenaire est mis en pause automatiquement ; une alerte apparaît {DOC_ALERTE_JOURS} jours avant.</p>
       <div className="adm-actions" style={{ marginTop: 12 }}><Submit>Enregistrer les documents</Submit></div>
     </form>
   );

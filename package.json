@@ -8,7 +8,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node tests/run-all.mjs"
+    "test": "node tests/run-all.mjs",
+    "lastmod": "node scripts/lastmod.mjs"
   },
   "dependencies": {
     "hast-util-to-html": "^9.0.7",

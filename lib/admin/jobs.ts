@@ -108,3 +108,10 @@ export async function purge(): Promise<number> {
     return r.n as number;
   });
 }
+
+/** Toutes les heures : met en pause les partenaires actifs dont un document vérifié a expiré (règle en base,
+ *  public.verifier_documents : alerte au tableau de bord et entrée d'historique). Renvoie le nombre de pauses. */
+export async function verifierDocuments(): Promise<number> {
+  const [r] = await sql()`select public.verifier_documents() as n`;
+  return Number(r?.n || 0);
+}

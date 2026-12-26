@@ -25,6 +25,29 @@ let pass = 0, fail = 0;
 const ok = (cond, label, extra = '') => { if (cond) { pass++; console.log('  ✓ ' + label); } else { fail++; console.log('  ✗ ' + label + (extra ? '  → ' + extra : '')); } };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/* ── Couleur d'accent unique : aucun orange dans la feuille de style compilée (hors logo) ──
+   Orange = teinte entre 15° et 40° et saturation > 60 % (hex, rgb(a) et hsl(a) ; le logo n'est pas dans le CSS,
+   les règles qui le visent sont exclues par précaution). */
+{
+  const css = fsTop.readFileSync(new URL('../public/css/site.min.css', import.meta.url), 'utf8');
+  const rules = css.split('}').filter((r) => !/(^|[\s,{>+~])[^{]*\.(brand|logo)[\w-]*[^{]*\{/.test(r));
+  const hsl = (r, g, b) => { r /= 255; g /= 255; b /= 255; const M = Math.max(r, g, b), m = Math.min(r, g, b), l = (M + m) / 2, d = M - m;
+    if (!d) return [0, 0]; const sat = d / (1 - Math.abs(2 * l - 1)); let h = M === r ? ((g - b) / d) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; return [h < 0 ? h + 360 : h, sat]; };
+  const found = [];
+  for (const r of rules) {
+    for (const m of r.matchAll(/#([0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b|rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)|hsla?\(\s*([\d.]+)(?:deg)?[\s,]+([\d.]+)%/gi)) {
+      let h, sat;
+      if (m[1]) { let x = m[1]; if (x.length <= 4) x = [...x].map((c) => c + c).join(''); [h, sat] = hsl(parseInt(x.slice(0, 2), 16), parseInt(x.slice(2, 4), 16), parseInt(x.slice(4, 6), 16)); }
+      else if (m[2]) [h, sat] = hsl(+m[2], +m[3], +m[4]);
+      else { h = +m[5]; sat = +m[6] / 100; }
+      if (h >= 15 && h <= 40 && sat > 0.6) found.push(m[0]);
+    }
+  }
+  for (const n of ['orange', 'tomato', 'coral', 'darkorange', 'chocolate', 'sandybrown', 'peru'])
+    if (new RegExp(`[:\\s,]${n}[;\\s)}!]`, 'i').test(css)) found.push(n);
+  ok(found.length === 0, 'CSS compilé : aucune couleur orange (teinte 15°–40°, saturation > 60 %), une seule couleur d\'accent, le bleu', [...new Set(found)].join(' '));
+}
+
 // Machine à 8 Go : un seul Chrome pour ~400 pages finit par perdre des onglets faute de mémoire.
 // On le relance toutes les 20 pages, quand aucun onglet n'est ouvert.
 const launch = () => puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--disable-extensions', '--disable-background-networking'] });
@@ -95,8 +118,8 @@ console.log('\nLiens, _redirects, sitemap');
   ok(clean.length === 0, '_redirects : chaque page a son URL sans .html (et la variante avec « / » redirige vers elle)', clean.join(', '));
   const sm = fs.readFileSync(ROOT + 'sitemap.xml', 'utf8'), locs = [...sm.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
   const meta = (pg) => { const h = fs.readFileSync(ROOT + pg, 'utf8'); return { canon: (h.match(/<link rel="canonical" href="([^"]+)"/) || [])[1], noindex: /<meta name="robots" content="[^"]*noindex/.test(h) }; };
-  const { TRAJETS: TR, NOUVELLES: NV, HUB: HB, cityRel: CR } = await import('../lib/site/seo.mjs');
-  const SEO_PAGES = [HB, 'devenir-partenaire.html', ...TR.map((t) => t.rel), ...NV.map(CR), ...fs.readdirSync('content/blog').map((f) => 'blog/' + f.replace('.mdx', '.html')).filter((r) => !PAGES.includes(r))];
+  const { TRAJETS: TR, NOUVELLES: NV, HUB: HB, cityRel: CR, TRAJETS_NOINDEX: TNI } = await import('../lib/site/seo.mjs');
+  const SEO_PAGES = [HB, 'devenir-partenaire.html', 'comment-nous-fonctionnons.html', 'a-propos.html', ...TR.filter((t) => !TNI.has(t.slug)).map((t) => t.rel), ...NV.map(CR), ...fs.readdirSync('content/blog').map((f) => 'blog/' + f.replace('.mdx', '.html')).filter((r) => !PAGES.includes(r))];
   const indexable = [...PAGES.filter((pg) => !meta(pg).noindex).map((pg) => meta(pg).canon), ...SEO_PAGES.map((r) => 'https://moveocompare.fr/' + r.replace(/\.html$/, ''))].sort();
   ok(JSON.stringify(locs.slice().sort()) === JSON.stringify(indexable) && meta('merci.html').noindex && /Sitemap: https:\/\/moveocompare\.fr\/sitemap\.xml/.test(fs.readFileSync(ROOT + 'robots.txt', 'utf8')),
     'sitemap = pages indexables (canonical), merci.html en noindex, robots.txt pointe le sitemap', JSON.stringify({ locs: locs.length, indexable: indexable.length }));
@@ -172,7 +195,7 @@ console.log('\nAccueil');
     'FAQ : 16 questions, 4 par thème, un seul thème affiché, 1re question ouverte', JSON.stringify(r.panels));
   ok(Math.round(r.titleSize) === 40 && r.split.ratio >= .3 && r.split.ratio <= .4 && r.split.sticky === 'sticky' && r.split.band && r.split.top && !r.darkCard, 'FAQ : deux colonnes 35 / 65, titre et numéro à gauche, collants au défilement', JSON.stringify(r.split));
   ok(r.accLook === 'none;rgba(0, 0, 0, 0);0px;1px;rgba(0, 0, 0, 0);2px;0px', 'FAQ : questions sans carte ni ombre (trait fin), onglets texte soulignés', r.accLook);
-  ok(r.band && r.band.txt.replace(/[\u00a0\s]/g, '') === 'Unequestion?0189629242' && r.band.tel === 'tel:+33189629242' && r.band.size === 32 && /Jakarta/.test(r.band.font) && r.band.frame === '0pxrgba(0, 0, 0, 0)' && !r.band.btn, 'FAQ : « Une question ? » puis le numéro cliquable en 32 px, sans cadre, sans bouton ni liens outils', JSON.stringify(r.band));
+  ok(r.band && r.band.txt.replace(/[\u00a0\s]/g, '') === 'Unequestion?0189629242' && r.band.tel === 'tel:+33189629242' && r.band.size === 32 && /Manrope/.test(r.band.font) && r.band.frame === '0pxrgba(0, 0, 0, 0)' && !r.band.btn, 'FAQ : « Une question ? » puis le numéro cliquable en 32 px, sans cadre, sans bouton ni liens outils', JSON.stringify(r.band));
   ok(r.deck.cards === 5 && r.deck.full && r.deck.dots === 5 && r.deck.tag.trim() === 'Exemple illustratif : noms et prix fictifs', 'hero : carrousel de 5 cartes complètes (badge « Meilleur rapport qualité-prix », nom, trajet et logement, prix, « prix total TTC · formule standard », 2 inclus cochés), 5 points, pastille « Exemple illustratif : noms et prix fictifs »', JSON.stringify({ ...r.deck, text: '' }));
   ok(!/il y a|reçu|minutes? ago|en ce moment|personnes/i.test(r.deck.text), 'hero : aucune fausse activité (horodatage, « reçu », compteur)');
   ok(['Paris → Lyon', 'Lille → Paris', 'Marseille → Bordeaux', 'Toulouse → Montpellier', 'Rennes → Paris'].every((t) => r.deck.text.includes(t)), 'hero : les 5 trajets demandés');
@@ -216,7 +239,7 @@ console.log('\nAccueil');
   await p.evaluate(() => document.querySelector('.story__cta .btn').scrollIntoView({ block: 'center' })); await wait(200);
   await p.hover('.story__cta .btn'); await wait(300);
   const hv = await p.evaluate(() => { const c = getComputedStyle(document.querySelector('.story__cta .btn')); return [c.backgroundColor, c.color, c.boxShadow !== 'none']; });
-  ok(hv.join() === 'rgb(194, 65, 12),rgb(255, 255, 255),true', 'bouton orange au survol : #C2410C, ombre très légère', hv.join(' / '));
+  ok(hv.join() === 'rgb(29, 78, 216),rgb(255, 255, 255),true', 'bouton bleu au survol : #1D4ED8, ombre très légère', hv.join(' / '));
   await p.mouse.move(5, 5);
 
   // Exemples : changement d'onglet, prix dans la fourchette
@@ -323,7 +346,7 @@ console.log('\nAccueil');
   const anim = await p.evaluate(() => getComputedStyle(document.querySelector('.offer')).animationName);
   ok(anim === 'ex-in', 'prix : changement de trajet animé (fondu et glissement)', anim);
   const vsBtn = await p.evaluate(() => { const b = document.querySelector('.vs__cta .btn'); return b && b.classList.contains('btn--primary') && b.textContent.trim() === 'Voir mon prix'; });
-  ok(vsBtn, 'avant/après : bouton orange « Voir mon prix »');
+  ok(vsBtn, 'avant/après : bouton bleu « Voir mon prix »');
   // FAQ au clavier : flèches, Fin, Début
   await p.focus('#faq-tab-1'); await p.keyboard.press('ArrowRight');
   const k1 = await p.evaluate(() => [document.activeElement.id, document.querySelector('#faq-panel-2').offsetParent !== null, document.querySelector('#faq-panel-1').offsetParent === null]);
@@ -418,7 +441,7 @@ console.log('\nAccueil');
   }
 }
 {
-  // Boutons : tout lien vers le formulaire est orange « Voir mon prix » + flèche ; le bouton du menu ordinateur dit aussi « Voir mon prix »
+  // Boutons : tout lien vers le formulaire est un bouton bleu « Voir mon prix » + flèche ; le bouton du menu ordinateur dit aussi « Voir mon prix »
   for (const url of PAGES) {
     const p = await page(1440, false);
     await p.goto(BASE + url, { waitUntil: 'domcontentloaded' });
@@ -426,14 +449,14 @@ console.log('\nAccueil');
       .filter((b) => !b.classList.contains('btn--primary') || (!b.hasAttribute('data-vol-go') && (b.textContent.replace(/\s+/g, ' ').trim() !== 'Voir mon prix' || !b.querySelector('svg')))).map((b) => b.className + ' : ' + b.textContent.trim()));
     const head = await p.evaluate(() => { const b = document.querySelector('.site-header .btn--dark'); return b ? b.textContent.trim() === 'Voir mon prix' : false; });
     const old = await p.evaluate(() => /Estimer mon déménagement|Estimer mon prix|Obtenir mes devis/.test(document.body.innerText));
-    ok(bad.length === 0 && head && !old, `${url} : boutons orange « Voir mon prix » + flèche, bouton du menu « Voir mon prix »`, bad.join(' | ') + (head ? '' : ' menu') + (old ? ' ancien libellé' : ''));
+    ok(bad.length === 0 && head && !old, `${url} : boutons bleus « Voir mon prix » + flèche, bouton du menu « Voir mon prix »`, bad.join(' | ') + (head ? '' : ' menu') + (old ? ' ancien libellé' : ''));
     await p.waitForNetworkIdle().catch(() => {});
     const st = await p.evaluate(() => [...document.querySelectorAll('.btn--primary')].filter((b) => !b.classList.contains('is-disabled') && (b.offsetParent || b.closest('[data-sticky-cta]'))).map((b) => {
       const c = getComputedStyle(b), svg = b.querySelector('svg');
       return [c.backgroundColor, c.color, parseFloat(c.fontSize) >= 19 ? '≥19' : c.fontSize, +c.fontWeight >= 700 ? 'gras' : c.fontWeight, c.backgroundImage, c.boxShadow, Math.round(b.getBoundingClientRect().height || 56) >= 56 ? '56' : 'bas', c.borderRadius, svg ? getComputedStyle(svg).color : b.closest('.vbar') ? 'rgb(255, 255, 255)' : 'pas de flèche'].join(';');
     }));
-    const want = 'rgb(234, 88, 12);rgb(255, 255, 255);≥19;gras;none;none;56;12px;rgb(255, 255, 255)';
-    ok(st.every((x) => x === want), `${url} : bouton orange #EA580C, texte et flèche blancs, gras, 19 px, sans dégradé ni ombre au repos, même hauteur et arrondi`, [...new Set(st)].join(' | '));
+    const want = 'rgb(37, 99, 235);rgb(255, 255, 255);≥19;gras;none;none;56;12px;rgb(255, 255, 255)';
+    ok(st.every((x) => x === want), `${url} : bouton bleu #2563EB, texte et flèche blancs, gras, 19 px, sans dégradé ni ombre au repos, même hauteur et arrondi`, [...new Set(st)].join(' | '));
     await p.close();
   }
 }
@@ -455,8 +478,8 @@ console.log('\nMobile');
   await p.evaluate(() => { const f = document.querySelector('.hero [data-lead-form]'); window.scrollTo(0, f.getBoundingClientRect().bottom + scrollY - 40); }); await wait(300);
   ok(!(await vis()), 'barre fixe cachée tant que le formulaire du haut est visible');
   await p.evaluate(() => { const f = document.querySelector('.hero [data-lead-form]'); window.scrollTo(0, f.getBoundingClientRect().bottom + scrollY + 10); }); await wait(300);
-  const sb = await p.evaluate(() => { const s = document.querySelector('[data-sticky-cta]'), b = s.querySelector('.btn'); return { v: s.classList.contains('is-visible'), pad: parseFloat(getComputedStyle(document.body).paddingBottom), h: s.offsetHeight, orange: getComputedStyle(b).backgroundColor, txt: b.textContent.trim(), safe: [...document.styleSheets].some((ss) => [...ss.cssRules].some((r) => r.cssText && r.cssText.includes('.sticky-cta') && r.cssText.includes('safe-area-inset-bottom'))), fit: document.querySelector('meta[name=viewport]').content.includes('viewport-fit=cover') }; });
-  ok(sb.v && sb.pad === 0 && sb.orange === 'rgb(234, 88, 12)' && sb.txt === 'Voir mon prix' && sb.safe && sb.fit, 'barre fixe : visible dès que le formulaire du haut sort, orange, sans décaler la page (aucun espace ajouté au body), zone de sécurité iPhone', JSON.stringify(sb));
+  const sb = await p.evaluate(() => { const s = document.querySelector('[data-sticky-cta]'), b = s.querySelector('.btn'); return { v: s.classList.contains('is-visible'), pad: parseFloat(getComputedStyle(document.body).paddingBottom), h: s.offsetHeight, cta: getComputedStyle(b).backgroundColor, txt: b.textContent.trim(), safe: [...document.styleSheets].some((ss) => [...ss.cssRules].some((r) => r.cssText && r.cssText.includes('.sticky-cta') && r.cssText.includes('safe-area-inset-bottom'))), fit: document.querySelector('meta[name=viewport]').content.includes('viewport-fit=cover') }; });
+  ok(sb.v && sb.pad === 0 && sb.cta === 'rgb(37, 99, 235)' && sb.txt === 'Voir mon prix' && sb.safe && sb.fit, 'barre fixe : visible dès que le formulaire du haut sort, bouton bleu, sans décaler la page (aucun espace ajouté au body), zone de sécurité iPhone', JSON.stringify(sb));
   const mob1 = await p.evaluate(() => { const vp = document.querySelector('.vs__phone'), cs = vp && getComputedStyle(vp); const lz = [...document.querySelectorAll('[data-partners] img')]; return { oneCta: ['.story__cta', '.vs__cta'].every((s) => [...document.querySelectorAll(s)].every((e) => !e.offsetParent)), cls: document.documentElement.classList.contains('has-consent'), mask: cs ? (cs.maskImage || cs.webkitMaskImage) : 'none', lazy: lz.length > 0 && lz.every((i) => i.decoding === 'async' && i.getAttribute('fetchpriority') === 'low' && i.getAttribute('width') && i.getAttribute('height')), wc: [...document.querySelectorAll('body *')].filter((e) => { const s = getComputedStyle(e); return (s.willChange && s.willChange !== 'auto') || (s.backdropFilter && s.backdropFilter !== 'none'); }).length }; });
   ok(mob1.cls && mob1.oneCta, 'mobile : un seul « Voir mon prix » à la fois (boutons de section masqués quand la barre fixe existe)', JSON.stringify(mob1));
   await p.evaluate(() => { const g = document.querySelector('.ex__go'); g.scrollIntoView({ block: 'center' }); }); await wait(400);
@@ -555,7 +578,7 @@ console.log('\nSans JavaScript · mouvement réduit · villes');
       const d = [...document.querySelectorAll('.faq-sec details')];
       return { n: d.length, open: d.filter((x) => x.open).length, first: d[0] && d[0].open, tabs: document.querySelectorAll('.faq-sec [role=tab]').length, band: !!document.querySelector('.faq-sec .faqx__aside .faqx__call a[href^="tel:"]') && !document.querySelector('.faq-sec .helpband'), white: getComputedStyle(document.querySelector('.faq-sec')).backgroundColor === 'rgb(255, 255, 255)', schema: ld ? ld.mainEntity.length : 0, old: document.querySelectorAll('.faq-col').length };
     });
-    ok(f.n >= 3 && f.n < 5 && f.open === 1 && f.first && f.tabs === 0 && f.band && f.white && f.schema === f.n && f.old === 0, `ville ${c} : FAQ en deux colonnes sur fond blanc, sans onglets, numéro à gauche`, JSON.stringify(f));
+    ok((c === 'paris' ? f.n === 6 : f.n >= 3 && f.n < 5) && f.open === 1 && f.first && f.tabs === 0 && f.band && f.white && f.schema === f.n && f.old === 0, `ville ${c} : FAQ en deux colonnes sur fond blanc, sans onglets, numéro à gauche`, JSON.stringify(f));
   }
   await q.close();
 }
@@ -860,7 +883,7 @@ console.log('\nV10 : checklist');
   await p.evaluate(() => document.querySelectorAll('[data-phase="m2"] input:not(:checked)').forEach((i) => i.click()));
   ok(await p.evaluate(() => document.querySelector('[data-phase="m2"] [data-phase-late]').hidden), 'étape passée dont toutes les tâches sont faites : plus « En retard »');
   const first = await p.evaluate(() => { const li = document.querySelector('.task'); const b = li.querySelector('.btn--primary'); return [li.querySelector('label').textContent, b && b.textContent.trim()]; });
-  ok(first[0] === 'Demander et comparer des devis' && first[1] === 'Voir mon prix', '1re tâche « Demander et comparer des devis » avec le bouton orange « Voir mon prix »', first.join(' | '));
+  ok(first[0] === 'Demander et comparer des devis' && first[1] === 'Voir mon prix', '1re tâche « Demander et comparer des devis » avec le bouton bleu « Voir mon prix »', first.join(' | '));
   await p.click('[data-plan-go]'); await wait(700);
   const f = await p.evaluate(() => ({ open: MC_FORM.isOpen(), date: MC_FORM.state.date }));
   ok(f.open && f.date === soon, 'le bouton ouvre le formulaire avec la date du déménagement déjà remplie', JSON.stringify(f));
@@ -888,7 +911,7 @@ console.log('\nV10 : signature visuelle, blog, liens');
   const pick = await p.evaluate(() => { const x = document.querySelector('.quick__type'); return { picked: x.classList.contains('is-picked'), border: getComputedStyle(x).boxShadow.split(' 0px')[0], open: MC_FORM.isOpen() }; });
   await wait(500);
   const opened = await p.evaluate(() => MC_FORM.isOpen());
-  ok(pick.picked && pick.border === 'rgb(234, 88, 12)' && !pick.open && opened, 'tap sur un bouton du hero : bordure orange d\'abord, puis le formulaire s\'ouvre', JSON.stringify({ ...pick, opened }));
+  ok(pick.picked && pick.border === 'rgb(37, 99, 235)' && !pick.open && opened, 'tap sur un bouton du hero : bordure bleue d\'abord, puis le formulaire s\'ouvre', JSON.stringify({ ...pick, opened }));
   await p.close();
 
   const fs = await import('node:fs');
@@ -993,15 +1016,15 @@ console.log('\nV11 : corrections');
     return out;
   });
   ok(cov.every((d) => d >= 0), 'calculateur mobile : aucune ligne de meuble sous la barre du total (défilement, bas de liste)', cov.join(','));
-  // Formulaire ouvert depuis le calculateur : « Continuer » reste orange #EA580C après un appui au doigt
+  // Formulaire ouvert depuis le calculateur : « Continuer » reste bleu #2563EB après un appui au doigt
   await p.evaluate(() => document.querySelector('[data-item="canape3"] [data-inc]').click());
   await p.tap('.vbar [data-vol-go]'); await wait(700);
   const bg = () => p.evaluate(() => { const b = document.querySelector('[data-flow-next]'); return [getComputedStyle(b).backgroundColor, b.classList.contains('is-inactive')]; });
   const s0 = await bg();
   await p.tap('[data-flow-next]'); await wait(300);
   const s1 = await bg();
-  const ok0 = (s) => (s[1] ? s[0] === 'rgb(223, 228, 235)' : s[0] === 'rgb(234, 88, 12)');
-  ok(ok0(s0) && ok0(s1) && (!s0[1] || !s1[1]), '« Continuer » ouvert depuis le calculateur : #EA580C, même après un appui (pas de survol collé)', JSON.stringify([s0, s1]));
+  const ok0 = (s) => (s[1] ? s[0] === 'rgb(223, 228, 235)' : s[0] === 'rgb(37, 99, 235)');
+  ok(ok0(s0) && ok0(s1) && (!s0[1] || !s1[1]), '« Continuer » ouvert depuis le calculateur : #2563EB, même après un appui (pas de survol collé)', JSON.stringify([s0, s1]));
   await p.close();
   const d = await page(1440, false);
   await d.goto(BASE, { waitUntil: 'networkidle0' });
@@ -1009,7 +1032,7 @@ console.log('\nV11 : corrections');
   const st = await d.evaluate(() => { const b = document.querySelector('[data-flow-next]'); return [getComputedStyle(b).backgroundColor, b.classList.contains('is-inactive')]; });
   await d.hover('[data-flow-next]'); await wait(250);
   const hv = await d.evaluate(() => { const b = document.querySelector('[data-flow-next]'); return [getComputedStyle(b).backgroundColor, b.classList.contains('is-inactive')]; });
-  ok(ok0(st) && (hv[1] ? hv[0] === 'rgb(223, 228, 235)' : hv[0] === 'rgb(194, 65, 12)'), '« Continuer » sur ordinateur : #EA580C au repos, #C2410C au survol, gris s\'il manque une réponse', JSON.stringify([st, hv]));
+  ok(ok0(st) && (hv[1] ? hv[0] === 'rgb(223, 228, 235)' : hv[0] === 'rgb(29, 78, 216)'), '« Continuer » sur ordinateur : #2563EB au repos, #1D4ED8 au survol, gris s\'il manque une réponse', JSON.stringify([st, hv]));
   await d.close();
 }
 {
@@ -1323,7 +1346,7 @@ console.log('\nV14 : FAQ, avis, blog, articles');
     ok(r.pad === pad && r.fs === fs && r.lh === 1.6 && r.line === '#e3e7ee' && r.r === '16px', `règles communes ${w} px : sections ${pad} px, texte ${fs} px / 1,6, bordure #E3E7EE, rayon 16`, JSON.stringify(r));
     // FAQ : questions 20 px (18 mobile), + / − dans un cercle de 36 px, réponse 17 px ≤ 60ch ; mobile : numéro sous la liste
     const f = await p.evaluate(() => { const s = document.querySelector('#faq .acc summary'), sign = getComputedStyle(document.querySelector('#faq .acc__sign')), a = document.querySelector('#faq .acc[open] .acc__a p'), call = document.querySelector('#faq .faqx__call').getBoundingClientRect(), list = document.querySelector('#faq .faqx__main').getBoundingClientRect();
-      return { q: parseFloat(getComputedStyle(s).fontSize), qfont: /Jakarta/.test(getComputedStyle(s).fontFamily), pad: parseFloat(getComputedStyle(s).paddingTop), sign: [sign.width, sign.borderRadius, sign.borderTopWidth].join(), a: parseFloat(getComputedStyle(a).fontSize), aw: a.getBoundingClientRect().width / parseFloat(getComputedStyle(a).fontSize), below: call.top >= list.bottom, callHidden: !document.querySelector('#faq .faqx__call').offsetParent, bg: getComputedStyle(document.querySelector('#faq')).backgroundColor }; });
+      return { q: parseFloat(getComputedStyle(s).fontSize), qfont: /Manrope/.test(getComputedStyle(s).fontFamily), pad: parseFloat(getComputedStyle(s).paddingTop), sign: [sign.width, sign.borderRadius, sign.borderTopWidth].join(), a: parseFloat(getComputedStyle(a).fontSize), aw: a.getBoundingClientRect().width / parseFloat(getComputedStyle(a).fontSize), below: call.top >= list.bottom, callHidden: !document.querySelector('#faq .faqx__call').offsetParent, bg: getComputedStyle(document.querySelector('#faq')).backgroundColor }; });
     ok(f.q === 18 && f.pad === (mob ? 18 : 24) && f.sign === '36px,999px,1px' && f.a === (mob ? 16 : 17) && f.aw <= 40 && (mob ? f.callHidden : !f.below) && f.bg === 'rgb(255, 255, 255)',
       `FAQ ${w} px : fond blanc, questions 18 px, cercle 36 px, réponse ≤ 60ch${mob ? ', numéro dans l\'en-tête seulement' : ''}`, JSON.stringify(f));
     await p.close();

@@ -1,10 +1,12 @@
 // Tableau de bord : chiffres sur 7 jours, 30 jours ou depuis le début, leads par jour, « À faire aujourd'hui ».
 import { requireSession, adminTx } from '@/lib/admin/session';
 import { getSettings } from '@/lib/admin/data';
-import { SOURCE_LABEL, euros, frDate, frDateTime, DOCS } from '@/lib/admin/model';
+import { SOURCE_LABEL, euros, frDate, frDateTime, DOCS, DOC_ALERTE_JOURS } from '@/lib/admin/model';
+import { joursRestants } from '@/components/admin/partner-fields';
 import { Flash, Head, HZ, one, type SP, Page } from '@/components/admin/bits';
 import { Submit } from '@/components/admin/ui';
 import { closeAlert } from '../actions';
+import { verifications } from '@/lib/admin/verifications';
 
 export const metadata = { title: 'Tableau de bord' };
 const PERIODS = { '7': '7 jours', '30': '30 jours', tout: 'Depuis le début' } as Record<string, string>;
@@ -42,18 +44,24 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
       and (rappel_le is null or rappel_le <= (now() at time zone 'Europe/Paris')::date) order by rappel_le nulls first limit 20`;
     const relancesQ = tx`select f.type, f.prevu_le, l.id, l.numero, l.prenom from public.followups f join public.leads l on l.id = f.lead_id
       where f.envoye_at is null and f.prevu_le < now() + interval '1 day' and not l.relances_off order by f.prevu_le limit 20`;
-    const alertesQ = tx`select a.id, a.message, a.created_at, l.id as lead_id, l.numero, l.prenom from public.alerts a left join public.leads l on l.id = a.lead_id
+    const alertesQ = tx`select a.id, a.message, a.created_at, a.partner_id, l.id as lead_id, l.numero, l.prenom from public.alerts a left join public.leads l on l.id = a.lead_id
       where not a.traitee order by a.created_at desc limit 20`;
-    const docsQ = tx`select d.type, d.valide_jusqu, p.id, p.raison_sociale, p.nom_commercial from public.documents d join public.partners p on p.id = d.partner_id
-      where d.valide_jusqu is not null and d.valide_jusqu < current_date + 30 order by d.valide_jusqu limit 20`;
-    const [[k], sources, [com], perDay, nouveaux, rappels, relances, alertes, docs, st] = await Promise.all([kQ, sourcesQ, comQ, perDayQ, nouveauxQ, rappelsQ, relancesQ, alertesQ, docsQ, getSettings(tx)]);
-    return { k, sources, com, perDay, nouveaux, rappels, relances, alertes, docs, st };
+    // Alerte 15 jours avant l'expiration d'un document obligatoire
+    const docsQ = tx`select d.type, d.valide_jusqu, d.verifie, p.id, p.raison_sociale, p.nom_commercial from public.documents d join public.partners p on p.id = d.partner_id
+      where d.valide_jusqu is not null and d.valide_jusqu <= public.jour_paris() + ${DOC_ALERTE_JOURS}::int and d.type = any (public.documents_obligatoires())
+        order by d.valide_jusqu limit 20`;
+    // Partenaires actifs sans dossier complet (activés avant la vérification obligatoire) : à régulariser
+    const regulQ = tx`select id, raison_sociale, nom_commercial, public.documents_manquants(id) as manquants from public.partners
+      where actif and cardinality(public.documents_manquants(id)) > 0 order by ordre, raison_sociale`;
+    const [[k], sources, [com], perDay, nouveaux, rappels, relances, alertes, docs, regul, st] = await Promise.all([kQ, sourcesQ, comQ, perDayQ, nouveauxQ, rappelsQ, relancesQ, alertesQ, docsQ, regulQ, getSettings(tx)]);
+    return { k, sources, com, perDay, nouveaux, rappels, relances, alertes, docs, regul, st };
   });
   const { k } = data;
   const relOn = data.st.relances;
   const max = Math.max(1, ...data.perDay.map((r) => r.c as number));
   const W = 720, H = 160, bw = W / data.perDay.length;
-  const todo = data.nouveaux.length + data.rappels.length + data.relances.length + data.alertes.length + data.docs.length;
+  const verifs = verifications(), verifsDues = verifs.filter((v) => v.due);
+  const todo = data.nouveaux.length + data.rappels.length + data.relances.length + data.alertes.length + data.docs.length + data.regul.length + verifsDues.length;
 
   return (
     <Page sp={sp}>
@@ -104,7 +112,7 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
         {!todo && <p className="adm-empty">Rien en attente. Bonne journée.</p>}
         {data.alertes.length > 0 && <><h3>Alertes</h3><ul className="adm-todo">
           {data.alertes.map((x) => <li key={x.id as string}>
-            <span>{x.lead_id ? <a href={`/admin/leads/${x.lead_id}`}>{x.message as string}</a> : x.message as string}<br /><span className="adm-note">{frDateTime(x.created_at as string)}</span></span>
+            <span>{x.lead_id ? <a href={`/admin/leads/${x.lead_id}`}>{x.message as string}</a> : x.partner_id ? <a href={`/admin/partenaires/${x.partner_id}`}>{x.message as string}</a> : x.message as string}<br /><span className="adm-note">{frDateTime(x.created_at as string)}</span></span>
             <form action={closeAlert} className="adm-todo__meta"><input type="hidden" name="alert" value={x.id as string} /><Submit className="btn btn--ghost btn--sm">Traité</Submit></form>
           </li>)}
         </ul></>}
@@ -117,9 +125,16 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
         {data.relances.length > 0 && <><h3 style={{ marginTop: 12 }}>Relances prévues (24 h)</h3><ul className="adm-todo">
           {data.relances.map((x) => <li key={`${x.id}${x.type}`}><a href={`/admin/leads/${x.id}`}>#{x.numero} {x.prenom}</a> {FU_LABEL[x.type as string]}{!relOn[x.type as keyof typeof relOn] && <span className="adm-badge">désactivée</span>}<span className="adm-todo__meta">{frDateTime(x.prevu_le as string)}</span></li>)}
         </ul></>}
-        {data.docs.length > 0 && <><h3 style={{ marginTop: 12 }}>Documents partenaires qui expirent</h3><ul className="adm-todo">
-          {data.docs.map((x) => <li key={`${x.id}${x.type}`}><a href={`/admin/partenaires/${x.id}`}>{(x.nom_commercial || x.raison_sociale) as string}</a> {DOCS[x.type as string]}<span className="adm-todo__meta"><span className={`adm-badge adm-badge--${new Date(x.valide_jusqu as string) < new Date() ? 'alerte' : 'warn'}`}>{new Date(x.valide_jusqu as string) < new Date() ? 'expiré le' : 'expire le'} {frDate(x.valide_jusqu as string)}</span></span></li>)}
+        {data.docs.length > 0 && <><h3 style={{ marginTop: 12 }}>Documents partenaires qui expirent (moins de {DOC_ALERTE_JOURS} jours)</h3><ul className="adm-todo" data-docs-alertes>
+          {data.docs.map((x) => { const left = joursRestants(x.valide_jusqu)!; return <li key={`${x.id}${x.type}`}><a href={`/admin/partenaires/${x.id}#documents`}>{(x.nom_commercial || x.raison_sociale) as string}</a> {DOCS[x.type as string]}{left >= 0 && x.verifie ? <span className="adm-note"> · mise en pause automatique à l&apos;expiration</span> : null}<span className="adm-todo__meta"><span className={`adm-badge adm-badge--${left < 0 ? 'alerte' : 'warn'}`}>{left < 0 ? 'expiré le' : 'expire le'} {frDate(x.valide_jusqu as string)}</span></span></li>; })}
         </ul></>}
+        {data.regul.length > 0 && <><h3 style={{ marginTop: 12 }}>Partenaires actifs à régulariser (documents non vérifiés)</h3><ul className="adm-todo" data-regul>
+          {data.regul.map((x) => <li key={x.id as string}><a href={`/admin/partenaires/${x.id}#documents`}>{(x.nom_commercial || x.raison_sociale) as string}</a> <span className="adm-note">manque : {(x.manquants as string[]).map((t) => DOCS[t] || t).join(', ')}</span></li>)}
+        </ul></>}
+        {verifsDues.length > 0 && <><h3 style={{ marginTop: 12 }}>Contenus du site à revérifier (tous les 6 mois)</h3><ul className="adm-todo" data-verifs>
+          {verifsDues.map((v) => <li key={v.page}><a href={v.page} target="_blank" rel="noopener">{v.libelle}</a> <span className="adm-note">puis mettre à jour « verifie_le » dans content/data/paris.json</span><span className="adm-todo__meta"><span className="adm-badge adm-badge--warn">dernière vérification le {frDate(v.derniere)}</span></span></li>)}
+        </ul></>}
+        {verifs.filter((v) => !v.due).map((v) => <p key={v.page} className="adm-note" style={{ marginTop: 12 }} data-verif-prochaine>{v.libelle} : prochaine vérification le {frDate(v.prochaine)}.</p>)}
       </section>
     </Page>
   );

@@ -12,14 +12,14 @@ import ENT from '../../content/data/entreprise.json';
 /** Identité légale (même source que le site : content/data/entreprise.json) */
 export const LEGAL_LINE = `${ENT.raisonSociale} SASU au capital de ${ENT.capital}, ${ENT.adresse} · ${ENT.registre} · SIRET ${ENT.siret} · Médiateur : CM2C, cm2c.net`;
 
-/** Couleurs du site. L'orange est réservé au bouton d'action. */
+/** Couleurs du site : une seule couleur d'accent, le bleu de la marque (boutons compris). */
 export const C = {
-  navy: '#0b1b3a', blue: '#2563eb', blueDark: '#1d4ed8', blue50: '#edf2fe', orange: '#ea580c',
+  navy: '#0b1b3a', blue: '#2563eb', blueDark: '#1d4ed8', blue50: '#edf2fe', cta: '#2563eb',
   text: '#3a475c', muted: '#5a6679', line: '#e3e7ee', bg: '#f3f5f9', card: '#ffffff',
-  warnBg: '#fff7ed', warnLine: '#fdba74', warnText: '#7c2d12',
+  warnBg: '#edf2fe', warnLine: '#93b4f6', warnText: '#0b1b3a',
   // mode sombre
   dBg: '#0f1420', dCard: '#182033', dLine: '#2b3550', dText: '#d5dce8', dHead: '#ffffff', dMuted: '#a9b4c6',
-  dLink: '#8db8ff', dSoft: '#1f2b47', dWarnBg: '#2a1d12', dWarnLine: '#9a4a12', dWarnText: '#fed7aa',
+  dLink: '#8db8ff', dSoft: '#1f2b47', dWarnBg: '#1f2b47', dWarnLine: '#3b5bab', dWarnText: '#dbe6ff',
 };
 export const FONT = `Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif`;
 
@@ -150,10 +150,10 @@ export const p = (html: string, extra = '') => `<p class="em-t" style="margin:0;
 export const small = (html: string, extra = '') => `<p class="em-m" style="margin:0;font-family:${FONT};font-size:13px;line-height:19px;color:${C.muted};${extra}">${html}</p>`;
 export const link = (href: string, label: string, extra = '') => `<a class="em-a" href="${esc(href)}" style="color:${C.blueDark};${extra}">${label}</a>`;
 
-/** Bouton d'action (orange, texte blanc 19 px gras : contraste AA « texte large »). Outlook : rectangle VML. */
+/** Bouton d'action (bleu #2563EB, texte blanc 19 px gras : contraste 5,2:1). Outlook : rectangle VML. */
 export function button(href: string, label: string, width = 300): string {
   const h = esc(href), l = esc(label);
-  return `<div class="em-btn"><!--[if mso]><v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${h}" style="height:54px;v-text-anchor:middle;width:${width}px" arcsize="22%" stroke="f" fillcolor="${C.orange}"><w:anchorlock/><center style="color:#ffffff;font-family:Arial,sans-serif;font-size:19px;font-weight:bold">${l}</center></v:roundrect><![endif]--><!--[if !mso]><!--><a href="${h}" style="display:inline-block;background:${C.orange};color:#ffffff;font-family:${FONT};font-size:19px;line-height:24px;font-weight:700;text-decoration:none;text-align:center;padding:15px 28px;border-radius:12px;mso-hide:all">${l}</a><!--<![endif]--></div>`;
+  return `<div class="em-btn"><!--[if mso]><v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${h}" style="height:54px;v-text-anchor:middle;width:${width}px" arcsize="22%" stroke="f" fillcolor="${C.cta}"><w:anchorlock/><center style="color:#ffffff;font-family:Arial,sans-serif;font-size:19px;font-weight:bold">${l}</center></v:roundrect><![endif]--><!--[if !mso]><!--><a href="${h}" style="display:inline-block;background:${C.cta};color:#ffffff;font-family:${FONT};font-size:19px;line-height:24px;font-weight:700;text-decoration:none;text-align:center;padding:15px 28px;border-radius:12px;mso-hide:all">${l}</a><!--<![endif]--></div>`;
 }
 
 /** Bloc de prix : libellé, montant en grand, ligne de contexte, mention. */
@@ -176,7 +176,7 @@ export function summaryTable(rows: [string, string][]): string {
 
 /** Encadré mis en avant (avertissement doux). */
 export function callout(html: string): string {
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td class="em-warn" style="background:${C.warnBg};border:1px solid ${C.warnLine};border-left:4px solid ${C.orange};border-radius:12px;padding:16px 18px">
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td class="em-warn" style="background:${C.warnBg};border:1px solid ${C.warnLine};border-left:4px solid ${C.cta};border-radius:12px;padding:16px 18px">
 <p class="em-warn-t" style="margin:0;font-family:${FONT};font-size:16px;line-height:24px;color:${C.warnText}">${html}</p></td></tr></table>`;
 }
 

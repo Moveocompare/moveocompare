@@ -1,0 +1,106 @@
+{
+  "_lisez_moi": "Trajets en noindex (hors plan du site) : leur texte est commun à 35 % ou plus avec un autre trajet (empreintes de 5 mots). Fichier écrit par « node tools/doublons.mjs --ecrire » ; un trajet enrichi en sort à la prochaine écriture.",
+  "seuil": 0.35,
+  "trajets": [
+    {
+      "trajet": "bordeaux-montpellier",
+      "texte_commun": 68,
+      "avec": "nice-montpellier"
+    },
+    {
+      "trajet": "bordeaux-nantes",
+      "texte_commun": 66,
+      "avec": "toulouse-nantes"
+    },
+    {
+      "trajet": "lille-nantes",
+      "texte_commun": 71,
+      "avec": "marseille-bordeaux"
+    },
+    {
+      "trajet": "lille-strasbourg",
+      "texte_commun": 66,
+      "avec": "lyon-strasbourg"
+    },
+    {
+      "trajet": "lyon-bordeaux",
+      "texte_commun": 67,
+      "avec": "lyon-nice"
+    },
+    {
+      "trajet": "lyon-lille",
+      "texte_commun": 69,
+      "avec": "lyon-marseille"
+    },
+    {
+      "trajet": "lyon-marseille",
+      "texte_commun": 71,
+      "avec": "lyon-montpellier"
+    },
+    {
+      "trajet": "lyon-montpellier",
+      "texte_commun": 71,
+      "avec": "lyon-marseille"
+    },
+    {
+      "trajet": "lyon-nantes",
+      "texte_commun": 67,
+      "avec": "lille-nantes"
+    },
+    {
+      "trajet": "lyon-nice",
+      "texte_commun": 67,
+      "avec": "lyon-bordeaux"
+    },
+    {
+      "trajet": "lyon-strasbourg",
+      "texte_commun": 66,
+      "avec": "lyon-toulouse"
+    },
+    {
+      "trajet": "lyon-toulouse",
+      "texte_commun": 67,
+      "avec": "lyon-marseille"
+    },
+    {
+      "trajet": "marseille-bordeaux",
+      "texte_commun": 71,
+      "avec": "lille-nantes"
+    },
+    {
+      "trajet": "marseille-nice",
+      "texte_commun": 67,
+      "avec": "nice-montpellier"
+    },
+    {
+      "trajet": "marseille-toulouse",
+      "texte_commun": 66,
+      "avec": "toulouse-montpellier"
+    },
+    {
+      "trajet": "nice-montpellier",
+      "texte_commun": 68,
+      "avec": "bordeaux-montpellier"
+    },
+    {
+      "trajet": "nice-toulouse",
+      "texte_commun": 69,
+      "avec": "toulouse-nantes"
+    },
+    {
+      "trajet": "toulouse-bordeaux",
+      "texte_commun": 66,
+      "avec": "toulouse-montpellier"
+    },
+    {
+      "trajet": "toulouse-montpellier",
+      "texte_commun": 67,
+      "avec": "bordeaux-montpellier"
+    },
+    {
+      "trajet": "toulouse-nantes",
+      "texte_commun": 69,
+      "avec": "nice-toulouse"
+    }
+  ]
+}

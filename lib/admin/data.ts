@@ -73,7 +73,7 @@ export async function candidates(db: Db, lead: Row, limit = 5): Promise<Row[]> {
   return db`
     select p.*, (select count(*)::int from public.lead_partners lp where lp.partner_id = p.id and lp.created_at > now() - interval '30 days') as recents
     from public.partners p
-    where p.actif
+    where p.actif and not exists (select 1 from public.documents d where d.partner_id = p.id and d.verifie and d.valide_jusqu < public.jour_paris())
       and (${lead.dep_dept || ''} = any(p.dep_depart) or '*' = any(p.dep_depart))
       and (${lead.arr_dept || ''} = any(p.dep_arrivee) or '*' = any(p.dep_arrivee))
       and (p.volume_max is null or ${lead.volume ?? 0} <= p.volume_max)
@@ -88,7 +88,7 @@ export function candidatesForLead(db: Db, leadId: string, limit = 5) {
     with l as (select dep_dept, arr_dept, volume, formule from public.leads where id = ${leadId})
     select p.*, (select count(*)::int from public.lead_partners lp where lp.partner_id = p.id and lp.created_at > now() - interval '30 days') as recents
     from public.partners p, l
-    where p.actif
+    where p.actif and not exists (select 1 from public.documents d where d.partner_id = p.id and d.verifie and d.valide_jusqu < public.jour_paris())
       and not exists (select 1 from public.lead_partners x where x.lead_id = ${leadId} and x.partner_id = p.id)
       and (coalesce(l.dep_dept, '') = any(p.dep_depart) or '*' = any(p.dep_depart))
       and (coalesce(l.arr_dept, '') = any(p.dep_arrivee) or '*' = any(p.dep_arrivee))

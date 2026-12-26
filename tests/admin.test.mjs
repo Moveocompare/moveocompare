@@ -38,6 +38,15 @@ const LEAD = (o = {}) => ({
 let ipN = 1;
 const postLead = (body) => fetch(BASE + '/api/devis', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': `10.9.0.${ipN++}` }, body: JSON.stringify(body) });
 
+/** Exécute une tâche planifiée (lib/admin/jobs.ts) comme le ferait Netlify, contre la base de test. */
+const JOBS_OUT = path.join(ROOT, '.next/cache/test-jobs.mjs');
+let jobsBuilt = null;
+async function jobs(fn) {
+  jobsBuilt ||= build({ entryPoints: [path.join(ROOT, 'lib/admin/jobs.ts')], outfile: JOBS_OUT, bundle: true, platform: 'node', format: 'esm', packages: 'external', logLevel: 'error' });
+  await jobsBuilt;
+  return JSON.parse((await run('node', ['-e', `import(${JSON.stringify(JOBS_OUT)}).then(async (m) => { const r = await m.${fn}(); console.log(JSON.stringify(r ?? null)); process.exit(0); })`], { cwd: ROOT, env: env.env, encoding: 'utf8' })).trim().split('\n').pop());
+}
+
 const browser = await puppeteer.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: 'new' });
 const page = await browser.newPage();
 await page.setViewport({ width: 1440, height: 1000 });
@@ -77,6 +86,93 @@ async function login(email, password) {
   await Promise.all([page.waitForNetworkIdle({ idleTime: 400 }).catch(() => {}), page.click('button[type=submit]')]);
   await page.waitForFunction(() => location.pathname !== '/admin/connexion' || location.search.includes('code') || document.querySelector('.adm-flash--err'), { timeout: 15000 });
   await new Promise((r) => setTimeout(r, 300));
+}
+
+
+/** Documents obligatoires avant activation, alerte à J-15, pause automatique à l'expiration (partenaire issu d'une candidature). */
+async function docsFlow(pid, leadId) {
+  section('Documents obligatoires avant activation');
+  const P = `/admin/partenaires/${pid}`;
+  const addMonths = (n, base = new Date()) => { const x = new Date(base); x.setMonth(x.getMonth() + n); return x; };
+  const state = () => page.evaluate(() => {
+    const b = [...document.querySelectorAll('[data-statut] button')].find((x) => /Activer|Mettre en pause/.test(x.textContent));
+    return { label: b && b.textContent.trim(), disabled: !!(b && b.disabled), manquants: [...document.querySelectorAll('[data-manquants] li')].map((li) => li.textContent), alertes: [...document.querySelectorAll('[data-alerte-doc]')].map((e) => e.dataset.alerteDoc), statut: document.querySelector('[data-statut] p')?.textContent || '' };
+  });
+  await go(P);
+  let st = await state();
+  ok(st.label === 'Activer' && st.disabled && st.manquants.length === 5 && st.manquants.some((x) => /Kbis/.test(x)) && st.manquants.some((x) => /registre/.test(x)),
+    'bouton « Activer » désactivé, avec la liste des 5 documents manquants (Kbis reçu mais pas vérifié : compté manquant)', JSON.stringify(st));
+  // Le bouton forcé (attribut disabled retiré) : la base refuse quand même
+  await page.$eval('[data-statut] button', (b) => { b.disabled = false; });
+  let msg = await act('[data-statut] button');
+  ok(/^Activation impossible/.test(msg) && (await q1('select actif from public.partners where id = $1', [pid])).actif === false, 'activation forcée sans les documents : refusée par la base, partenaire toujours inactif', msg);
+  // Saisie des documents depuis la fiche : une erreur n'enregistre rien
+  await go(P);
+  const setDate = (name, v) => page.$eval(`[data-docs] input[name=${name}]`, (e, v) => { e.value = v; }, v);
+  const check = (name) => page.$eval(`[data-docs] input[name=${name}]`, (e) => { if (!e.checked) e.click(); });
+  for (const t of ['registre', 'kbis', 'rc_pro', 'marchandises', 'urssaf']) await check(`${t}_verifie`);
+  await setDate('registre_valide', iso(addMonths(60))); await setDate('rc_pro_valide', iso(addMonths(12))); await setDate('marchandises_valide', iso(addMonths(12)));
+  msg = await act('[data-docs] button[type=submit]');
+  ok(/date du document/.test(msg) && /Rien n'a été enregistré/.test(msg) && (await q1(`select count(*)::int c from public.documents where partner_id = $1 and verifie`, [pid])).c === 0,
+    'URSSAF « vérifiée » sans date : refus lisible, aucun document enregistré', msg);
+  await go(P);
+  for (const t of ['registre', 'kbis', 'rc_pro', 'marchandises', 'urssaf']) await check(`${t}_verifie`);
+  await setDate('registre_valide', iso(addMonths(60))); await setDate('rc_pro_valide', iso(addMonths(12))); await setDate('marchandises_valide', iso(addMonths(12)));
+  await setDate('urssaf_date', iso(addMonths(-1)));
+  msg = await act('[data-docs] button[type=submit]');
+  const docs = await qa(`select type, verifie, valide_jusqu::text v from public.documents where partner_id = $1 order by type`, [pid]);
+  ok(/Documents enregistrés/.test(msg) && docs.filter((x) => x.verifie).length === 5, '5 documents marqués « vérifié » depuis la fiche', JSON.stringify(docs));
+  await go(P);
+  st = await state();
+  ok(st.label === 'Activer' && !st.disabled && st.manquants.length === 0, 'dossier complet : bouton « Activer » disponible', JSON.stringify(st));
+  // J-15 : alerte (Kbis valable encore 10 jours ; RC pro à 15 jours puis 16 jours)
+  ok(st.alertes.includes('kbis'), 'fiche : alerte sur le Kbis qui expire dans 10 jours');
+  await env.db.query(`update public.documents set valide_jusqu = public.jour_paris() + 16 where partner_id = $1 and type = 'rc_pro'`, [pid]);
+  await go(P); st = await state();
+  await go('/admin');
+  const dash16 = await page.$$eval('[data-docs-alertes] li', (els) => els.map((e) => e.textContent).join(' | '));
+  await env.db.query(`update public.documents set valide_jusqu = public.jour_paris() + 15 where partner_id = $1 and type = 'rc_pro'`, [pid]);
+  await go('/admin');
+  const dash15 = await page.$$eval('[data-docs-alertes] li', (els) => els.map((e) => e.textContent).join(' | '));
+  ok(!st.alertes.includes('rc_pro') && !/RC professionnelle/.test(dash16) && /RC professionnelle/.test(dash15), 'alerte à J-15 : RC pro à 16 jours → pas d\'alerte ; à 15 jours → alerte au tableau de bord', `16 j : ${dash16} // 15 j : ${dash15}`);
+  // Rappel tous les 6 mois : règles de stationnement et de ZFE de la page Paris (dates de content/data/paris.json)
+  {
+    const paris = JSON.parse(fs.readFileSync(path.join(ROOT, 'content/data/paris.json'), 'utf8'));
+    const der = ['stationnement', 'zfe', 'monte_meuble'].map((k) => paris.sections[k].verifie_le).sort()[0];
+    const [y, m, d] = der.split('-').map(Number), proch = new Date(Date.UTC(y, m - 1 + paris.revoir_tous_les_mois, d)).toISOString().slice(0, 10);
+    const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+    const due = await page.$$eval('[data-verifs] li', (els) => els.map((e) => e.textContent).join(' | '));
+    const next = await page.$$eval('[data-verif-prochaine]', (els) => els.map((e) => e.textContent).join(' | '));
+    const attendu = today >= proch ? /stationnement et de ZFE de la page Paris/.test(due) : /stationnement et de ZFE de la page Paris : prochaine vérification le/.test(next) && !due;
+    ok(attendu, `rappel « Vérifier les règles de stationnement et de ZFE de la page Paris » : ${paris.revoir_tous_les_mois} mois après la vérification du ${der} (échéance ${proch})`, `dû : ${due} // prochaine : ${next}`);
+  }
+  await go(P); st = await state();
+  ok(st.alertes.includes('rc_pro') && (await text()).includes('sera mis en pause automatiquement'), 'fiche : alerte J-15 sur la RC pro, avec la conséquence (pause automatique)');
+  await env.db.query(`update public.documents set valide_jusqu = public.jour_paris() + 200 where partner_id = $1 and type = 'rc_pro'`, [pid]);
+  msg = await act('[data-statut] button');
+  ok(/Partenaire activé/.test(msg) && (await q1('select actif from public.partners where id = $1', [pid])).actif === true, 'activation acceptée avec les 5 documents vérifiés', msg);
+  // Expiration : plus proposé tout de suite, puis mis en pause par la tâche planifiée
+  await env.db.query(`update public.partners set dep_depart = '{*}', dep_arrivee = '{*}', formules = '{}', volume_max = null where id = $1`, [pid]);
+  const proposed = async () => { await go(`/admin/leads/${leadId}`); return page.$$eval('input[name=partner][type=checkbox]', (els) => els.map((e) => e.parentElement.textContent).join(' | ')); };
+  const before = await proposed();
+  await env.db.query(`update public.documents set date_document = (public.jour_paris() - interval '3 months' - interval '1 day')::date where partner_id = $1 and type = 'kbis'`, [pid]);
+  const after = await proposed();
+  ok(before.includes('Transports Test') && !after.includes('Transports Test'), 'Kbis expiré : le partenaire n\'est plus proposé pour les demandes, même avant la tâche planifiée', `avant : ${before} // après : ${after}`);
+  const actifs0 = (await q1('select count(*)::int c from public.partners where actif')).c;
+  const n = await jobs('verifierDocuments');
+  const p = await q1('select actif, pause_motif from public.partners where id = $1', [pid]);
+  ok(n === 1 && p.actif === false && /^Document expiré : extrait Kbis/.test(p.pause_motif) && (await q1('select count(*)::int c from public.partners where actif')).c === actifs0 - 1,
+    'tâche planifiée : pause automatique à l\'expiration (et seulement ce partenaire)', JSON.stringify({ n, p }));
+  await go(P); st = await state();
+  ok(/En pause/.test(st.statut) && /Kbis/.test(st.statut) && st.label === 'Activer' && st.disabled && st.manquants.some((x) => /Kbis/.test(x)), 'fiche : « En pause » avec le motif ; « Activer » désactivé, Kbis manquant', JSON.stringify(st));
+  await go('/admin');
+  const t = await text();
+  ok(t.includes('Transports Test mis en pause automatiquement') && await page.$(`a[href="/admin/partenaires/${pid}"]`), 'tableau de bord : alerte « mis en pause automatiquement », avec lien vers la fiche');
+  const regul = await page.$$eval('[data-regul] li', (els) => els.map((e) => e.textContent));
+  const actifsSans = await qa(`select raison_sociale from public.partners where actif and cardinality(public.documents_manquants(id)) > 0`);
+  ok(regul.length === actifsSans.length && regul.length > 0 && regul.every((x) => /manque : Inscription au registre/.test(x)), `tableau de bord : ${regul.length} partenaires actifs « à régulariser » (déjà actifs, non désactivés)`, regul.join(' | '));
+  await go('/admin/partenaires');
+  ok((await text()).includes('À régulariser') && (await text()).includes('En pause'), 'liste des partenaires : badges « À régulariser » et « En pause »');
 }
 
 try {
@@ -268,9 +364,6 @@ try {
   /* ── 6. Relances ──────────────────────────────────────────────── */
   section('Relances automatiques (sans envoi réel)');
   {
-    const out = path.join(ROOT, '.next/cache/test-jobs.mjs');
-    await build({ entryPoints: [path.join(ROOT, 'lib/admin/jobs.ts')], outfile: out, bundle: true, platform: 'node', format: 'esm', packages: 'external', logLevel: 'error' });
-    const jobs = async (fn) => JSON.parse((await run('node', ['-e', `import(${JSON.stringify(out)}).then(async (m) => { const r = await m.${fn}(); console.log(JSON.stringify(r ?? null)); process.exit(0); })`], { cwd: ROOT, env: env.env, encoding: 'utf8' })).trim().split('\n').pop());
     // Lead de relance : transmis, déménagement passé
     await env.db.query(`update public.leads set statut = 'transmis', partenaire_choisi = null where id = $1`, [lead.id]);
     await env.db.query(`update public.followups set prevu_le = now() - interval '1 hour' where lead_id = $1 and type = 'contact_j2'`, [lead.id]);
@@ -374,10 +467,12 @@ try {
     await go(`/admin/candidatures/${appId}`);
     ok(await btn('Relancer'), 'ensuite : bouton « Relancer »');
     await page.$eval('input[name=kbis_recu]', (e) => e.click());
-    await page.$eval('input[name=kbis_valide]', (e, v) => { e.value = v; }, inDays(20));
+    // Kbis daté de 3 mois moins 10 jours : valable encore 10 jours (validité calculée par la base)
+    const kbisDate = new Date(); kbisDate.setMonth(kbisDate.getMonth() - 3); kbisDate.setDate(kbisDate.getDate() + 10);
+    await page.$eval('input[name=kbis_date]', (e, v) => { e.value = v; }, iso(kbisDate));
     await clickText('Enregistrer les documents');
     const d = await q1(`select * from public.documents where application_id = $1 and type = 'kbis'`, [appId]);
-    ok(d && d.recu && d.recu_le && d.valide_jusqu, 'checklist : Kbis reçu, date de réception et de validité');
+    ok(d && d.recu && d.recu_le && d.date_document && d.valide_jusqu && !d.verifie, 'checklist : Kbis reçu, date du document, validité calculée, pas encore vérifié');
     await go(`/admin/candidatures/${appId}?apercu=documents`);
     k = mails().length;
     await clickText('Envoyer');
@@ -387,9 +482,10 @@ try {
     ok(conv && conv.statut === 'convertie' && conv.actif === false && conv.raison_sociale === 'Transports Test' && new URL(page.url()).pathname === `/admin/partenaires/${conv.partner_id}`, 'convertir : partenaire créé INACTIF, fiche ouverte');
     ok((await q1(`select count(*)::int c from public.documents where partner_id = $1 and type = 'kbis' and recu`, [conv.partner_id])).c === 1, 'documents repris sur la fiche partenaire');
     await go('/admin');
-    ok((await text()).includes('Documents partenaires qui expirent') && (await text()).includes('Transports Test'), 'tableau de bord : document qui expire dans moins de 30 jours');
+    ok((await text()).includes('Documents partenaires qui expirent') && (await text()).includes('Transports Test'), 'tableau de bord : document qui expire dans moins de 15 jours');
     await go(`/admin/partenaires/${conv.partner_id}`);
-    ok((await text()).includes('expire le'), 'fiche partenaire : alerte sur le document (moins de 30 jours)');
+    ok((await text()).includes('expire le'), 'fiche partenaire : alerte sur le document (moins de 15 jours)');
+    await docsFlow(conv.partner_id, lead.id);
     // Refus avec e-mail
     await post({ ...APP, raison_sociale: 'Refusée SARL', email: 'refus@exemple.fr' }, '10.8.0.6');
     const ref = await q1(`select id from public.applications where raison_sociale = 'Refusée SARL'`);

@@ -40,6 +40,42 @@ ok(nf.status === 404 && /Cette page n'existe pas|Page introuvable/.test(await nf
 const blogHtml = await fetch(BASE + '/blog.html', { redirect: 'manual' }), clean = await (await fetch(BASE + '/blog')).text();
 ok(blogHtml.status === 301 && new URL(blogHtml.headers.get('location'), BASE).pathname === '/blog' && !/\/_next\//.test(clean), '/blog.html → 301 vers /blog ; /blog sans aucun script Next.js', String(blogHtml.status));
 
+// Redirections : chaque page a une seule adresse finale (sans .html, sans « / » final). Les autres formes
+// (.html, « / » final, .html/) répondent 301 PERMANENT (ni 302, ni 307/308) vers cette adresse, en un seul saut.
+console.log('\nRedirections 301 (un seul saut)');
+{
+  const { allPages, clean, WWW_RULES } = await import('../lib/site/routes.mjs');
+  const bad = [];
+  const exemples = ['/villes/demenagement-paris.html', '/villes/demenagement-marseille.html', '/outils/calcul-volume-demenagement.html', '/demenagement/marseille-bordeaux.html'];
+  let n = 0;
+  for (const rel of allPages()) {
+    if (rel === 'index.html') continue;
+    for (const form of ['/' + rel, clean(rel) + '/', '/' + rel + '/']) {
+      n++;
+      const r = await fetch(BASE + form, { redirect: 'manual' });
+      const loc = r.headers.get('location') ? new URL(r.headers.get('location'), BASE + form) : null;
+      if (r.status !== 301) { bad.push(`${form} → ${r.status}`); continue; }
+      if (!loc || loc.pathname !== clean(rel)) { bad.push(`${form} → ${loc && loc.pathname} (attendu ${clean(rel)})`); continue; }
+      const end = await fetch(loc, { redirect: 'manual' });
+      if (end.status !== 200) bad.push(`${form} → ${loc.pathname} → ${end.status} (2e saut ou erreur)`);
+    }
+  }
+  const idx = await fetch(BASE + '/index.html', { redirect: 'manual' });
+  if (idx.status !== 301 || new URL(idx.headers.get('location'), BASE).pathname !== '/') bad.push(`/index.html → ${idx.status}`);
+  ok(!bad.length, `${n + 1} anciennes formes d'adresse (.html, « / » final, .html/) : 301 permanent, destination = adresse finale, qui répond 200 (un seul saut)`, bad.slice(0, 8).join(' | '));
+  const ex = [];
+  for (const u of exemples) { const r = await fetch(BASE + u, { redirect: 'manual' }); ex.push(`${u} → ${r.status} ${r.headers.get('location')}`); if (r.status !== 301 || r.headers.get('location') !== u.replace(/\.html$/, '')) bad.push(u); }
+  ok(ex.every((x) => / 301 /.test(x)), 'exemples demandés : ' + ex.join(' · '));
+  // Formes inconnues : la règle générique ne redirige jamais /api ni /_next
+  const api = await fetch(BASE + '/api/x.html/', { redirect: 'manual' });
+  ok(api.status !== 301, '/api/… n\'est jamais redirigé (règles génériques)', String(api.status));
+  // www : une seule règle par protocole dans netlify.toml (301 forcée vers https://moveocompare.fr/:splat)
+  const toml = fs.readFileSync(new URL('../netlify.toml', import.meta.url), 'utf8');
+  const lus = [...toml.matchAll(/\[\[redirects\]\]\s*from = "([^"]+)"\s*to = "([^"]+)"\s*status = (\d+)\s*force = (\w+)/g)].map((m) => ({ from: m[1], to: m[2], status: +m[3], force: m[4] }));
+  ok(lus.length === WWW_RULES.length && WWW_RULES.every((r) => lus.some((x) => x.from === r.from && x.to === r.to && x.status === 301 && x.force === 'true')),
+    `netlify.toml : ${lus.length} règles seulement, www (https et http) → https://moveocompare.fr/:splat en 301 forcée`, JSON.stringify(lus));
+}
+
 // Plan du site : chaque adresse est l'adresse canonique finale (sans .html, sans redirection, identique à la balise
 // canonical), et aucun lien interne des pages ne pointe vers une adresse en .html.
 console.log('\nPlan du site');

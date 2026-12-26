@@ -1,6 +1,7 @@
 {
   "_lisez_moi": "Villes et trajets des pages SEO. Chaque fait (stationnement…) vient de la page officielle citée dans « source » : ne rien ajouter sans source. Les prix et distances sont calculés par le moteur de prix (lib/tarifs.ts).",
   "verifie_le": "2026-12-22",
+  "hypotheses": { "vitesse_camion_kmh": 75, "_note": "Durée de route estimée des pages trajets = distance ÷ cette vitesse moyenne, pauses non comprises. Hypothèse Moveocompare (à ajuster si besoin), affichée comme telle sur les pages." },
   "villes": [
     { "slug": "paris", "nom": "Paris", "a": "à Paris", "de": "de Paris", "lat": 48.8566, "lon": 2.3522, "citycode": "75056", "page": "ancienne",
       "stationnement": { "texte": "La place pour le camion se demande en ligne (compte « Mon Paris »), <strong>au moins 15 jours avant</strong> la date du déménagement. L'immatriculation du véhicule doit être déclarée, sinon l'autorisation n'est pas valable.", "source": "https://www.paris.fr/pages/faq-demenagements-4404", "sourceNom": "Ville de Paris" } },

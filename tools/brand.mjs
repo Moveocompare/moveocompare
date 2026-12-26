@@ -100,13 +100,14 @@ const EW = 160, EH = Math.round(EW * H / W);
 await png('logo-email@2x.png', EW, EH, fit(LIGHT), { bg: WHITE, scale: 2 });
 
 /* ── Image de partage 1200 × 630 ── */
-const font = (w) => `@font-face{font-family:"Plus Jakarta Sans";font-weight:${w};src:url(data:font/woff2;base64,${fs.readFileSync(path.join(ROOT, `public/assets/fonts/jakarta-${w}.woff2`)).toString('base64')}) format("woff2")}`;
+// Police des titres du site (Manrope) ; le logo, lui, reste en tracés (voir plus haut)
+const font = (w) => `@font-face{font-family:"Manrope";font-weight:${w};src:url(data:font/woff2;base64,${fs.readFileSync(path.join(ROOT, `public/assets/fonts/manrope-${w}.woff2`)).toString('base64')}) format("woff2")}`;
 await page.setViewport({ width: 1200, height: 630, deviceScaleFactor: 1 });
 await page.setContent(`<!DOCTYPE html><html><head><style>${font(800)}${font(700)}html,body{margin:0}</style></head><body>
-<div style="box-sizing:border-box;width:1200px;height:630px;padding:80px 96px;background:#f7f3ed;display:flex;flex-direction:column;justify-content:space-between;font-family:'Plus Jakarta Sans'">
+<div style="box-sizing:border-box;width:1200px;height:630px;padding:80px 96px;background:#f7f3ed;display:flex;flex-direction:column;justify-content:space-between;font-family:'Manrope'">
   <div style="width:${Math.round(84 * W / H)}px;height:84px">${fit(LIGHT).replace('<svg ', '<svg style="width:100%;height:100%;display:block" ')}</div>
-  <div style="font-weight:800;font-size:72px;line-height:1.04;letter-spacing:-.035em;color:${NAVY};max-width:960px">Votre déménagement au bon prix<span style="margin-left:-.07em">,</span> sans passer vos soirées au téléphone<span style="margin-left:-.07em">.</span></div>
-  <div style="display:flex;align-items:center;gap:20px;font-weight:700;font-size:30px;color:${NAVY}"><span style="background:#ea580c;color:#fff;font-weight:800;padding:16px 28px;border-radius:16px">Voir mon prix →</span><span style="color:#3a475c;font-weight:700">Gratuit<span style="margin-left:-.07em">,</span> sans engagement</span></div>
+  <div style="font-weight:800;font-size:72px;line-height:1.04;letter-spacing:-.03em;color:${NAVY};max-width:960px">Votre déménagement au bon prix, sans passer vos soirées au téléphone.</div>
+  <div style="display:flex;align-items:center;gap:20px;font-weight:700;font-size:30px;color:${NAVY}"><span style="background:${BLUE};color:#fff;font-weight:800;padding:16px 28px;border-radius:16px">Voir mon prix →</span><span style="color:#3a475c;font-weight:700">Gratuit, sans engagement</span></div>
 </div></body></html>`);
 await page.evaluate(() => document.fonts.ready);
 await page.screenshot({ path: out('og-image.png') });

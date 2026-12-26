@@ -519,7 +519,8 @@ var LEAD_CONFIG = {
           '<div class="estimate__detail" id="mf-why" hidden><dl>' +
             est.detail.map(function (d) { return '<div><dt>' + esc(d.libelle) + '</dt><dd>' + (d.montant ? P.euros(d.montant) : 'inclus') + '</dd></div>'; }).join('') +
             '<div class="estimate__total"><dt>Calcul central</dt><dd>' + P.euros(est.total) + '</dd></div>' +
-          '</dl><p>La fourchette va de ' + Math.round((1 - P.TARIFS.fourchette.bas) * 100) + ' % en dessous à ' + Math.round((P.TARIFS.fourchette.haut - 1) * 100) + ' % au-dessus, pour tenir compte des écarts entre déménageurs.</p></div>' +
+          '</dl><p>La fourchette va de ' + Math.round((1 - P.TARIFS.fourchette.bas) * 100) + ' % en dessous à ' + Math.round((P.TARIFS.fourchette.haut - 1) * 100) + ' % au-dessus, pour tenir compte des écarts entre déménageurs.</p>' +
+          '<p><a href="/comment-nous-fonctionnons#prix">Comment le prix est calculé et les déménageurs choisis</a></p></div>' +
           '<p class="estimate__note">Estimation indicative. Le devis définitif dépend du déménageur.</p>';
         state.estimation = range;
         state.distance = est.km;

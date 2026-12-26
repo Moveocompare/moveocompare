@@ -21,6 +21,7 @@ export const PHOTOS = [
   { out: 'blog/stationnement-demenagement', src: 'a-stationnement.jpg', ratio: [16, 9], fy: .5, widths: [640, 960] },
   // Pages villes (4:5, en haut de page)
   { out: 'ville-paris', src: 'paris.jpg', ratio: [4, 5], fx: .5, fy: .55, widths: [560, 960], q: [40, 62, 68] }, // photo très détaillée : compressée plus fort (LCP mobile)
+  { out: 'ville-paris-mobile', src: 'paris.jpg', ratio: [16, 9], fx: .5, fy: .55, widths: [720], q: [40, 62, 68] }, // mobile : la photo y est affichée en 16:9, on n'envoie que cette découpe (LCP)
   { out: 'ville-lyon', src: 'lyon.jpg', ratio: [4, 5], fx: .72, fy: .5, widths: [560, 960], q: [42, 64, 70] },
   { out: 'ville-marseille', src: 'marseille.jpg', ratio: [4, 5], fx: .33, fy: .5, widths: [560, 960] },
   { out: 'ville-bordeaux', src: 'bordeaux.jpg', ratio: [4, 5], fx: .5, fy: .5, widths: [560, 960] },

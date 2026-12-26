@@ -8,7 +8,7 @@ import { asAdmin } from '@/lib/admin/db';
 import { getSettings, setSetting, addEvent, assignedPartners, candidates, scheduleFollowups, deleteLeadData, type Row } from '@/lib/admin/data';
 import { sendLogged, resendStatus, type Exec } from '@/lib/admin/mailer';
 import { miseEnRelation, informerClient, demandeDocuments, refusCandidature, libre, TEMPLATES } from '@/lib/admin/templates';
-import { STATUTS, STATUT_LABEL, DOC_TYPES, COMMISSION_LABEL, OPTIONS, FORMULES, parseDepts } from '@/lib/admin/model';
+import { STATUTS, STATUT_LABEL, DOC_TYPES, DOC_DUREE_MOIS, COMMISSION_LABEL, OPTIONS, FORMULES, parseDepts } from '@/lib/admin/model';
 import type { Mail } from '@/lib/lead/emails';
 
 /* ── Outils ──────────────────────────────────────────────────────── */
@@ -21,6 +21,12 @@ const uuid = (v: string) => (/^[0-9a-f-]{36}$/i.test(v) ? v : null);
 const back = (path: string, msg: string, err = false): never => redirect(`${path}${path.includes('?') ? '&' : '?'}${err ? 'err' : 'ok'}=${encodeURIComponent(msg)}&_=${Date.now().toString(36)}`);
 const execFor = (a: Admin): Exec => (fn) => asAdmin(a.claims, fn);
 const who = (a: Admin) => a.email || 'admin';
+/** Refus de la base (règles des documents, migration 5) : message lisible, sinon l'erreur remonte. */
+const ruleMsg = (e: unknown): string => {
+  const m = String((e as { message?: string })?.message || '');
+  if ((e as { code?: string })?.code === '23514' && /^(Activation impossible|Document non vérifiable)/.test(m)) return m;
+  throw e;
+};
 const pname = (p: Row) => p.nom_commercial || p.raison_sociale;
 const asTest = (m: Mail, to: string): Mail => ({ ...m, to, subject: '[TEST] ' + m.subject });
 
@@ -58,7 +64,7 @@ export async function assignPartners(fd: FormData) {
   const added = await asAdmin(a.claims, async (tx) => {
     const cur = await tx`select count(*)::int as c from public.lead_partners where lead_id = ${id}`;
     const room = Math.max(0, 5 - (cur[0].c as number));
-    const ok = (await tx`select id, raison_sociale, nom_commercial from public.partners where actif and id = any(${ids}::uuid[])`).slice(0, room);
+    const ok = (await tx`select id, raison_sociale, nom_commercial from public.partners p where actif and id = any(${ids}::uuid[]) and not exists (select 1 from public.documents d where d.partner_id = p.id and d.verifie and d.valide_jusqu < public.jour_paris())`).slice(0, room);
     for (const p of ok) await tx`insert into public.lead_partners (lead_id, partner_id) values (${id}, ${p.id}) on conflict do nothing`;
     if (ok.length) await addEvent(tx, { lead_id: id, type: 'attribution', message: `Attribué à : ${ok.map(pname).join(', ')}`, auteur: who(a) });
     return ok.length;
@@ -183,17 +189,16 @@ function partnerFields(fd: FormData) {
 export async function savePartner(fd: FormData) {
   const a = await requireAdmin();
   const id = uuid(s(fd, 'id'));
+  // « actif » ne se change pas ici : boutons Activer / Mettre en pause (setPartnerActif), contrôlés par la base
   const f = { ...partnerFields(fd),
-    actif: fd.get('actif') === 'on', logo_path: s(fd, 'logo_path') || null, logo_echelle: n(fd, 'logo_echelle') ?? 1,
+    logo_path: s(fd, 'logo_path') || null, logo_echelle: n(fd, 'logo_echelle') ?? 1,
     logo_accord: fd.get('logo_accord') === 'on', logo_accord_date: d(fd, 'logo_accord_date'), commission_taux: n(fd, 'commission_taux') ?? 10,
     notes: s(fd, 'notes') || null, ordre: n(fd, 'ordre') ?? 100 };
   if (!f.raison_sociale) back(id ? `/admin/partenaires/${id}` : '/admin/partenaires/nouveau', 'La raison sociale est obligatoire.', true);
   if (s(fd, 'siren') && !f.siren) back(id ? `/admin/partenaires/${id}` : '/admin/partenaires/nouveau', 'Le SIREN fait 9 chiffres.', true);
   const pid = await asAdmin(a.claims, async (tx) => {
     if (id) {
-      const [old] = await tx`select actif from public.partners where id = ${id}`;
       await tx`update public.partners set ${tx(f as Row)} where id = ${id}`;
-      if (old && old.actif !== f.actif) await addEvent(tx, { partner_id: id, type: 'statut', message: f.actif ? 'Partenaire activé' : 'Partenaire désactivé', auteur: who(a) });
       return id;
     }
     const [r] = await tx`insert into public.partners ${tx(f as Row)} returning id`;
@@ -207,16 +212,40 @@ export async function saveDocs(fd: FormData) {
   const a = await requireAdmin();
   const kind = s(fd, 'kind'), id = uuid(s(fd, 'id'));
   const col = kind === 'app' ? 'application_id' : 'partner_id';
+  const path = kind === 'app' ? `/admin/candidatures/${id}` : `/admin/partenaires/${id}`;
+  let err = '';
   await asAdmin(a.claims, async (tx) => {
     for (const t of DOC_TYPES) {
-      const v = { recu: fd.get(`${t}_recu`) === 'on', recu_le: d(fd, `${t}_recu_le`), valide_jusqu: d(fd, `${t}_valide`) };
-      if (v.recu && !v.recu_le) v.recu_le = new Date().toISOString().slice(0, 10);
-      const ex = await tx`select id from public.documents where ${tx(col)} = ${id} and type = ${t}`;
+      const verifie = fd.get(`${t}_verifie`) === 'on';
+      const v: Row = { recu: verifie || fd.get(`${t}_recu`) === 'on', recu_le: d(fd, `${t}_recu_le`), date_document: d(fd, `${t}_date`), verifie };
+      // Kbis et URSSAF : validité calculée par la base à partir de la date du document
+      if (!DOC_DUREE_MOIS[t]) v.valide_jusqu = d(fd, `${t}_valide`);
+      const ex = await tx`select id, recu_le from public.documents where ${tx(col)} = ${id} and type = ${t}`;
+      if (v.recu && !v.recu_le) v.recu_le = ex[0]?.recu_le || new Date().toISOString().slice(0, 10);
+      if (!v.recu_le) delete v.recu_le;
       if (ex.length) await tx`update public.documents set ${tx(v)} where id = ${ex[0].id}`;
-      else if (v.recu || v.valide_jusqu) await tx`insert into public.documents ${tx({ ...v, type: t, [col]: id } as Row)}`;
+      else if (v.recu || v.valide_jusqu || v.date_document) await tx`insert into public.documents ${tx({ ...v, type: t, [col]: id } as Row)}`;
     }
-  });
-  back(kind === 'app' ? `/admin/candidatures/${id}` : `/admin/partenaires/${id}`, 'Documents enregistrés.');
+    if (kind !== 'app') await addEvent(tx, { partner_id: id, type: 'documents', message: 'Documents mis à jour', auteur: who(a) });
+  }).catch((e) => { err = ruleMsg(e); });
+  if (err) back(path, err + ' Rien n\'a été enregistré.', true);
+  back(path, 'Documents enregistrés.');
+}
+
+/** Activer (dossier complet exigé par la base) ou mettre en pause un partenaire. */
+export async function setPartnerActif(fd: FormData) {
+  const a = await requireAdmin();
+  const id = uuid(s(fd, 'id')), on = s(fd, 'actif') === '1';
+  const path = `/admin/partenaires/${id}`;
+  let err = '';
+  await asAdmin(a.claims, async (tx) => {
+    const [p] = await tx`select actif from public.partners where id = ${id}`;
+    if (!p || p.actif === on) return;
+    await tx`update public.partners set actif = ${on}, pause_motif = ${on ? null : 'Mis en pause par ' + who(a)}, pause_le = ${on ? null : new Date().toISOString()} where id = ${id}`;
+    await addEvent(tx, { partner_id: id, type: 'statut', message: on ? 'Partenaire activé (5 documents vérifiés)' : 'Partenaire mis en pause', auteur: who(a) });
+  }).catch((e) => { err = ruleMsg(e); });
+  if (err) back(path, err, true);
+  back(path, on ? 'Partenaire activé : il peut recevoir des demandes.' : 'Partenaire mis en pause : il ne reçoit plus de demandes.');
 }
 
 /* ── Candidatures ────────────────────────────────────────────────── */
@@ -258,7 +287,7 @@ export async function convertApp(fd: FormData) {
       dep_depart: app.dep_depart, dep_arrivee: app.dep_arrivee, formules: app.formules, options: app.options, volume_max: app.volume_max, actif: false,
       notes: [app.notes, app.message && `Message de candidature : ${app.message}`].filter(Boolean).join('\n\n') || null,
     } as Row)} returning id`;
-    await tx`insert into public.documents (partner_id, type, recu, recu_le, valide_jusqu) select ${p.id}, type, recu, recu_le, valide_jusqu from public.documents where application_id = ${id}`;
+    await tx`insert into public.documents (partner_id, type, recu, recu_le, valide_jusqu, date_document, verifie) select ${p.id}, type, recu, recu_le, valide_jusqu, date_document, coalesce(verifie and valide_jusqu >= public.jour_paris(), false) from public.documents where application_id = ${id}`;
     await tx`update public.applications set statut = 'convertie', partner_id = ${p.id} where id = ${id}`;
     await addEvent(tx, { application_id: id, type: 'statut', message: 'Convertie en partenaire (inactif)', auteur: who(a) });
     await addEvent(tx, { partner_id: p.id, type: 'creation', message: 'Créé depuis une candidature (inactif : à activer après vérification)', auteur: who(a) });

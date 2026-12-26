@@ -5,10 +5,10 @@ import { useFormStatus } from 'react-dom';
 import { usePathname, useRouter } from 'next/navigation';
 
 /** Bouton d'envoi : désactivé pendant l'envoi (pas de double clic), confirmation facultative. */
-export function Submit({ children, className = 'btn btn--ghost', confirm, name, value, pendingText }: { children: ReactNode; className?: string; confirm?: string; name?: string; value?: string; pendingText?: string }) {
+export function Submit({ children, className = 'btn btn--ghost', confirm, name, value, pendingText, disabled, title }: { children: ReactNode; className?: string; confirm?: string; name?: string; value?: string; pendingText?: string; disabled?: boolean; title?: string }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" className={className} name={name} value={value} disabled={pending}
+    <button type="submit" className={className} name={name} value={value} disabled={pending || disabled} title={title} aria-disabled={disabled || undefined}
       onClick={(e) => { if (confirm && !window.confirm(confirm)) e.preventDefault(); }}>
       {pending ? (pendingText || 'Un instant…') : children}
     </button>

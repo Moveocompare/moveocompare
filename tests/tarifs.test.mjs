@@ -78,4 +78,28 @@ console.log(`${ko ? '  ✗' : '  ✓'} moteur de prix : ${cas.length} cas (${cas
   console.log(`${logic.length ? '  ✗' : '  ✓'} logique des prix : à trajet égal studio nettement moins cher qu'un T2 (≥ 25 %), T2 < T3 < maison ; dans le carrousel, studio < T2 à distance comparable et maison > T3${logic.length ? ' → ' + logic.join(' | ') : ''}`);
   if (logic.length) ko++;
 }
+// Article « Déménager à Paris » : les 10 fourchettes « Dans Paris » et « Paris → province » viennent du moteur (aucun prix tapé à la main) ;
+// chaque borne affichée à 5 % près du moteur, prix croissants du studio à la maison, province plus chère que dans Paris
+{
+  const { renderPage } = await import('../lib/site/engine.mjs');
+  const ctx = { window: {} }; vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(new URL('../public/js/exemples.js', import.meta.url), 'utf8'), ctx);
+  const EX = ctx.window.MC_EXAMPLES, data = JSON.parse(fs.readFileSync(new URL('../content/data/exemples-devis.json', import.meta.url), 'utf8'));
+  const src = fs.readFileSync(new URL('../content/blog/demenagement-paris-guide-complet.mdx', import.meta.url), 'utf8');
+  const tbody = (src.match(/<tbody>([\s\S]*?)<\/tbody>/) || [, ''])[1];
+  const handTyped = /\d\s*(€|&nbsp;€)/.test(tbody);
+  const h = renderPage('blog/demenagement-paris-guide-complet.html').replace(/&nbsp;/g, ' ');
+  const types = { Studio: 'studio', T2: 't2', T3: 't3', 'T4 et +': 't4', Maison: 'maison' };
+  const n = (x) => Number(x.replace(/\D/g, ''));
+  const rows = [...(h.match(/<tbody>([\s\S]*?)<\/tbody>/) || [, ''])[1].matchAll(/<tr><td>([^<]+)<\/td><td[^>]*>([\d ]+) à ([\d ]+) €<\/td><td[^>]*>([\d ]+) à ([\d ]+) €<\/td><\/tr>/g)]
+    .map((m) => ({ type: types[m[1]], paris: [n(m[2]), n(m[3])], prov: [n(m[4]), n(m[5])] }));
+  const eng = (d, a, t) => { const e = TS.estimate({ dep: EX.place(data, d), arr: EX.place(data, a), type: t, volume: WEB.autoVolume(t, 'normal'), etage: 0, mois: 3, services: [] }); return [e.bas, e.haut, e.km]; };
+  const near = (x, y) => Math.abs(x - y) / y <= 0.05;
+  const bad = rows.filter((r) => { const P_ = eng('Paris 18e', 'Paris 14e', r.type), V = eng('Paris', 'Lyon', r.type); return !(near(r.paris[0], P_[0]) && near(r.paris[1], P_[1]) && near(r.prov[0], V[0]) && near(r.prov[1], V[1])); });
+  const order = rows.every((r, i) => r.paris[0] < r.prov[0] && r.paris[1] < r.prov[1] && (i === 0 || (r.paris[0] > rows[i - 1].paris[0] && r.prov[0] > rows[i - 1].prov[0])));
+  const km = eng('Paris', 'Lyon', 'studio')[2], kmShown = Number(((h.match(/Paris\s→\sLyon,\senviron\s([\d\s]+?)\skm\sde\sroute/) || [])[1] || '').replace(/\D/g, ''));
+  const okP = rows.length === 5 && !bad.length && order && !handTyped && Math.abs(kmShown - km) <= 10;
+  console.log(`${okP ? '  ✓' : '  ✗'} article « Déménager à Paris » : 10 fourchettes calculées par le moteur (écart ≤ 5 %, aucun prix tapé dans le fichier), du studio à la maison, province (réf. Paris → Lyon, ${kmShown} km affichés) plus chère que dans Paris${okP ? '' : ' → ' + JSON.stringify({ n: rows.length, bad, order, handTyped, km, kmShown })}`);
+  if (!okP) ko++;
+}
 process.exit(ko ? 1 : 0);

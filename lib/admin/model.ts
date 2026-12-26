@@ -14,8 +14,17 @@ export const ETAGE_LABEL: Record<string, string> = { '0': 'Rez-de-chaussée', '1
 export const QUANTITE_LABEL: Record<string, string> = { peu: 'Peu', normal: 'Normal', beaucoup: 'Beaucoup' };
 export const OPTIONS = { emballage: 'Emballage des cartons', montage: 'Démontage et remontage', gardeMeuble: 'Garde-meuble' } as Record<string, string>;
 export const FORMULES = { economique: 'Économique', standard: 'Standard', cle_en_main: 'Clé en main' } as Record<string, string>;
-export const DOCS = { kbis: 'Extrait Kbis', rc_pro: 'Assurance RC professionnelle', marchandises: 'Assurance marchandises transportées', urssaf: 'Attestation URSSAF', licence: 'Licence de transport' } as Record<string, string>;
+/** Les 5 documents obligatoires avant toute activation (règle appliquée aussi par la base, migration 5). */
+export const DOCS = {
+  registre: 'Inscription au registre des transporteurs', kbis: 'Extrait Kbis de moins de 3 mois',
+  rc_pro: 'Attestation d\'assurance RC professionnelle', marchandises: 'Assurance des marchandises transportées',
+  urssaf: 'Attestation URSSAF de moins de 6 mois',
+} as Record<string, string>;
 export const DOC_TYPES = Object.keys(DOCS);
+/** Validité calculée à partir de la date du document (Kbis : 3 mois ; URSSAF : 6 mois). */
+export const DOC_DUREE_MOIS: Record<string, number> = { kbis: 3, urssaf: 6 };
+/** Une alerte apparaît dans le back-office ce nombre de jours avant l'expiration. */
+export const DOC_ALERTE_JOURS = 15;
 export const COMMISSION_LABEL: Record<string, string> = { a_facturer: 'À facturer', facturee: 'Facturée', payee: 'Payée' };
 export const APP_STATUT_LABEL: Record<string, string> = { a_verifier: 'À vérifier', documents_demandes: 'Documents demandés', convertie: 'Convertie', refusee: 'Refusée' };
 

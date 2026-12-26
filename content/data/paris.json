@@ -1,0 +1,114 @@
+{
+  "_lisez_moi": "Règles locales de la page Paris (/villes/demenagement-paris). Chaque section cite sa source officielle et sa date de vérification : mettez la date à jour après chaque relecture (le back-office rappelle de revérifier tous les 6 mois). Une section sans texte sourcé affiche [À COMPLÉTER : source] et bloque la publication.",
+  "revoir_tous_les_mois": 6,
+  "sections": {
+    "stationnement": {
+      "verifie_le": "2026-12-26",
+      "sources": [
+        {
+          "nom": "Ville de Paris, FAQ déménagements",
+          "url": "https://www.paris.fr/pages/faq-demenagements-4404"
+        }
+      ],
+      "intro": "À Paris, le camion de déménagement peut stationner de deux façons.",
+      "sans_autorisation": "uniquement sur les places de stationnement payant, <strong>6 heures maximum</strong> au même endroit, en payant le stationnement. Le monte-meuble est alors interdit.",
+      "avec_autorisation": "une autorisation d'occupation temporaire (AOT) de déménagement, délivrée par la Ville de Paris. Elle est indispensable si le camion doit se garer hors des places payantes (aire de livraison, couloir de bus, trottoir), rester plus de 6 heures au même endroit, ou si un monte-meuble est utilisé.",
+      "demarche": [
+        "Faites la demande <strong>au moins 15 jours avant</strong> le déménagement, en ligne, avec un compte « Mon Paris ». Sans réponse, la demande est considérée comme refusée.",
+        "Une fois la demande acceptée, vous payez par carte, puis vous recevez l'autorisation et un lien pour déclarer l'immatriculation du camion. Cette déclaration est <strong>obligatoire avant d'arriver sur place</strong>, sinon l'autorisation n'est pas valable.",
+        "Il faut une demande pour le départ et une autre pour l'arrivée si les deux adresses sont à Paris.",
+        "L'autorisation n'est pas une réservation : la Ville ne bloque pas la place pour vous.",
+        "Le déménagement doit avoir lieu entre 7 h et 20 h. Les jours de marché, le stationnement d'un camion peut être refusé.",
+        "Sans nouvelles 4 jours avant la date, écrivez au service déménagement de la Ville avec votre numéro de demande."
+      ],
+      "tarifs": {
+        "titre": "Tarifs de l'autorisation (tous les jours, dimanches et fériés compris)",
+        "colonnes": [
+          "Véhicule",
+          "Demi-journée sur place payante",
+          "Journée sur place payante",
+          "Demi-journée hors place payante",
+          "Journée hors place payante"
+        ],
+        "lignes": [
+          [
+            "Camion de plus de 3,5 t",
+            35,
+            60,
+            50,
+            90
+          ],
+          [
+            "Véhicule de moins de 3,5 t",
+            17,
+            27,
+            25,
+            40
+          ],
+          [
+            "Monte-meuble",
+            10,
+            20,
+            15,
+            30
+          ]
+        ]
+      },
+      "bon_a_savoir": "la plupart des déménageurs professionnels s'occupent de cette demande. Vérifiez sur le devis si elle est incluse."
+    },
+    "zfe": {
+      "verifie_le": "2026-12-26",
+      "sources": [
+        {
+          "nom": "Ville de Paris, zone à faibles émissions",
+          "url": "https://www.paris.fr/zfe"
+        },
+        {
+          "nom": "arrêté de la Métropole du Grand Paris n° AP/2026/504 du 30 novembre 2026"
+        }
+      ],
+      "intro": "Paris et les communes situées à l'intérieur de l'A86 forment une zone à faibles émissions (ZFE). Les véhicules classés Crit'Air 3, 4, 5 ou sans vignette n'ont pas le droit d'y circuler :",
+      "regles": [
+        "camions de plus de 3,5 t : 7 jours sur 7, de 8 h à 20 h ;",
+        "voitures et utilitaires légers : du lundi au vendredi de 8 h à 20 h, hors jours fériés."
+      ],
+      "amendes": "Les amendes liées à la ZFE du Grand Paris ont été reportées au <strong>1er janvier 2028</strong>, mais l'interdiction s'applique déjà.",
+      "conseil": "Si vous louez un utilitaire pour déménager vous-même, vérifiez sa vignette Crit'Air. Si vous passez par un déménageur, demandez-lui la vignette de son camion."
+    },
+    "monte_meuble": {
+      "verifie_le": "2026-12-26",
+      "sources": [
+        {
+          "nom": "Ville de Paris, FAQ déménagements",
+          "url": "https://www.paris.fr/pages/faq-demenagements-4404"
+        }
+      ],
+      "regle": "À Paris, un monte-meuble installé dans la rue nécessite l'autorisation de déménagement de la Ville : sans elle, il est interdit. Comptez <strong>de 10 € à 30 €</strong> pour l'autorisation du monte-meuble selon la durée et l'emplacement, en plus de celle du camion."
+    },
+    "quartiers": {
+      "verifie_le": "2026-12-26",
+      "sources": [
+        {
+          "nom": "Ville de Paris, Paris Respire",
+          "url": "https://www.paris.fr/pages/paris-respire-2122"
+        },
+        {
+          "nom": "Ville de Paris, carte Paris piéton",
+          "url": "https://www.paris.fr/pages/decouvrez-la-carte-paris-pieton-22310"
+        },
+        {
+          "nom": "Ville de Paris, FAQ déménagements",
+          "url": "https://www.paris.fr/pages/faq-demenagements-4404"
+        }
+      ],
+      "intro": "Certains quartiers de Paris ferment leurs rues aux voitures à certains moments. Si votre départ ou votre arrivée s'y trouve, choisissez bien la date.",
+      "points": [
+        "<strong>Quartiers «&nbsp;Paris Respire&nbsp;»</strong>&nbsp;: fermés à la circulation les dimanches et jours fériés (certains toute l'année, d'autres seulement l'été). Parmi eux&nbsp;: le Marais, le canal Saint-Martin, Montmartre, la rue Mouffetard, Aligre, Daguerre, la Butte-aux-Cailles. Les riverains y accèdent sur présentation d'un justificatif de domicile. Pour un déménagement ces jours-là, il faut ce justificatif <strong>et</strong> l'autorisation de déménagement de la Ville.",
+        "<strong>Paris Centre (1<sup>er</sup>, 2<sup>e</sup>, 3<sup>e</sup> et 4<sup>e</sup> arrondissements) et les Champs-Élysées</strong>&nbsp;: réservés aux piétons le premier dimanche de chaque mois.",
+        "<strong>Butte-aux-Cailles (13<sup>e</sup>)</strong>&nbsp;: fermée tous les dimanches de 10&nbsp;h à 20&nbsp;h, d'avril à septembre.",
+        "<strong>Jours de marché</strong>&nbsp;: la Ville peut refuser le stationnement d'un camion de déménagement dans les rues concernées."
+      ],
+      "conseil": "Le plus simple&nbsp;: déménagez en semaine, et donnez au déménageur l'adresse exacte et l'étage pour qu'il vérifie l'accès."
+    }
+  }
+}
